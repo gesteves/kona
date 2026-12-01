@@ -309,28 +309,33 @@ module SiteHelpers
     "https://www.google.com/preferences/favorites?q=#{ERB::Util.url_encode(root_url)}"
   end
 
-  # Makes a link that adds the site to the Google favorites of the reader. ⚠️ It has no rel="me",
-  # because the destination is not a profile of the site. Thus it is not in the Contentful socials.
+  # Makes an icon link that adds the site to the Google favorites of the reader. ⚠️ It has no
+  # rel="me", because the destination is not a profile of the site. Thus it is not in the Contentful
+  # socials.
   # @param section [String] The analytics name of the section that holds the link.
   # @param css_class [String, nil] More classes for the link.
-  # @param label [String, nil] The text after the icon. With no label, the link shows the icon only,
-  #   and it gets an aria-label.
   # @return [String] An anchor element.
-  def google_favorites_link(section:, css_class: nil, label: nil)
-    icon = icon_svg("classic", "brands", "google")
+  def google_favorites_link(section:, css_class: nil)
+    text = "Add #{data.site.title} as a favorite on Google"
     options = {
       "class": [ css_class, plausible_event_classes(GOOGLE_FAVORITE_EVENT, section) ].compact.join(" "),
       "href": google_favorites_url,
       "rel": "noopener",
-      "target": "_blank"
+      "target": "_blank",
+      "title": text,
+      "aria-label": text
     }
+    content_tag(:a, options) { icon_svg("classic", "brands", "google") }
+  end
 
-    if label.present?
-      content_tag(:a, options) { "#{icon}#{content_tag(:span, label)}".html_safe }
-    else
-      text = "Add #{data.site.title} as a favorite on Google"
-      content_tag(:a, options.merge("title": text, "aria-label": text)) { icon }
-    end
+  # Puts the Google favorites link in the footer socials, in alphabetical order. The other items
+  # keep their Contentful order.
+  # @param socials [Array] The social items from Contentful.
+  # @return [Array] The items, with :google_favorites before the first title that comes after
+  #   "Google".
+  def footer_socials(socials)
+    index = socials.index { |i| i.title.casecmp("Google").positive? } || socials.size
+    socials.dup.insert(index, :google_favorites)
   end
 
   # Makes a nav or footer link for a site shortcut. A "Feed" item copies its link instead of
