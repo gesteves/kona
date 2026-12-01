@@ -24,11 +24,4 @@
       <% end %>
     </div>
   </wa-scroller>
-
-  <% unless article.entry_type == "Short" %>
-    <div class="share__favorite">
-      <p class="share__heading share__favorite-text">Add <%= h data.site.title %> as a favorite on Google to see more of it in your search results</p>
-      <%= google_favorites_link(section: "Article", css_class: "share__button share__button--labelled", label: "Add to favorites") %>
-    </div>
-  <% end %>
 </div>
