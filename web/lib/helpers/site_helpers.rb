@@ -300,6 +300,39 @@ module SiteHelpers
     end
   end
 
+  # The name of the Plausible goal for a click on a Google favorites link. ⚠️ The goal in the
+  # dashboard must have this exact text. Plausible drops an event that no goal matches.
+  GOOGLE_FAVORITE_EVENT = "Google Favorite"
+
+  # @return [String] The URL of the Google page that adds the site to the favorites of the reader.
+  def google_favorites_url
+    "https://www.google.com/preferences/favorites?q=#{ERB::Util.url_encode(root_url)}"
+  end
+
+  # Makes a link that adds the site to the Google favorites of the reader. ⚠️ It has no rel="me",
+  # because the destination is not a profile of the site. Thus it is not in the Contentful socials.
+  # @param section [String] The analytics name of the section that holds the link.
+  # @param css_class [String, nil] More classes for the link.
+  # @param label [String, nil] The text after the icon. With no label, the link shows the icon only,
+  #   and it gets an aria-label.
+  # @return [String] An anchor element.
+  def google_favorites_link(section:, css_class: nil, label: nil)
+    icon = icon_svg("classic", "brands", "google")
+    options = {
+      "class": [ css_class, plausible_event_classes(GOOGLE_FAVORITE_EVENT, section) ].compact.join(" "),
+      "href": google_favorites_url,
+      "rel": "noopener",
+      "target": "_blank"
+    }
+
+    if label.present?
+      content_tag(:a, options) { "#{icon}#{content_tag(:span, label)}".html_safe }
+    else
+      text = "Add #{data.site.title} as a favorite on Google"
+      content_tag(:a, options.merge("title": text, "aria-label": text)) { icon }
+    end
+  end
+
   # Makes a nav or footer link for a site shortcut. A "Feed" item copies its link instead of
   # navigation. The link to the page that renders now gets aria-current="page".
   # @param item [Object] A menu item with title, destination, and open_in_new_tab.
@@ -382,9 +415,18 @@ module SiteHelpers
   # @param section [String] The analytics name of the section that holds the link.
   # @return [String, nil] The class names, or nil.
   def article_click_classes(section)
+    plausible_event_classes(ARTICLE_CLICK_EVENT, section)
+  end
+
+  # Makes the Plausible tagged-event classes for a link. The section rules of
+  # article_click_classes apply.
+  # @param event [String] The name of the goal.
+  # @param section [String] The analytics name of the section that holds the link.
+  # @return [String, nil] The class names, or nil for a blank section.
+  def plausible_event_classes(event, section)
     return if section.blank?
 
-    "plausible-event-name=#{plausible_class_value(ARTICLE_CLICK_EVENT)} " \
+    "plausible-event-name=#{plausible_class_value(event)} " \
       "plausible-event-section=#{plausible_class_value(section)}"
   end
 

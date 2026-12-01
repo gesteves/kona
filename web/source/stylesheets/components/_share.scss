@@ -78,3 +78,38 @@
 .share__button .share__hidden {
   display: none;
 }
+
+// The prompt below the share row: a line of text and one link with a label.
+.share__favorite {
+  align-items: center;
+  display: flex;
+  flex-flow: column nowrap;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.share__favorite-text {
+  color: var(--color-text-secondary);
+  font-size: var(--font-small);
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+}
+
+// A share button with a text label after its icon. The label span must not get the 1rem square of
+// the `span, svg` rule of .share__button, thus this rule comes after that rule.
+.share__button--labelled {
+  font-size: var(--font-small);
+  gap: 0.5rem;
+  padding-inline: 1.25rem;
+  text-decoration: none;
+
+  @include bp-medium {
+    padding-inline: 1.5rem;
+  }
+
+  span {
+    height: auto;
+    width: auto;
+  }
+}
