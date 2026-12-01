@@ -79,37 +79,41 @@
   display: none;
 }
 
-// The prompt below the share row: a line of text and one link with a label.
+// The prompt below the share row. Its text is a second .share__heading, thus it looks like the label
+// of the share row.
 .share__favorite {
   align-items: center;
   display: flex;
   flex-flow: column nowrap;
-  gap: 1rem;
   margin-top: 2rem;
 }
 
 .share__favorite-text {
-  color: var(--color-text-secondary);
-  font-size: var(--font-small);
-  margin: 0;
-  text-align: center;
+  line-height: 1.6;
+  margin-inline: auto;
+  max-inline-size: 36rem;
   text-wrap: balance;
 }
 
-// A share button with a text label after its icon. The label span must not get the 1rem square of
-// the `span, svg` rule of .share__button, thus this rule comes after that rule.
+// A share button with a text label after its icon. It has the height of a round share button.
+// ⚠️ This rule comes after .share__button. Thus the label span does not get the 1rem square of the
+// `span, svg` rule there.
 .share__button--labelled {
-  font-size: var(--font-small);
   gap: 0.5rem;
-  padding-inline: 1.25rem;
+  padding-inline: 1rem 1.25rem;
   text-decoration: none;
 
   @include bp-medium {
-    padding-inline: 1.5rem;
+    padding-inline: 1.25rem 1.5rem;
   }
 
   span {
     height: auto;
     width: auto;
+
+    @include meta-label;
+
+    // The label must not make the button taller than the 1rem icon.
+    line-height: 1rem;
   }
 }

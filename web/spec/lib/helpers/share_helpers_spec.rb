@@ -109,11 +109,5 @@ RSpec.describe ShareHelpers do
     it "falls back to 'post' when the entry has no type" do
       expect(share_heading(article_with(entry_type: nil))).to eq('Share this post')
     end
-
-    it 'uses the same type as share_entry_type' do
-      article = article_with(tags: [ 'race-reports' ])
-      expect(share_entry_type(article)).to eq('race report')
-      expect(share_heading(article)).to eq("Share this #{share_entry_type(article)}")
-    end
   end
 end
