@@ -78,3 +78,34 @@
 .share__button .share__hidden {
   display: none;
 }
+
+// The prompt below the share row: a heading and one link with a label. The heading has the same
+// style and the same space below it as the heading of the share row.
+.share__favorite {
+  align-items: center;
+  display: flex;
+  flex-flow: column nowrap;
+  margin-top: 2rem;
+}
+
+// A share button with a text label after its icon. The label span must not get the 1rem square of
+// the `span, svg` rule of .share__button, thus this rule comes after that rule.
+.share__button--labelled {
+  gap: 0.5rem;
+  padding-inline: 1.25rem;
+  text-decoration: none;
+
+  @include meta-label;
+
+  // ⚠️ The line height of meta-label makes the button too tall for the 25px pill radius.
+  line-height: 1;
+
+  @include bp-medium {
+    padding-inline: 1.5rem;
+  }
+
+  span {
+    height: auto;
+    width: auto;
+  }
+}

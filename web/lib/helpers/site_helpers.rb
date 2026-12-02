@@ -309,23 +309,28 @@ module SiteHelpers
     "https://www.google.com/preferences/favorites?q=#{ERB::Util.url_encode(root_url)}"
   end
 
-  # Makes an icon link that adds the site to the Google favorites of the reader. ⚠️ It has no
-  # rel="me", because the destination is not a profile of the site. Thus it is not in the Contentful
-  # socials.
+  # Makes a link that adds the site to the Google favorites of the reader. ⚠️ It has no rel="me",
+  # because the destination is not a profile of the site. Thus it is not in the Contentful socials.
   # @param section [String] The analytics name of the section that holds the link.
   # @param css_class [String, nil] More classes for the link.
+  # @param label [String, nil] The text after the icon. With no label, the link shows the icon only,
+  #   and it gets an aria-label.
   # @return [String] An anchor element.
-  def google_favorites_link(section:, css_class: nil)
-    text = "Add #{data.site.title} as a favorite on Google"
+  def google_favorites_link(section:, css_class: nil, label: nil)
+    icon = icon_svg("classic", "brands", "google")
     options = {
       "class": [ css_class, plausible_event_classes(GOOGLE_FAVORITE_EVENT, section) ].compact.join(" "),
       "href": google_favorites_url,
       "rel": "noopener",
-      "target": "_blank",
-      "title": text,
-      "aria-label": text
+      "target": "_blank"
     }
-    content_tag(:a, options) { icon_svg("classic", "brands", "google") }
+
+    if label.present?
+      content_tag(:a, options) { "#{icon}#{content_tag(:span, label)}".html_safe }
+    else
+      text = "Add #{data.site.title} as a favorite on Google"
+      content_tag(:a, options.merge("title": text, "aria-label": text)) { icon }
+    end
   end
 
   # Puts the Google favorites link in the footer socials, in alphabetical order. The other items
