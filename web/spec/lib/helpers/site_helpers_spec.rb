@@ -323,9 +323,9 @@ RSpec.describe SiteHelpers do
     def data = OpenStruct.new(site: OpenStruct.new(title: 'My Site'))
     def icon_svg(family, style, icon_id) = %(<svg data-icon="#{family}/#{style}/#{icon_id}"></svg>).html_safe
 
-    it 'renders an icon link with a label for assistive technology and the event classes' do
-      expect(google_favorites_link(section: 'Footer', css_class: 'share__button')).to eq(
-        '<a class="share__button plausible-event-name=Google+Favorite plausible-event-section=Footer" ' \
+    it 'renders an icon link with a label for assistive technology' do
+      expect(google_favorites_link(css_class: 'share__button')).to eq(
+        '<a class="share__button" ' \
         'href="https://www.google.com/preferences/favorites?q=https%3A%2F%2Fexample.com" rel="noopener" ' \
         'target="_blank" title="Add My Site as a favorite on Google" ' \
         'aria-label="Add My Site as a favorite on Google"><svg data-icon="classic/brands/google"></svg></a>'
@@ -333,15 +333,14 @@ RSpec.describe SiteHelpers do
     end
 
     it 'renders the label after the icon, with no aria-label' do
-      html = google_favorites_link(section: 'Article', label: 'Add to favorites')
+      html = google_favorites_link(label: 'Add to favorites')
       expect(html).to include('<svg data-icon="classic/brands/google"></svg><span>Add to favorites</span>')
-      expect(html).to include('class="plausible-event-name=Google+Favorite plausible-event-section=Article"')
       expect(html).not_to include('aria-label')
     end
 
     # ⚠️ rel="me" claims the destination as a profile of the site. Google favorites is not one.
     it 'has no rel="me"' do
-      expect(google_favorites_link(section: 'Footer')).to include('rel="noopener"')
+      expect(google_favorites_link).to include('rel="noopener"')
     end
   end
 

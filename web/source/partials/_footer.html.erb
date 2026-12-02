@@ -10,7 +10,7 @@
         <ul class="footer__socials-list" role="list">
           <% footer_socials(socials).each do |i| %>
             <% if i == :google_favorites %>
-              <li class="footer__social-item"><%= google_favorites_link(section: "Footer", css_class: "share__button") %></li>
+              <li class="footer__social-item"><%= google_favorites_link(css_class: "share__button") %></li>
             <% else %>
               <li class="footer__social-item"><%= social_media_link(title: i.title, destination: i.destination, css_class: "share__button", open_in_new_tab: i.open_in_new_tab) %></li>
             <% end %>

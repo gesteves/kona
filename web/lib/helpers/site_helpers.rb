@@ -300,10 +300,6 @@ module SiteHelpers
     end
   end
 
-  # The name of the Plausible goal for a click on a Google favorites link. ⚠️ The goal in the
-  # dashboard must have this exact text. Plausible drops an event that no goal matches.
-  GOOGLE_FAVORITE_EVENT = "Google Favorite"
-
   # @return [String] The URL of the Google page that adds the site to the favorites of the reader.
   def google_favorites_url
     "https://www.google.com/preferences/favorites?q=#{ERB::Util.url_encode(root_url)}"
@@ -311,15 +307,14 @@ module SiteHelpers
 
   # Makes a link that adds the site to the Google favorites of the reader. ⚠️ It has no rel="me",
   # because the destination is not a profile of the site. Thus it is not in the Contentful socials.
-  # @param section [String] The analytics name of the section that holds the link.
-  # @param css_class [String, nil] More classes for the link.
+  # @param css_class [String, nil] The classes of the link.
   # @param label [String, nil] The text after the icon. With no label, the link shows the icon only,
   #   and it gets an aria-label.
   # @return [String] An anchor element.
-  def google_favorites_link(section:, css_class: nil, label: nil)
+  def google_favorites_link(css_class: nil, label: nil)
     icon = icon_svg("classic", "brands", "google")
     options = {
-      "class": [ css_class, plausible_event_classes(GOOGLE_FAVORITE_EVENT, section) ].compact.join(" "),
+      "class": css_class,
       "href": google_favorites_url,
       "rel": "noopener",
       "target": "_blank"
