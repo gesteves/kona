@@ -332,6 +332,13 @@ RSpec.describe SiteHelpers do
       )
     end
 
+    it 'renders the label after the icon, with no aria-label' do
+      html = google_favorites_link(section: 'Article', label: 'Add to favorites')
+      expect(html).to include('<svg data-icon="classic/brands/google"></svg><span>Add to favorites</span>')
+      expect(html).to include('class="plausible-event-name=Google+Favorite plausible-event-section=Article"')
+      expect(html).not_to include('aria-label')
+    end
+
     # ⚠️ rel="me" claims the destination as a profile of the site. Google favorites is not one.
     it 'has no rel="me"' do
       expect(google_favorites_link(section: 'Footer')).to include('rel="noopener"')
