@@ -262,4 +262,116 @@ RSpec.describe Strava do
       expect(StravaCredentials.connected?).to be(false)
     end
   end
+
+  describe "#profile_url" do
+    it "links to the profile of the connected athlete" do
+      connect!
+
+      expect(described_class.new.profile_url).to eq("https://www.strava.com/athletes/42")
+    end
+
+    it "gives nil with no athlete" do
+      expect(described_class.new.profile_url).to be_nil
+    end
+  end
+
+  describe "#stats" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    let(:activities) do
+      [
+        { sport_type: "Swim",             distance: 1000 },
+        { sport_type: "Ride",             distance: 20000 },
+        { sport_type: "VirtualRide",      distance: 10000 },
+        { sport_type: "GravelRide",       distance: 5000 },
+        { sport_type: "MountainBikeRide", distance: 3000 },
+        { sport_type: "EBikeRide",        distance: 40000 }, # not cycling
+        { sport_type: "Run",              distance: 5000 },
+        { sport_type: "TrailRun",         distance: 8000 },
+        { sport_type: "VirtualRun" },
+        { sport_type: "Walk",             distance: 3000 }   # not counted
+      ]
+    end
+
+    before do
+      connect!
+      allow_any_instance_of(Location).to receive(:time_zone).and_return("America/Denver")
+    end
+
+    it "sums the distances by sport type, and counts only swims, rides, and runs" do
+      allow(HTTParty).to receive(:get).and_return(http_response(activities))
+
+      expect(described_class.new.stats).to eq(
+        swim_distance: 1000, bike_distance: 38000, run_distance: 13000, total_activities: 8
+      )
+    end
+
+    it "asks for the last month in the local zone, with the access token" do
+      allow(HTTParty).to receive(:get).and_return(http_response([]))
+
+      travel_to Time.utc(2026, 12, 3, 3, 0) do # still Dec 2 in Denver
+        connect!
+        described_class.new.stats
+      end
+
+      zone = ActiveSupport::TimeZone["America/Denver"]
+      expect(HTTParty).to have_received(:get).with(
+        "#{Strava::API_URL}/athlete/activities",
+        hash_including(
+          query: { after: zone.local(2026, 11, 2).to_i, before: zone.local(2026, 12, 2).end_of_day.to_i,
+                   page: 1, per_page: Strava::ACTIVITIES_PER_PAGE },
+          headers: { "Authorization" => "Bearer an-access-token" },
+          timeout: Strava::REQUEST_TIMEOUT
+        )
+      )
+    end
+
+    it "gets the next page while a page is full" do
+      full_page = Array.new(Strava::ACTIVITIES_PER_PAGE) { { sport_type: "Run", distance: 1 } }
+      allow(HTTParty).to receive(:get).and_return(http_response(full_page), http_response([ { sport_type: "Swim", distance: 50 } ]))
+
+      stats = described_class.new.stats
+
+      expect(stats).to include(run_distance: Strava::ACTIVITIES_PER_PAGE, swim_distance: 50,
+                               total_activities: Strava::ACTIVITIES_PER_PAGE + 1)
+      expect(HTTParty).to have_received(:get).twice
+      expect(HTTParty).to have_received(:get).with(anything, hash_including(query: hash_including(page: 2)))
+    end
+
+    it "caches the totals for five minutes" do
+      allow(HTTParty).to receive(:get).and_return(http_response(activities))
+
+      described_class.new.stats
+      described_class.new.stats
+
+      expect(HTTParty).to have_received(:get).once
+      expect($redis.ttl("strava:stats:42")).to eq(5.minutes.to_i)
+    end
+
+    it "gives nil when a page fails, and keeps that failure for a minute" do
+      allow(HTTParty).to receive(:get).and_return(http_response({ message: "Rate Limit Exceeded" }, success: false, code: 429))
+
+      expect(described_class.new.stats).to be_nil
+      expect($redis.get("strava:stats:42")).to eq(ApplicationService::EMPTY_SENTINEL)
+      expect($redis.ttl("strava:stats:42")).to eq(60)
+    end
+
+    it "gives nil when the token refresh fails, with no call for the activities" do
+      StravaCredentials.store_tokens(access_token: "old", refresh_token: "a-refresh-token", expires_at: 1.minute.ago.to_i)
+      allow(ErrorReporter).to receive(:report_upstream)
+      allow(HTTParty).to receive(:post).and_return(http_response({ message: "Bad Request" }, success: false, code: 400))
+      allow(HTTParty).to receive(:get)
+
+      expect(described_class.new.stats).to be_nil
+      expect(HTTParty).not_to have_received(:get)
+    end
+
+    it "gives nil with no connected athlete, and makes no call" do
+      StravaCredentials.clear
+      allow(HTTParty).to receive(:get)
+
+      expect(described_class.new.stats).to be_nil
+      expect(HTTParty).not_to have_received(:get)
+    end
+  end
 end

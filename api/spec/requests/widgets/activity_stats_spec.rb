@@ -11,15 +11,16 @@ RSpec.describe "Activity stats", type: :request do
   end
 
   before do
-    allow_any_instance_of(Intervals).to receive(:stats).and_return(stats)
+    allow_any_instance_of(Strava).to receive(:stats).and_return(stats)
+    allow_any_instance_of(Strava).to receive(:profile_url).and_return("https://www.strava.com/athletes/42")
     allow_any_instance_of(FontAwesome).to receive(:svg).and_return('<svg class="stub-icon"></svg>')
   end
 
   it_behaves_like "a live-update fragment", "/widgets/activity-stats"
 
   # The live-update contract: an upstream that fails gives an empty fragment, and never a 500.
-  it "renders the empty body, with no stale-while-revalidate for the browser, when Intervals.icu times out" do
-    allow_any_instance_of(Intervals).to receive(:stats).and_raise(Net::ReadTimeout)
+  it "renders the empty body, with no stale-while-revalidate for the browser, when Strava times out" do
+    allow_any_instance_of(Strava).to receive(:stats).and_raise(Net::ReadTimeout)
 
     get "/widgets/activity-stats", headers: auth_headers
 
@@ -39,7 +40,8 @@ RSpec.describe "Activity stats", type: :request do
     expect(response.body).to include("46")        # total activities, delimited
     expect(response.body).to include("Swimming")
     expect(response.body).to include("<svg")       # icon markup is rendered unescaped
-    expect(response.body).to include('Intervals.icu<span class="sr-only"> (opens in a new tab)</span></a>')
+    expect(response.body).to include('Monthly Totals <i>from</i> <a href="https://www.strava.com/athletes/42" target="_blank" rel="me noopener">Strava<span class="sr-only"> (opens in a new tab)</span></a>')
+    expect(response.body).not_to include("nofollow")
     # The tooltip of a number names its unit as well: "17.4 km | 10.8 mi", on the number and on
     # the unit.
     expect(response.body.scan(/title="[\d.,]+ [a-z]+ \| [\d.,]+ [a-z]+"/).size).to be >= 6
@@ -79,7 +81,7 @@ RSpec.describe "Activity stats", type: :request do
   end
 
   context "when the stats are unavailable" do
-    before { allow_any_instance_of(Intervals).to receive(:stats).and_return(nil) }
+    before { allow_any_instance_of(Strava).to receive(:stats).and_return(nil) }
 
     it "returns an empty body so the live-update controller collapses the placeholder" do
       get "/widgets/activity-stats", headers: auth_headers
