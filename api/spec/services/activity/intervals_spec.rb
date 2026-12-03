@@ -8,37 +8,6 @@ RSpec.describe Intervals do
     allow($redis).to receive(:setex)
   end
 
-  describe "#stats" do
-    it "sums distances by discipline and counts only tri activities" do
-      activities = [
-        { "type" => "Swim",         "distance" => 1000 },
-        { "type" => "OpenWaterSwim", "distance" => 1500 },
-        { "type" => "Ride",         "distance" => 20000 },
-        { "type" => "VirtualRide",  "distance" => 10000 },
-        { "type" => "GravelRide",   "distance" => 5000 },
-        { "type" => "Run",          "distance" => 5000 },
-        { "type" => "TrailRun",     "distance" => 8000 },
-        { "type" => "Walk",         "distance" => 3000 } # ignored
-      ]
-      allow(service).to receive(:get_json).and_return(activities)
-
-      expect(service.stats).to eq(
-        swim_distance: 2500, bike_distance: 35000, run_distance: 13000, total_activities: 7
-      )
-    end
-
-    it "treats a missing distance as zero" do
-      allow(service).to receive(:get_json).and_return([ { "type" => "Run" } ])
-      expect(service.stats[:run_distance]).to eq(0)
-    end
-
-    it "returns nil when activities can't be fetched, and keeps that failure for a minute" do
-      allow(service).to receive(:get_json).and_return(nil)
-      expect(service.stats).to be_nil
-      expect($redis).to have_received(:setex).with("intervals.icu:stats:#{service.instance_variable_get(:@athlete_id)}", 60, ApplicationService::EMPTY_SENTINEL)
-    end
-  end
-
   describe "#race_events" do
     it "asks for the A, B, and C races of the date" do
       allow(service).to receive(:get_json!).and_return([ { name: "Grand Teton Half Marathon", type: "Run" } ])

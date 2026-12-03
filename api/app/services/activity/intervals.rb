@@ -1,14 +1,7 @@
-# Reads and writes the Intervals.icu data of the athlete: the activity stats, the profile and the
-# location, the wellness records, and the activity descriptions.
+# Reads and writes the Intervals.icu data of the athlete: the profile and the location, the
+# wellness records, and the activity descriptions.
 class Intervals < ApplicationService
   INTERVALS_ICU_API_URL = "https://intervals.icu/api/v1"
-
-  # Gives the Intervals.icu activity types for each group of distances in the summary.
-  SPORT_TYPES = {
-    swim_distance: %w[Swim OpenWaterSwim],
-    bike_distance: %w[Ride VirtualRide GravelRide MountainBikeRide TrackRide],
-    run_distance:  %w[Run VirtualRun TrailRun]
-  }.freeze
 
   # The largest GPX file that #activity_gpx keeps. It is the same limit as one upload on the Course
   # maps page.
@@ -17,15 +10,6 @@ class Intervals < ApplicationService
   def initialize
     @athlete_id = ENV["ICU_ATHLETE_ID"]
     @api_key = ENV["ICU_API_KEY"]
-  end
-
-  # @return [Hash, nil] The swim_distance, the bike_distance, the run_distance, and the
-  #   total_activities of the last month, or nil if the code cannot get the activities.
-  def stats
-    activities = fetch_activities
-    return if activities.nil?
-
-    summarize_activities(activities)
   end
 
   # The temperature unit that the athlete prefers. The cache holds it for an hour. An athlete with
@@ -202,47 +186,5 @@ class Intervals < ApplicationService
   # The HTTP Basic credentials: the user name is the text "API_KEY", and the password is the key.
   def auth
     { username: "API_KEY", password: @api_key }
-  end
-
-  # The activities of the last month. The cache holds them for 5 minutes. They have string keys,
-  # because the summary reads a["type"].
-  # @return [Array<Hash>, nil] The activities, or nil if it fails.
-  def fetch_activities
-    # The negative TTL is a delay: without it, an outage costs a full request on each page.
-    cached_json("intervals.icu:stats:#{@athlete_id}", expires_in: 5.minutes, empty_expires_in: 1.minute, symbolize: false) do
-      # Use the zone of the current location, not the zone of the server. If you do not, the limits
-      # of the window move by one day.
-      today = Time.current.in_time_zone(Location.new.time_zone).to_date
-      newest = today.to_s
-      oldest = (today << 1).to_s
-
-      get_json(
-        "#{INTERVALS_ICU_API_URL}/athlete/#{@athlete_id}/activities",
-        symbolize: false,
-        query: { oldest: oldest, newest: newest },
-        basic_auth: auth
-      )
-    end
-  end
-
-  # @return [Hash] The summary that #stats gives.
-  def summarize_activities(activities)
-    distances = Hash.new(0)
-    total_activities = 0
-
-    activities.each do |a|
-      bucket, = SPORT_TYPES.find { |_, types| types.include?(a["type"]) }
-      next unless bucket
-
-      distances[bucket] += a["distance"] || 0
-      total_activities += 1
-    end
-
-    {
-      swim_distance: distances[:swim_distance],
-      bike_distance: distances[:bike_distance],
-      run_distance: distances[:run_distance],
-      total_activities: total_activities
-    }
   end
 end

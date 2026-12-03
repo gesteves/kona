@@ -1,17 +1,31 @@
 require "uri"
 
-# Connects a Strava athlete with the OAuth2 authorization code flow, and writes the name and the
-# description of an activity.
+# Connects a Strava athlete with the OAuth2 authorization code flow, writes the name and the
+# description of an activity, and gives the monthly totals of the activity-stats widget.
 #
-# ⚠️ This integration WRITES to Strava. It reads only the name and the description of an
-# activity, to keep the words that the owner wrote there. No other Strava data goes to an LLM or to
-# a page that another person can see.
+# ⚠️ This integration WRITES to Strava. It reads the name and the description of an activity, to
+# keep the words that the owner wrote there. It also reads the activities of the last month, and
+# only their sums go to the public totals widget. No Strava data goes to an LLM.
 # @see https://developers.strava.com/docs/authentication/
 class Strava < ApplicationService
   AUTHORIZE_URL = "https://www.strava.com/oauth/authorize".freeze
   TOKEN_URL = "https://www.strava.com/oauth/token".freeze
   DEAUTHORIZE_URL = "https://www.strava.com/oauth/deauthorize".freeze
   API_URL = "https://www.strava.com/api/v3".freeze
+  PROFILE_URL = "https://www.strava.com/athletes".freeze
+
+  # The Strava `sport_type` values for each group of distances in the totals. An e-bike ride does
+  # not count as cycling.
+  SPORT_TYPES = {
+    swim_distance: %w[Swim],
+    bike_distance: %w[Ride VirtualRide GravelRide MountainBikeRide],
+    run_distance:  %w[Run TrailRun VirtualRun]
+  }.freeze
+
+  # The largest page of the activity list that Strava permits.
+  ACTIVITIES_PER_PAGE = 200
+  # The most pages that #stats gets. One month never fills more than one page.
+  MAX_ACTIVITY_PAGES = 5
 
   # The id of the webhook subscription, which `rake strava:subscribe` writes. The webhook accepts
   # only the events of this subscription.
@@ -70,6 +84,25 @@ class Strava < ApplicationService
 
   # @return [Hash, nil] `{ code:, at: }` of the last refused refresh, or nil when the token is good.
   def refresh_error = @credentials.refresh_error
+
+  # @return [String, nil] The public Strava profile of the connected athlete.
+  def profile_url
+    "#{PROFILE_URL}/#{athlete_id}" if athlete_id.present?
+  end
+
+  # The totals of the last month. The cache holds them for 5 minutes.
+  # @return [Hash, nil] The swim_distance, the bike_distance, and the run_distance in metres, and
+  #   the total_activities, or nil when no athlete is connected or the code cannot get the
+  #   activities.
+  def stats
+    return unless connected?
+
+    # The negative TTL is a delay: without it, an outage costs a full request on each page.
+    cached_json("strava:stats:#{athlete_id}", expires_in: 5.minutes, empty_expires_in: 1.minute) do
+      activities = fetch_month_activities
+      summarize_activities(activities) unless activities.nil?
+    end
+  end
 
   # ⚠️ The redirect URI is not an environment variable, and the caller gives it from the request.
   # Strava checks only its host, against the Authorization Callback Domain of the app.
@@ -207,6 +240,59 @@ class Strava < ApplicationService
   end
 
   private
+
+  # Gets each activity of the last month, page by page.
+  # @return [Array<Hash>, nil] The activities, or nil if one page fails. A partial list would give
+  #   totals that are too low.
+  def fetch_month_activities
+    # Use the zone of the current location, not the zone of the server. If you do not, the limits
+    # of the window move by one day.
+    zone = Location.new.time_zone
+    today = Time.current.in_time_zone(zone).to_date
+    after = (today << 1).in_time_zone(zone).beginning_of_day.to_i
+    before = today.in_time_zone(zone).end_of_day.to_i
+    # A refused refresh gives nil. The negative cache then waits one minute before the next try.
+    token = access_token
+    return if token.blank?
+
+    headers = { "Authorization" => "Bearer #{token}" }
+
+    activities = []
+    (1..MAX_ACTIVITY_PAGES).each do |page|
+      batch = get_json(
+        "#{API_URL}/athlete/activities",
+        query: { after: after, before: before, page: page, per_page: ACTIVITIES_PER_PAGE },
+        headers: headers,
+        timeout: REQUEST_TIMEOUT
+      )
+      return unless batch.is_a?(Array)
+
+      activities.concat(batch)
+      break if batch.size < ACTIVITIES_PER_PAGE
+    end
+    activities
+  end
+
+  # @return [Hash] The summary that #stats gives.
+  def summarize_activities(activities)
+    distances = Hash.new(0)
+    total_activities = 0
+
+    activities.each do |a|
+      bucket, = SPORT_TYPES.find { |_, types| types.include?(a[:sport_type]) }
+      next unless bucket
+
+      distances[bucket] += a[:distance] || 0
+      total_activities += 1
+    end
+
+    {
+      swim_distance: distances[:swim_distance],
+      bike_distance: distances[:bike_distance],
+      run_distance: distances[:run_distance],
+      total_activities: total_activities
+    }
+  end
 
   # @raise [RuntimeError] With no access token, thus the job does the work again.
   def auth_headers

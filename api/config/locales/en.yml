@@ -138,7 +138,7 @@ en:
         bluesky: "Shares posts in Bluesky and publishes the site to the AT Protocol as
           Standard.site records."
         mastodon: "Shares posts in Mastodon."
-        strava: "Writes the name and the description of each activity."
+        strava: "Writes the name and the description of each activity, and powers the monthly totals widget."
         threads: "Shares posts in Threads."
         trainer_road: "Reads planned workouts from your TrainerRoad calendar."
         whoop: "Syncs strain, sleep, and recovery to Intervals.icu, and powers the Whoop widget."
@@ -152,7 +152,7 @@ en:
         expired_on: "The Threads token expired on %{date}, and an expired token cannot be renewed.
           Reconnect to post to Threads again."
       strava:
-        consequence: "Activity descriptions stop until you reconnect."
+        consequence: "Activity descriptions and the monthly totals widget stop until you reconnect."
       whoop:
         consequence: "The widget and the Intervals.icu sync stay broken until you reconnect."
       refresh_error:

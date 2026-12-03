@@ -39,7 +39,8 @@ Each rule below protects a boundary. Do not remove one, and do not make one weak
   remove one of those, and do not assume that Turnstile does that work. To close this gap, the path
   with no JavaScript needs a second factor also, for example a signed token with an expiry time that
   the server puts in the form.
-- ⚠️ No Strava data goes to the LLM, and this integration shows no Strava data to another person.
+- ⚠️ No Strava data goes to the LLM. The only Strava data on a public page is the monthly totals
+  of the activity-stats widget: sums, and never one activity.
   ⚠️ **The GPX comes from Intervals.icu, and never from Strava.** Intervals.icu refuses the GPX of
   an activity that came from Strava. Thus no Strava data goes into a map.
 
