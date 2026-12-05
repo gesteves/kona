@@ -22,9 +22,23 @@
   padding-inline: var(--wa-space-m);
 
   // Sets the height of the tallest item, thus a token gives the height of the bar and a
-  // <wa-button> default does not.
+  // <wa-button> default does not. The button is a square.
+  // ⚠️ <wa-button> applies its square icon-button layout only to a lone <wa-icon>. This button
+  // also holds a visually-hidden name, thus it gets the padding of a text button. The `base` rules
+  // remove that padding. The `label` rule removes the line box of `inline-block`, which puts the
+  // icon too high.
   [data-toggle-nav] {
     block-size: var(--header-content-height);
+    inline-size: var(--header-content-height);
+
+    &::part(base) {
+      block-size: 100%;
+      padding: 0;
+    }
+
+    &::part(label) {
+      display: flex;
+    }
   }
 
   // The wordmark is a link to the home page. Its height sets its size, because it is wide

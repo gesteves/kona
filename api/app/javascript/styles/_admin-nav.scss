@@ -61,9 +61,21 @@
 }
 
 // In the drawer there is no column, thus the vertical borders go away.
+// ⚠️ The drawer gives its body and its footer a padding of `--spacing`, and the nav has its own
+// padding. Thus the drawer sets a smaller `--spacing` and the nav has no inline padding, or the
+// two paddings add together.
 wa-page[view="mobile"] {
+  &::part(drawer) {
+    --spacing: var(--wa-space-s);
+  }
+
   .admin-nav,
   .admin-nav__footer {
     border-inline-end: none;
+    padding-inline: 0;
+  }
+
+  .admin-nav {
+    padding-block: 0;
   }
 }
