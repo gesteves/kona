@@ -75,10 +75,37 @@ en:
       forbidden: "Not authorized."
       google: "Sign in with Google"
 
+    # The cards of the Home page. Each card has the words of its button and one status line.
     home:
       show:
-        intro: "The owner-facing side of the Kona API. Nothing lives here yet — use the navigation
-          to reach the course map renderer, the settings pages, and the Sidekiq queue."
+        apps:
+          action: "Manage apps"
+          # ⚠️ `names` is a list of names that `to_sentence` joins, for example "Whoop and Strava".
+          attention:
+            one: "%{names} needs attention."
+            other: "%{names} need attention."
+          connected:
+            one: "1 app connected."
+            other: "%{count} apps connected."
+          none: "No apps connected."
+        spam:
+          action: "Review spam"
+          empty: "No spam waiting."
+          waiting:
+            one: "1 message waiting."
+            other: "%{count} messages waiting."
+        tracks:
+          action: "View tracks"
+          idle: "No tracks in progress."
+          processing:
+            one: "Publishing 1 track…"
+            other: "Publishing %{count} tracks…"
+        uploads:
+          action: "Upload images"
+          idle: "No uploads in progress."
+          processing:
+            one: "Publishing 1 image…"
+            other: "Publishing %{count} images…"
 
     spam:
       flash:

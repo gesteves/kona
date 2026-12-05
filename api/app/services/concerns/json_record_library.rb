@@ -43,6 +43,13 @@ module JsonRecordLibrary
     records.count
   end
 
+  # The number of records that a job still works on. A status outside `STATUSES` counts also,
+  # because the presenter of each page shows such a record as processing.
+  # @return [Integer]
+  def processing_count
+    all.count { |record| record["status"] == "processing" || !self.class::STATUSES.include?(record["status"]) }
+  end
+
   private
 
   def records

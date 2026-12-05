@@ -134,6 +134,18 @@ RSpec.describe TrackLibrary do
     end
   end
 
+  describe "#processing_count" do
+    # The presenter shows a status that it does not know as processing, thus the count agrees.
+    it "counts the records that a job still works on, and a status it does not know" do
+      library.stage(track(title: "Staged"))
+      library.update(library.stage(track(title: "Done")), "status" => "ready")
+      library.update(library.stage(track(title: "Broken")), "status" => "failed")
+      library.update(library.stage(track(title: "Odd")), "status" => "mystery")
+
+      expect(library.processing_count).to eq(2)
+    end
+  end
+
   describe "#delete" do
     it "removes the record and any staged coordinates" do
       id = library.stage(track)

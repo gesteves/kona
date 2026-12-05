@@ -143,6 +143,33 @@ RSpec.describe "Admin home", type: :request do
       end
     end
 
+    describe "the overview cards" do
+      it "links to each part of the admin with its status" do
+        allow_any_instance_of(SpamQuarantine).to receive(:count).and_return(2)
+
+        get "/"
+
+        expect(response.body).to include(I18n.t("admin.home.show.spam.waiting", count: 2))
+        expect(response.body).to include(I18n.t("admin.home.show.uploads.idle"))
+        expect(response.body).to include(I18n.t("admin.home.show.tracks.idle"))
+        %w[/contentful/uploads /course-maps /spam /connected-apps].each do |path|
+          expect(response.body).to match(/<wa-button href="#{Regexp.escape(path)}"/)
+        end
+      end
+
+      # ⚠️ The cards say the same thing as the Connected apps page, because both read one list.
+      it "names an app that needs attention" do
+        allow_any_instance_of(Whoop).to receive_messages(configured?: true, connected?: true,
+                                                         refresh_error: { code: 401, at: nil })
+
+        get "/"
+
+        expect(response.body).to include(
+          ERB::Util.html_escape(I18n.t("admin.home.show.apps.attention", count: 1, names: I18n.t("admin.networks.whoop")))
+        )
+      end
+    end
+
     describe "the Spam badge" do
       it "counts what's waiting in the spam quarantine" do
         allow_any_instance_of(SpamQuarantine).to receive(:count).and_return(3)
