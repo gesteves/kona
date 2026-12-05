@@ -1,5 +1,26 @@
 <%= render "layouts/page_header", title: t("admin.pages.home") %>
 
-<p class="wa-prose">
-  <%= t(".intro") %>
-</p>
+<%# ⚠️ A card has no callout. A callout is for a state of one page, and each state here is one line
+    of one card. %>
+<ul class="admin-card-list plain-list wa-grid wa-gap-m">
+  <% @home.cards.each do |card| %>
+    <li>
+      <wa-card class="admin-card">
+        <div class="wa-stack wa-gap-m">
+          <h2 class="admin-card__title wa-heading-m"><%= card.title %></h2>
+
+          <p class="admin-card__summary"><%= card.status %></p>
+
+          <div class="wa-cluster wa-gap-s">
+            <%# A card that needs the owner gets the accent, as the one action of a page does. %>
+            <wa-button href="<%= card.path %>" variant="<%= card.attention ? "brand" : "neutral" %>"
+                       appearance="<%= card.attention ? "accent" : "outlined" %>">
+              <%= slotted_icon_svg("classic", "light", card.icon) %>
+              <%= card.action %>
+            </wa-button>
+          </div>
+        </div>
+      </wa-card>
+    </li>
+  <% end %>
+</ul>

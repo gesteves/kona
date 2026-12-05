@@ -1,13 +1,18 @@
 module Admin
-  # The first page of the admin. It is small for now: it exists to give the shell a home page and to
-  # give the sign-in redirect a destination.
+  # The first page of the admin: one card for each thing that can need the owner. The spam count
+  # comes from BaseController, because the nav shows it on each page.
   #
   # ⚠️ The name says the page, but Rails must draw it at `/`, and never at `/home`. The scanner-noise
   # rule of the zone blocks the `/home/` prefix family on each host. Thus a route at the name of this
   # controller would give a 403 in production, and nowhere else.
   class HomeController < BaseController
     # GET /
+    #
+    # HomePresenter gives the reason that each value here comes from Redis.
     def show
+      @home = HomePresenter.new(quarantine_count: @quarantine_count, apps: ConnectedAppList.new,
+                                uploads_processing: UploadLibrary.new.processing_count,
+                                tracks_processing: TrackLibrary.new.processing_count)
     end
   end
 end
