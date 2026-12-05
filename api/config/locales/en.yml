@@ -58,9 +58,9 @@ en:
     # The Republish dialog, which the layout renders one time.
     republish_dialog:
       cancel: "Cancel"
-      minutes: "Delay in minutes"
+      minutes: "Delay (minutes)"
       submit: "Republish"                 # ⚠️ republish_controller.js replaces this label.
-      title: "Republish the site"
+      title: "Republish site"
 
     # The words that more than one page uses.
     actions:
@@ -70,6 +70,9 @@ en:
 
     # The sign-in page, which uses layouts/auth.
     sign_in:
+      # The plain-text answers of a sign-in that did not succeed.
+      failed: "Sign-in failed (%{message})."
+      forbidden: "Not authorized."
       google: "Sign in with Google"
 
     home:
@@ -81,16 +84,15 @@ en:
       flash:
         deleted: "Message deleted."
         gone: "That message is no longer in the queue."
-        released: "Message released — it's on its way to your inbox."
+        released: "Message sent to your inbox."
       index:
         # The badge and the release button of a card follow the check that marked the message.
         badge:
           abusive: "Abusive"
           akismet: "Spam"
-        delete_body: "This deletes the message from Redis immediately. It can't be undone."
+        delete_body: "This permanently deletes the message."
         delete_title: "Delete this message?"
-        empty: "Nothing flagged. Anything Akismet or the abuse check catches shows up here, and is
-          dropped after a month."
+        empty: "No spam. Flagged messages stay here for 30 days."
         ip: "IP"
         location: "Location"
         network: "Network"
@@ -118,7 +120,7 @@ en:
         # The confirmation. ⚠️ The stored credentials are the only copy, thus a disconnect that
         # a person did not mean costs a new authorization or a new app password.
         disconnect_title: "Disconnect %{app}?"
-        disconnect_body: "This removes the stored credentials of %{app}. A new connection needs them again."
+        disconnect_body: "This deletes the saved credentials for %{app}."
       # The badge, from ConnectedAppPresenter#status_label.
       status:
         connected: "Connected"
@@ -135,29 +137,25 @@ en:
         named: "Connected as %{account}."
         unnamed: "Connected."
       summary:
-        bluesky: "Shares posts in Bluesky and publishes the site to the AT Protocol as
-          Standard.site records."
-        mastodon: "Shares posts in Mastodon."
-        strava: "Writes the name and the description of each activity, and powers the monthly totals widget."
-        threads: "Shares posts in Threads."
+        bluesky: "Shares posts to Bluesky and publishes the site as Standard.site records."
+        mastodon: "Shares posts to Mastodon."
+        strava: "Names and describes your activities, and powers the monthly totals widget."
+        threads: "Shares posts to Threads."
         trainer_road: "Reads planned workouts from your TrainerRoad calendar."
         whoop: "Syncs strain, sleep, and recovery to Intervals.icu, and powers the Whoop widget."
       # ⚠️ Each of these is a COMPLETE sentence, and the code does not join one from parts. The
       # date is optional, thus there are two keys and not one key with a fragment in it.
       threads:
-        consequence: "Reconnect before the token expires: an expired Threads token cannot be
-          renewed."
-        expired: "The Threads token expired, and an expired token cannot be renewed. Reconnect to
-          post to Threads again."
-        expired_on: "The Threads token expired on %{date}, and an expired token cannot be renewed.
-          Reconnect to post to Threads again."
+        consequence: "Reconnect before the token expires."
+        expired: "The Threads token expired. Reconnect to keep posting."
+        expired_on: "The Threads token expired on %{date}. Reconnect to keep posting."
       strava:
-        consequence: "Activity descriptions and the monthly totals widget stop until you reconnect."
+        consequence: "Activity descriptions and the monthly totals widget are paused until you reconnect."
       whoop:
-        consequence: "The widget and the Intervals.icu sync stay broken until you reconnect."
+        consequence: "The Whoop widget and the Intervals.icu sync are paused until you reconnect."
       refresh_error:
-        on_date: "%{name} refused the last token refresh (HTTP %{code}) on %{date}. %{consequence}"
-        plain: "%{name} refused the last token refresh (HTTP %{code}). %{consequence}"
+        on_date: "%{name} rejected the last token refresh on %{date} (HTTP %{code}). %{consequence}"
+        plain: "%{name} rejected the last token refresh (HTTP %{code}). %{consequence}"
 
     # The back link that the Bluesky page and the Mastodon page share.
     back_to_connected_apps: "← Connected apps"
@@ -165,83 +163,75 @@ en:
     bluesky:
       show:
         connect: "Connect"
-        description: "Publishes the blog to the AT Protocol as standard.site records. Create an app
-          password in Bluesky's settings."
+        description: "Shares posts to Bluesky and publishes the site as Standard.site records."
         handle: "Handle"
         handle_placeholder: "you.bsky.social"
         password: "App password"
-        password_hint: "A password is saved. Entering one replaces it."
+        password_help: "Create one in Bluesky's settings, under App passwords."
+        password_hint: "A password is saved. Enter a new one to replace it."
         password_placeholder: "xxxx-xxxx-xxxx-xxxx"
       flash:
         connected: "Bluesky connected."
         disconnected: "Bluesky disconnected."
-        refused: "Those credentials didn't open a Bluesky session. Check the handle and app
-          password."
+        refused: "Bluesky didn't accept those credentials. Check the handle and app password."
 
     mastodon:
       show:
         connect: "Connect"
-        description: "Connects a Mastodon account. Name the instance that holds the account, and
-          Mastodon asks you there to authorize this app."
-        instance: "Instance"
-        instance_hint: "The hostname of your server, with no https://."
+        description: "Enter your Mastodon server. You'll approve the connection there."
+        instance: "Server"
+        instance_hint: "The hostname only, without https://."
         instance_placeholder: "mastodon.social"
-        connected_hint: "%{handle} is connected. Authorizing again replaces it."
+        connected_hint: "Connected as %{handle}. Connecting again replaces it."
       flash:
         connected: "Mastodon connected."
         disconnected: "Mastodon disconnected."
-        no_token: "Mastodon didn't give an access token. Connect the account again."
-        not_an_instance: "That doesn't look like a Mastodon instance. Give its hostname, like
-          mastodon.social."
-        refused: "%{instance} didn't accept the app registration. Check the hostname and try
-          again."
+        no_token: "Mastodon didn't return an access token. Try connecting again."
+        not_an_instance: "That doesn't look like a Mastodon server. Enter its hostname, like mastodon.social."
+        refused: "%{instance} didn't accept the connection. Check the hostname and try again."
         unauthorized: "Mastodon didn't authorize the app (%{error})."
 
     strava:
       flash:
         connected: "Strava connected."
         disconnected: "Strava disconnected."
-        missing_scope: "Strava didn't grant permission to edit your activities. Connect again and keep
-          both permissions checked."
-        no_token: "Strava didn't give an access token. Connect the account again."
-        unconfigured: "Strava is not configured. Set STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET."
+        missing_scope: "Strava didn't grant permission to edit your activities. Connect again and leave both permissions checked."
+        no_token: "Strava didn't return an access token. Try connecting again."
+        unconfigured: "Strava isn't configured. Set STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET."
         unauthorized: "Strava didn't authorize the app (%{error})."
 
     threads:
       flash:
         connected: "Threads connected."
         disconnected: "Threads disconnected."
-        no_token: "Threads didn't give an access token. Connect the account again."
-        unconfigured: "Threads is not configured. Set THREADS_APP_ID and THREADS_APP_SECRET."
+        no_token: "Threads didn't return an access token. Try connecting again."
+        unconfigured: "Threads isn't configured. Set THREADS_APP_ID and THREADS_APP_SECRET."
         unauthorized: "Threads didn't authorize the app (%{error})."
 
     whoop:
       flash:
         connected: "Whoop connected."
         disconnected: "Whoop disconnected."
-        no_token: "Whoop didn't give an access token. Connect the account again."
-        unconfigured: "Whoop is not configured. Set WHOOP_CLIENT_ID, WHOOP_CLIENT_SECRET, and
+        no_token: "Whoop didn't return an access token. Try connecting again."
+        unconfigured: "Whoop isn't configured. Set WHOOP_CLIENT_ID, WHOOP_CLIENT_SECRET, and
           WHOOP_REDIRECT_URI."
         unauthorized: "Whoop didn't authorize the app (%{error})."
 
-    # ⚠️ Mastodon and Threads both use this one. The two messages were the same words in two
-    # places, thus a change to one of them left the other one behind.
     trainer_road:
       show:
         connect: "Connect"
-        description: "Reads the planned workouts of your TrainerRoad calendar. Copy the calendar
-          sync URL from your TrainerRoad calendar settings."
+        description: "Paste the calendar sync URL from your TrainerRoad calendar settings."
         calendar_url: "Calendar URL"
-        calendar_url_help: "The iCalendar feed of your TrainerRoad calendar."
-        calendar_url_hint: "A calendar URL is saved. Entering one replaces it."
+        calendar_url_hint: "A calendar URL is saved. Enter a new one to replace it."
         calendar_url_placeholder: "https://www.trainerroad.com/app/calendar/…"
       flash:
         connected: "TrainerRoad connected."
         disconnected: "TrainerRoad disconnected."
-        refused: "That URL didn't give a calendar. Check the calendar sync URL in TrainerRoad."
+        refused: "That URL didn't return a calendar. Check the calendar sync URL in TrainerRoad."
 
+    # ⚠️ Mastodon and Threads both use this one, thus the words are in one place.
     oauth:
-      invalid_state: "That authorization is not valid or it expired. Connect the account again."
+      invalid_state: "That authorization expired or isn't valid. Try connecting again."
 
     # The flash messages of the Republish dialog.
     # ⚠️ Each key is a COMPLETE sentence. An earlier version made one from a verb and a plural word,
@@ -251,34 +241,33 @@ en:
       # app/javascript/controllers/republish_controller.js.
       toast:
         already_started:
-          one: "A republish already started in the last second."
-          other: "A republish already started in the last %{count} seconds."
-        now: "Republishing the site now."
-        now_cancelled: "Republishing the site now. The republish that was scheduled is cancelled."
-        out_of_range: "Pick between %{min} and %{max} minutes."
+          one: "The site started republishing 1 second ago."
+          other: "The site started republishing %{count} seconds ago."
+        now: "Republishing now."
+        now_canceled: "Republishing now instead of later."
+        out_of_range: "Enter %{min} to %{max} minutes."
         rescheduled:
-          one: "Republish rescheduled in 1 minute."
-          other: "Republish rescheduled in %{count} minutes."
+          one: "Republish moved to 1 minute from now."
+          other: "Republish moved to %{count} minutes from now."
         scheduled:
-          one: "Republish scheduled in 1 minute."
-          other: "Republish scheduled in %{count} minutes."
+          one: "Republishing in 1 minute."
+          other: "Republishing in %{count} minutes."
 
     location:
       show:
         address: "Address"
         address_placeholder: "An address, or the name of a place"
-        go: "Go there"
+        go: "Find"
         # ⚠️ An `_html` key is html_safe, and Rails escapes each value that goes into it. Thus the
         # <code> element is a value and the sentence stays one string.
         no_token_html: "Set %{variable} in the environment to show the map."
-        overridden_html: "%{variable} is set to %{value} in the environment, and outranks anything
-          set here. Unset it to use this page."
+        overridden_html: "%{variable} is set to %{value} in the environment and overrides this page."
         races: "Upcoming races"
         save: "Save"
         undo: "Undo"
       # The line below the heading, and the heading when the geocode finds no name.
       empty_heading: "Nowhere yet"
-      prompt: "Drop a pin on the map to set your location."
+      prompt: "Search, pick a race, or click the map."
       # ⚠️ The server renders the FIRST state and location_map_controller.js renders each state
       # after that. Both read these keys, thus the two cannot become different.
       state:
@@ -289,14 +278,11 @@ en:
     contentful_uploads:
       index:
         dismiss: "Remove %{title} from the list"   # Visually hidden, on the X of a card.
-        empty: "Nothing uploaded yet. Pick an image and it shows here once Contentful has
-          published it."
+        empty: "No uploads yet."
         files: "Images"
-        files_hint: "Up to %{count} at a time. Each one goes to Contentful at full size, and it is
-          published as soon as it is ready."
+        files_hint: "Up to %{count} at a time."
         file_title: "Title"
-        no_worker_html: "No Sidekiq worker is running, so nothing is publishing these images.
-          Locally, %{command} runs one; they'll pick up where they left off."
+        no_worker_html: "No Sidekiq worker is running, so these images won't publish. Run %{command} to start one."
         publishing: "Publishing to Contentful…"
         recent: "Recent uploads"
         unconfigured_html: "Set %{space} and %{token} in the environment to upload images."
@@ -304,17 +290,15 @@ en:
       # One tile of the form.
       file:
         file_alt: "Alt text"
-        file_alt_hint: "This becomes the description of the asset, which the site renders as the
-          alt text of the image."
         file_title: "Title"
         generate_alt: "Generate alt text"
         remove_file: "Remove this image"
       # The JSON answers of the per-file endpoints.
       files:
         alt_failed: "Claude couldn't describe that image. Try again."
-        alt_not_configured: "Alt text generation needs an Anthropic API key."
+        alt_not_configured: "Generating alt text needs an Anthropic API key."
         no_file: "Pick an image first."
-        not_an_image: "That file is not an image."
+        not_an_image: "That file isn't an image."
         too_large: "That file is %{size}. The limit is %{limit}."
         unconfigured: "Uploading needs a Contentful management token."
         upload_refused: "Contentful refused that file. Try again."
@@ -324,57 +308,50 @@ en:
         processing: "Processing"
         published: "Published"
       flash:
-        expired: "%{files} expired before it could be uploaded. Add it again."
+        expired: "%{files} expired before it uploaded. Add it again."
         no_files: "Pick at least one image."
         # ⚠️ Two forms, because one name reads better than a count and a list of ten does not.
         publishing:
-          one: "Uploading %{files} to Contentful. This takes a moment."
-          other: "Uploading %{count} images to Contentful. This takes a moment."
-        still_processing: "%{title} is still publishing. Remove it from the list when it's done."
+          one: "Uploading %{files} to Contentful."
+          other: "Uploading %{count} images to Contentful."
+        still_processing: "%{title} is still publishing. Remove it when it's done."
         too_many: "Upload at most %{count} images at a time."
         unconfigured: "Uploading needs a Contentful management token."
 
     course_maps:
       index:
-        delete_body_html: "This deletes %{title} here and removes its tileset and source from
-          Mapbox. It can't be undone."
+        delete_body_html: "This permanently deletes %{title} and its Mapbox tileset."
         delete_title: "Delete this track?"
-        empty: "No tracks yet. Upload a GPX file and it'll show up here once Mapbox has published
-          it."
+        empty: "No tracks yet."
         files: "GPX files"
-        files_hint: "Each track is published to Mapbox as a private vector tileset, which takes a
-          minute or two."
-        no_worker_html: "No Sidekiq worker is running, so nothing is publishing these tracks.
-          Locally, %{command} runs one; they'll pick up where they left off."
-        open: "Open"
+        files_hint: "Mapbox takes a minute or two to process each track."
+        no_worker_html: "No Sidekiq worker is running, so these tracks won't publish. Run %{command} to start one."
+        open: "Edit map"
         publishing: "Publishing to Mapbox…"
         unconfigured_html: "Set %{username} and %{token} in the environment to upload tracks."
         upload: "Upload"
       show:
-        back: "← All course maps"
+        back: "← Course maps"
         base_style: "Base style"
         custom_style: "Custom style"
-        custom_style_hint: "A style of your own. Overrides the base style above whenever it's set."
+        custom_style_hint: "Overrides the base style."
         custom_style_placeholder: "mapbox://styles/…"
         download: "Download PNG"
         end_color: "Finish color"
         end_icon: "Finish icon"
-        extra_map: "Extra map"
-        extra_map_hint: "Kilometers of map added around the track. Widens the view rather than the
-          border."
-        finish_on_top: "Draw the finish pin on top"
-        finish_on_top_hint: "Only matters when the two pins overlap, as on an out-and-back. The
-          start pin is on top by default."
+        extra_map: "Margin"
+        extra_map_hint: "Map around the track, in kilometers."
+        finish_on_top: "Finish pin on top"
+        finish_on_top_hint: "For out-and-back courses where the pins overlap."
         framing: "Framing"
         height: "Height"
         # ⚠️ The width is an interpolation, thus the number is in StaticMap and not in a sentence.
-        height_hint: "Leave blank to derive it from the track's shape. The image is always %{width}
-          wide, and doubled on download."
+        height_hint: "Leave blank to fit the track. The width is always %{width}."
         height_placeholder: "Auto"
         image_alt: "Map of %{title}"
         markers: "Markers"
         padding: "Padding"
-        padding_hint: "Pixels between the track and the edge of the image."
+        padding_hint: "Space around the track, in pixels."
         start_color: "Start color"
         start_icon: "Start icon"
         style: "Style"
@@ -415,14 +392,14 @@ en:
         streets: "Streets"
       flash:
         deleted: "%{title} deleted."
-        delete_failed: "Couldn't delete that track from Mapbox: %{error}"
+        delete_failed: "Couldn't delete that track from Mapbox (%{error})."
         gone: "That track is no longer in the library."
-        no_files: "Choose at least one GPX file."
+        no_files: "Pick at least one GPX file."
         not_gpx: "%{files} isn't a GPX file."
-        too_large: "That's %{size} of GPX; the limit is %{limit}."
+        too_large: "That file is %{size}. The limit is %{limit}."
         too_many: "Upload at most %{count} files at a time."
         unreadable: "%{file}: %{error}"
-        uploading: "Uploading %{files} to Mapbox. This takes a minute."
+        uploading: "Uploading %{files} to Mapbox."
 
     social:
       show:
@@ -434,19 +411,17 @@ en:
         date: "Date"
         # The hint of a row that a Markdown link turned off. It replaces the account line while a
         # link is in the draft.
-        markdown_disabled: "Only Bluesky takes a Markdown link."
+        markdown_disabled: "Only Bluesky supports Markdown links."
         # The hint of a row that too many photos turned off, for each network.
         photos_disabled:
-          mastodon: "Mastodon takes %{count} photos in a post at the most."
+          mastodon: "Mastodon allows up to %{count} photos."
         mentions: "Mentions"
-        mentions_hint_html: "Each network writes a mention in its own way. Give the handle for each
-          one, or a plain name where that person has no account. An empty field posts the name with
-          no &ldquo;@&rdquo;."
+        mentions_hint_html: "Enter each person&rsquo;s handle on each network. Leave a field blank to use their name."
         not_connected_hint_html: "Not connected. %{link}."
         post_now: "Post now"
         post_to: "Post to"
         preview: "Preview"
-        remove_body: "This post isn't empty. Removing it can't be undone."
+        remove_body: "This can't be undone."
         remove_confirm: "Remove"
         remove_title: "Remove this post?"
         schedule: "Schedule for later"
@@ -464,7 +439,7 @@ en:
         close_photos: "Close the photo picker"
         # The label and the hint of the picker.
         photos: "Photos"
-        photos_hint: "Up to %{count} photos. Mastodon takes %{mastodon} at the most."
+        photos_hint: "Up to %{count} photos, or %{mastodon} on Mastodon."
         body: "Post"
         body_placeholder: "What do you want to say?"
         # The two controls in the footer of the card of a link, which are icons alone.
@@ -485,12 +460,12 @@ en:
       # The answers of the upload of one photo. The composer shows each one in a toast.
       photos:
         no_file: "Pick a photo first."
-        not_an_image: "That file is not a photo."
+        not_an_image: "That file isn't a photo."
         too_large: "That file is %{size}. The limit is %{limit}."
-        wont_fit: "That photo can't be made small enough for Bluesky."
+        wont_fit: "That photo is too large for Bluesky."
         # The answers of the Generate control.
         alt_failed: "Claude couldn't describe that photo. Try again."
-        alt_not_configured: "Alt text generation needs an Anthropic API key."
+        alt_not_configured: "Generating alt text needs an Anthropic API key."
       # The account line of a row of the "Post to" list.
       account:
         named: "Posts as %{account}."
@@ -509,61 +484,54 @@ en:
       # names the post, because a thread has more than one and a plain message does not say which
       # one is wrong. The code selects a whole sentence and never joins one from a label.
       errors:
-        bad_handle: "Bluesky does not know @%{handle}. Correct the handle, or clear that field to
-          post the name alone."
-        bad_topic: "A Threads topic is 1 to %{limit} characters, and it takes no period and no
-          ampersand."
+        bad_handle: "Bluesky couldn't find @%{handle}. Fix the handle, or clear it to use the name."
+        bad_topic: "Threads topics must be 1–%{limit} characters, with no periods or ampersands."
         bad_link:
-          numbered: "Post %{index} needs a link that starts with http:// or https://."
-          single: "That post needs a link that starts with http:// or https://."
+          numbered: "The link in post %{index} must start with http:// or https://."
+          single: "The link must start with http:// or https://."
         empty: "Write something to post."
-        markdown_network: "Only Bluesky takes a Markdown link. Remove the link, or do not post to
-          %{networks}."
-        photos_network: "%{networks} can't take that many photos in a post. Remove some photos, or do not
-          post to %{networks}."
+        markdown_network: "Only Bluesky supports Markdown links. Remove the link, or uncheck %{networks}."
+        photos_network: "%{networks} can't take that many photos. Remove some, or uncheck %{networks}."
         # ⚠️ Bluesky renders ONE embed, thus a post takes photos or a link and not both.
         photos_and_link:
-          numbered: "Post %{index} has photos and a link. Bluesky takes one of the two."
-          single: "That post has photos and a link. Bluesky takes one of the two."
+          numbered: "Post %{index} has photos and a link. Bluesky allows only one."
+          single: "That post has photos and a link. Bluesky allows only one."
         too_many_photos:
           numbered: "Post %{index} has more than %{limit} photos."
           single: "That post has more than %{limit} photos."
         alt_too_long:
-          numbered: "An alt text of post %{index} is %{count} characters. The limit is %{limit}."
-          single: "An alt text is %{count} characters. The limit is %{limit}."
+          numbered: "Alt text in post %{index} is %{count} characters. The limit is %{limit}."
+          single: "Alt text is %{count} characters. The limit is %{limit}."
         # A photo stays for a day before the owner posts the draft.
         photo_missing:
-          numbered: "A photo of post %{index} is gone. Add it again."
-          single: "A photo of that post is gone. Add it again."
-        mistaken_network: "The %{network} field of %{token} holds a %{other} handle. Move it, or
-          write a name."
-        no_moment: "Pick a date and a time to schedule it."
-        no_network: "Pick at least one place to post it."
-        not_a_link: "That is not a link."
+          numbered: "A photo in post %{index} expired. Add it again."
+          single: "A photo expired. Add it again."
+        mistaken_network: "The %{network} field for %{token} has a %{other} handle. Move it, or enter a name."
+        no_moment: "Pick a date and time."
+        no_network: "Pick at least one network."
+        not_a_link: "That isn't a valid URL."
         text_missing:
-          numbered: "Post %{index} needs something to say."
+          numbered: "Post %{index} is empty."
           single: "Write something to post."
         too_long:
           numbered: "Post %{index} is %{count} characters. The limit is %{limit}."
           single: "That post is %{count} characters. The limit is %{limit}."
         # ⚠️ A mention grows into a handle, thus the message says what it counted.
         too_long_handles:
-          numbered: "Post %{index} is %{count} characters with the Bluesky handles. The limit is
-            %{limit}."
-          single: "That post is %{count} characters with the Bluesky handles. The limit is
-            %{limit}."
+          numbered: "Post %{index} is %{count} characters with Bluesky handles. The limit is %{limit}."
+          single: "That post is %{count} characters with Bluesky handles. The limit is %{limit}."
         # ⚠️ A link that a page gives no card for goes in the WORDS, thus it uses characters. The
         # message says what it counted.
         too_long_link:
           numbered: "Post %{index} is %{count} characters with its link. The limit is %{limit}."
           single: "That post is %{count} characters with its link. The limit is %{limit}."
         too_long_mastodon:
-          numbered: "Post %{index} is too long for Mastodon with the names that you gave."
-          single: "That post is too long for Mastodon with the names that you gave."
+          numbered: "Post %{index} is too long for Mastodon with those names."
+          single: "That post is too long for Mastodon with those names."
         too_long_threads:
-          numbered: "Post %{index} is too long for Threads with the names that you gave."
-          single: "That post is too long for Threads with the names that you gave."
-        too_many_posts: "A thread takes at most %{count} posts."
+          numbered: "Post %{index} is too long for Threads with those names."
+          single: "That post is too long for Threads with those names."
+        too_many_posts: "A thread can have up to %{count} posts."
 
     # The words that a Stimulus controller renders in the browser.
     #
@@ -572,28 +540,28 @@ en:
     # admin is still in one place.
     js:
       location:
-        address_not_found: "That address couldn't be found."
+        address_not_found: "Couldn't find that address."
         geolocation:
-          "1": "Location permission was denied."
+          "1": "Location access was denied."
           "2": "Your location isn't available right now."
           "3": "Getting your location timed out."
-          unknown: "Your location couldn't be read."
-        map_failed: "The map couldn't be loaded."
+          unknown: "Couldn't get your location."
+        map_failed: "Couldn't load the map."
         need_address: "Type an address first."
-        refused: "Those coordinates were refused."
+        refused: "Couldn't save that location."
         saving: "Saving…"
-        searching: "Looking that up…"
+        searching: "Searching…"
         unreachable: "Couldn't reach the server."
         unreachable_save: "Couldn't reach the server. Nothing was saved."
       media_upload:
         # The server refused the alt text and named no reason.
-        alt_failed: "The alt text couldn't be generated."
+        alt_failed: "Couldn't generate alt text."
         # The POST did not reach the server.
-        alt_unreachable: "Couldn't reach the server. The alt text wasn't generated."
+        alt_unreachable: "Couldn't reach the server. No alt text was generated."
         # The owner picked more files than the form has room for.
-        too_many_files: "This page takes at most %{limit} images. The extra ones weren't added."
+        too_many_files: "You can add up to %{limit} images. The rest weren't added."
         # The server refused the file and named no reason.
-        upload_failed: "That image couldn't be added."
+        upload_failed: "Couldn't add that image."
         # The POST did not reach the server, thus nothing was stored.
         upload_unreachable: "Couldn't reach the server. The image wasn't added."
       republish:
@@ -608,23 +576,23 @@ en:
       social_post:
         alt_too_long: "Alt text is %{count} characters. The limit is %{limit}."
         # The server refused the alt text and named no reason.
-        alt_failed: "The alt text couldn't be generated."
+        alt_failed: "Couldn't generate alt text."
         # The POST did not reach the server.
-        alt_unreachable: "Couldn't reach the server. The alt text wasn't generated."
+        alt_unreachable: "Couldn't reach the server. No alt text was generated."
         # The owner picked more files than the post has room for.
-        too_many_photos: "A post takes at most %{limit} photos. The extra ones weren't added."
+        too_many_photos: "A post can have up to %{limit} photos. The rest weren't added."
         # The server refused the photo and named no reason.
-        upload_failed: "That photo couldn't be added."
+        upload_failed: "Couldn't add that photo."
         # The POST did not reach the server, thus nothing was stored.
         upload_unreachable: "Couldn't reach the server. The photo wasn't added."
       social:
         # The two fields are not complete yet, thus the label cannot name a moment.
         incomplete: "Schedule"
         post_now: "Post now"
-        preview_empty: "There is nothing to preview yet."
+        preview_empty: "Nothing to preview yet."
         preview_failed: "The preview couldn't be loaded."
         # The line for a draft that ticks no network at all.
-        preview_no_network: "Pick a place to post it, and the draft shows here."
+        preview_no_network: "Pick a network to see a preview."
         scheduled: "Schedule for %{at}"
       # The words that more than one controller renders. A view gives this scope to each of them
       # as `shared:`, through admin_i18n_data.

@@ -124,7 +124,7 @@ RSpec.describe "Admin republish", type: :request do
 
       post "/republish", params: { minutes: "0" }
 
-      expect(message).to eq(I18n.t("admin.republish.toast.now_cancelled"))
+      expect(message).to eq(I18n.t("admin.republish.toast.now_canceled"))
     end
 
     it "refuses a number of minutes above the maximum" do

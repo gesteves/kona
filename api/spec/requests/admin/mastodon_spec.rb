@@ -150,7 +150,7 @@ RSpec.describe "Admin Mastodon connection", type: :request do
       get "/connected-apps/mastodon/callback", params: { code: "a-code", state: the_state }
       get "/connected-apps/mastodon/callback", params: { code: "a-code", state: the_state }
 
-      expect(flash[:alert]).to include(ERB::Util.html_escape(I18n.t("admin.oauth.invalid_state")))
+      expect(flash[:alert]).to include(I18n.t("admin.oauth.invalid_state"))
     end
 
     it "keeps the state after a failed exchange, thus the owner can try again" do
@@ -170,7 +170,7 @@ RSpec.describe "Admin Mastodon connection", type: :request do
       get "/connected-apps/mastodon/callback", params: { code: "a-code", state: "another-state" }
 
       expect(response).to redirect_to("/connected-apps/mastodon")
-      expect(flash[:alert]).to include(ERB::Util.html_escape(I18n.t("admin.oauth.invalid_state")))
+      expect(flash[:alert]).to include(I18n.t("admin.oauth.invalid_state"))
     end
 
     it "sends the owner back to the form when the instance denied the app" do
