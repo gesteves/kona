@@ -1,13 +1,19 @@
 // The main content column. It is a `wa-stack` in the layout, thus one gap separates each block of a
 // page, and no page sets a margin between its blocks.
-// ⚠️ There is no padding here: <wa-page> already gives padding to the `main` in its slot, and more
-// padding here makes it two times as large. There is also no maximum width: the shell fills the
-// window, thus each element that needs a reading width asks for one itself, for example `wa-prose`
-// at 65ch.
+// ⚠️ <wa-page> gives the `main` in its slot a padding of 3xl. Thus this code sets a padding only
+// below the breakpoint, where 3xl makes the content too narrow. The inline value is the same as in
+// the header bar, thus the content aligns with the menu button. There is no maximum width: the
+// shell fills the window, thus each element that needs a reading width asks for one itself, for
+// example `wa-prose` at 65ch.
+// ⚠️ The width must be the same as the `mobile-breakpoint` attribute in layouts/admin.html.erb.
 
 // The page header, from layouts/_page_header.html.erb. It is a `wa-stack`, thus its children have
 // no margin.
 .admin-main {
+  @media (width < 768px) {
+    padding: var(--wa-space-xl) var(--wa-space-m);
+  }
+
   &__back {
     font-size: var(--wa-font-size-s);
   }
