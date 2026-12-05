@@ -50,7 +50,7 @@ RSpec.describe "Admin Threads connection", type: :request do
       get "/connected-apps/threads/authorize"
 
       expect(response).to redirect_to("/connected-apps")
-      expect(flash[:alert]).to include(ERB::Util.html_escape(I18n.t("admin.threads.flash.unconfigured")))
+      expect(flash[:alert]).to include(I18n.t("admin.threads.flash.unconfigured"))
     end
   end
 
@@ -80,7 +80,7 @@ RSpec.describe "Admin Threads connection", type: :request do
       get "/connected-apps/threads/callback", params: { code: "a-code", state: the_state }
       get "/connected-apps/threads/callback", params: { code: "a-code", state: the_state }
 
-      expect(flash[:alert]).to include(ERB::Util.html_escape(I18n.t("admin.oauth.invalid_state")))
+      expect(flash[:alert]).to include(I18n.t("admin.oauth.invalid_state"))
     end
 
     it "keeps the state after a failed exchange, thus the owner can try again" do
@@ -100,7 +100,7 @@ RSpec.describe "Admin Threads connection", type: :request do
       get "/connected-apps/threads/callback", params: { code: "a-code", state: "another-state" }
 
       expect(response).to redirect_to("/connected-apps")
-      expect(flash[:alert]).to include(ERB::Util.html_escape(I18n.t("admin.oauth.invalid_state")))
+      expect(flash[:alert]).to include(I18n.t("admin.oauth.invalid_state"))
     end
 
     it "sends the owner back when Meta denied the app" do

@@ -36,13 +36,13 @@ class SessionsController < ActionController::Base
     else
       # The address is data about a person, thus the log holds a digest of it and not the address.
       Rails.logger.warn("Owner auth rejected: email_digest=#{Digest::SHA256.hexdigest(email.to_s)[0, 12]} verified=#{verified.inspect}")
-      render plain: "Not authorized.", status: :forbidden
+      render plain: I18n.t("admin.sign_in.forbidden"), status: :forbidden
     end
   end
 
   # GET /auth/failure
   def failure
-    render plain: "Sign-in failed (#{params[:message]}).", status: :unauthorized
+    render plain: I18n.t("admin.sign_in.failed", message: params[:message]), status: :unauthorized
   end
 
   # POST /signout

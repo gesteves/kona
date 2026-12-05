@@ -10,8 +10,8 @@
   <%# ⚠️ The page never renders the stored password into the field. It only says if a password %>
   <%# exists. %>
   <wa-input type="password" name="app_password" label="<%= t(".password") %>" autocomplete="off"
-            password-toggle required
-            hint="<%= @stored ? t(".password_hint") : t(".password_placeholder") %>">
+            placeholder="<%= t(".password_placeholder") %>" password-toggle required
+            hint="<%= @stored ? t(".password_hint") : t(".password_help") %>">
   </wa-input>
 
   <div class="wa-cluster wa-gap-s">

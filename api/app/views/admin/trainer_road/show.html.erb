@@ -7,7 +7,7 @@
   <%# credential. It only says if a URL exists. %>
   <wa-input type="url" name="calendar_url" label="<%= t(".calendar_url") %>" autocomplete="off"
             placeholder="<%= t(".calendar_url_placeholder") %>" required
-            hint="<%= @stored ? t(".calendar_url_hint") : t(".calendar_url_help") %>">
+            hint="<%= t(".calendar_url_hint") if @stored %>">
   </wa-input>
 
   <div class="wa-cluster wa-gap-s">

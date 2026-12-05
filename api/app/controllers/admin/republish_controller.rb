@@ -41,7 +41,7 @@ module Admin
 
       cancelled = SiteBuildJob.cancel_scheduled
       SiteBuildJob.perform_async(SiteBuildJob::ADMIN_EVENT_TYPE)
-      accept(t("admin.republish.toast.#{cancelled ? "now_cancelled" : "now"}"))
+      accept(t("admin.republish.toast.#{cancelled ? "now_canceled" : "now"}"))
     end
 
     # Reads the delay of the form.
