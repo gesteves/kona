@@ -18,6 +18,12 @@
     flex-direction: column;
     gap: var(--wa-space-l);
 
+    // In one column, the children of this element become items of the page grid. Thus the map can
+    // go directly below the summary, and not below each race.
+    @media (width < 60rem) {
+      display: contents;
+    }
+
     // The column already puts space between its children. Thus the block margin of the divider
     // would add to that space, and the line would be in the middle of a gap two times as large.
     wa-divider {
@@ -26,6 +32,10 @@
   }
 
   &__summary {
+    @media (width < 60rem) {
+      order: -2;
+    }
+
     align-items: flex-start;
     display: flex;
     flex-direction: column;
@@ -87,11 +97,14 @@
   &__race {
     inline-size: 100%;
 
+    // ⚠️ The part sets `white-space: nowrap`, and the slotted lines inherit it. Without `normal`, a
+    // long place name goes out of the button on a phone.
     &::part(button) {
       block-size: auto;
       justify-content: flex-start;
       padding-block: var(--wa-space-s);
       text-align: start;
+      white-space: normal;
     }
 
     // ⚠️ The label is a slot, and a slot is inline by default. Without this rule the two lines
@@ -123,9 +136,16 @@
   // `mapboxgl-map` to its container, and it adds its own stylesheet to the head after ours. Thus
   // `.mapboxgl-map { position: relative }` wins over `position: sticky`, and `top` becomes a
   // relative offset that moves the map down the page.
+  // ⚠️ In one column the map is below the summary, thus it must not be sticky: it would cover the
+  // controls below it.
   &__view {
     position: sticky;
     top: calc(var(--header-height, 0px) + var(--wa-space-m));
+
+    @media (width < 60rem) {
+      order: -1;
+      position: static;
+    }
   }
 
   // Mapbox GL JS makes its canvas the size of this element, thus this element needs its own height.
@@ -133,6 +153,10 @@
   &__map {
     background-color: var(--wa-color-neutral-fill-quiet);
     block-size: min(70vh, 40rem);
+
+    @media (width < 60rem) {
+      block-size: 50vh;
+    }
     border-radius: var(--wa-border-radius-m);
     cursor: crosshair;
     overflow: hidden;

@@ -44,7 +44,7 @@ class ConnectedAppPresenter
 
   # @return [String] The Web Awesome badge variant for the current state.
   def status_variant
-    { disconnected: "warning", connected: "success", error: "danger" }.fetch(state)
+    { disconnected: "neutral", connected: "success", error: "danger" }.fetch(state)
   end
 
   # An app in the error state also offers connect. A new authorization *is* the correction, and a

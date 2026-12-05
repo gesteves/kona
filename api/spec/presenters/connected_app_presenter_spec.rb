@@ -22,6 +22,8 @@ RSpec.describe ConnectedAppPresenter do
     it "offers connect only" do
       expect(app.state).to eq(:disconnected)
       expect(app.status_label).to eq(I18n.t("admin.connected_apps.status.disconnected"))
+      # Nothing is wrong with an app that nobody connected, thus the badge is not a warning.
+      expect(app.status_variant).to eq("neutral")
       expect(app.connect_label).to eq(I18n.t("admin.connected_apps.connect.new"))
       expect(app).to be_connectable
       expect(app).not_to be_disconnectable

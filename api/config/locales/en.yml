@@ -332,6 +332,7 @@ en:
         no_worker_html: "No Sidekiq worker is running, so these tracks won't publish. Run %{command} to start one."
         open: "Edit map"
         publishing: "Publishing to Mapbox…"
+        tracks: "Tracks"
         unconfigured_html: "Set %{username} and %{token} in the environment to upload tracks."
         upload: "Upload"
         lead: "Turn a GPX file into a course map."

@@ -9,6 +9,9 @@
 }
 
 .admin-card {
+  // The cards of one row have the same height.
+  block-size: 100%;
+
   // A long name with no space would move the badge off the card.
   &__title {
     overflow-wrap: anywhere;
