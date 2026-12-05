@@ -348,6 +348,7 @@ en:
           Locally, %{command} runs one; they'll pick up where they left off."
         open: "Open"
         publishing: "Publishing to Mapbox…"
+        tracks: "Tracks"
         unconfigured_html: "Set %{username} and %{token} in the environment to upload tracks."
         upload: "Upload"
       show:

@@ -21,7 +21,8 @@
               data: { controller: "file-submit" } do %>
   <wa-file-input name="gpx_files[]" multiple accept=".gpx" label="<%= t(".files") %>"
                  hint="<%= t(".files_hint") %>"
-                 data-file-submit-target="input" data-action="change->file-submit#update">
+                 data-file-submit-target="input" data-action="change->file-submit#update"
+                 <%= "disabled" unless @configured %>>
   </wa-file-input>
 
   <div class="wa-cluster wa-gap-s">
@@ -33,71 +34,75 @@
   </div>
 <% end %>
 
-<% if @tracks.empty? %>
-  <wa-callout variant="neutral">
-    <%= slotted_icon_svg("classic", "light", "route", slot: "icon") %>
-    <%= t(".empty") %>
-  </wa-callout>
-<% else %>
-  <%# The list reads the status while a track publishes, and then it stops. The tiling service of
-      Mapbox is asynchronous, thus the server can send nothing to the page. %>
-  <ul class="admin-card-list plain-list wa-grid wa-gap-m" data-controller="job-status" data-job-status-url-value="<%= course_maps_status_path %>">
-    <% @tracks.each do |track| %>
-      <li data-job-status-id="<%= track.id %>" data-job-status-state="<%= track.status %>">
-        <wa-card class="admin-card">
-          <div class="wa-stack wa-gap-m">
-            <div class="wa-cluster wa-gap-s">
-              <h2 class="admin-card__title wa-heading-m"><%= track.title %></h2>
-              <wa-badge variant="<%= track.status_variant %>" appearance="outlined">
-                <%= track.status_label %>
-              </wa-badge>
-              <wa-relative-time class="admin-card__age wa-caption-s" date="<%= track.uploaded_at %>" sync></wa-relative-time>
-            </div>
+<section class="wa-stack wa-gap-m">
+  <h2 class="wa-heading-l"><%= t(".tracks") %></h2>
 
-            <p class="admin-card__summary"><%= track.summary %></p>
+  <% if @tracks.empty? %>
+    <wa-callout variant="neutral">
+      <%= slotted_icon_svg("classic", "light", "route", slot: "icon") %>
+      <%= t(".empty") %>
+    </wa-callout>
+  <% else %>
+    <%# The list reads the status while a track publishes, and then it stops. The tiling service of
+        Mapbox is asynchronous, thus the server can send nothing to the page. %>
+    <ul class="admin-card-list plain-list wa-grid wa-gap-m" data-controller="job-status" data-job-status-url-value="<%= course_maps_status_path %>">
+      <% @tracks.each do |track| %>
+        <li data-job-status-id="<%= track.id %>" data-job-status-state="<%= track.status %>">
+          <wa-card class="admin-card">
+            <div class="wa-stack wa-gap-m">
+              <div class="wa-cluster wa-gap-s">
+                <h3 class="admin-card__title wa-heading-m"><%= track.title %></h3>
+                <wa-badge variant="<%= track.status_variant %>" appearance="outlined">
+                  <%= track.status_label %>
+                </wa-badge>
+                <wa-relative-time class="admin-card__age wa-caption-s" date="<%= track.uploaded_at %>" sync></wa-relative-time>
+              </div>
 
-            <% if track.failed? && track.error %>
-              <wa-callout variant="danger">
-                <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
-                <%= track.error %>
-              </wa-callout>
-            <% end %>
+              <p class="admin-card__summary"><%= track.summary %></p>
 
-            <div class="wa-cluster wa-gap-s">
-              <% if track.ready? %>
-                <wa-button href="<%= track.show_path %>" variant="brand" appearance="accent">
-                  <%= slotted_icon_svg("classic", "light", "sliders") %>
-                  <%= t(".open") %>
-                </wa-button>
-              <% elsif track.processing? %>
-                <span class="wa-cluster wa-gap-xs wa-caption-s">
-                  <wa-spinner></wa-spinner>
-                  <%= t(".publishing") %>
-                </span>
+              <% if track.failed? && track.error %>
+                <wa-callout variant="danger">
+                  <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
+                  <%= track.error %>
+                </wa-callout>
               <% end %>
 
-              <%# Use neutral and not danger, for the same reason as on the spam cards: the brand
-                  colors here are red. Red is for the confirm button in the dialog only. %>
-              <wa-button variant="neutral" appearance="outlined" data-dialog="open <%= track.dialog_id %>">
-                <%= slotted_icon_svg("classic", "light", "trash") %>
-                <%= t("admin.actions.delete") %>
-              </wa-button>
+              <div class="wa-cluster wa-gap-s">
+                <% if track.ready? %>
+                  <wa-button href="<%= track.show_path %>" variant="brand" appearance="accent">
+                    <%= slotted_icon_svg("classic", "light", "sliders") %>
+                    <%= t(".open") %>
+                  </wa-button>
+                <% elsif track.processing? %>
+                  <span class="wa-cluster wa-gap-xs wa-caption-s">
+                    <wa-spinner></wa-spinner>
+                    <%= t(".publishing") %>
+                  </span>
+                <% end %>
+
+                <%# Use neutral and not danger, for the same reason as on the spam cards: the brand
+                    colors here are red. Red is for the confirm button in the dialog only. %>
+                <wa-button variant="neutral" appearance="outlined" data-dialog="open <%= track.dialog_id %>">
+                  <%= slotted_icon_svg("classic", "light", "trash") %>
+                  <%= t("admin.actions.delete") %>
+                </wa-button>
+              </div>
             </div>
-          </div>
-        </wa-card>
+          </wa-card>
 
-        <%# The markup opens the dialog: wa-dialog listens on the full document for
-            [data-dialog="open <id>"] and [data-dialog="close"]. The `dialog` controller only closes
-            it before Turbo caches the page. %>
-        <wa-dialog id="<%= track.dialog_id %>" label="<%= t(".delete_title") %>" data-controller="dialog">
-          <p><%= t(".delete_body_html", title: tag.strong(track.title)) %></p>
+          <%# The markup opens the dialog: wa-dialog listens on the full document for
+              [data-dialog="open <id>"] and [data-dialog="close"]. The `dialog` controller only closes
+              it before Turbo caches the page. %>
+          <wa-dialog id="<%= track.dialog_id %>" label="<%= t(".delete_title") %>" data-controller="dialog">
+            <p><%= t(".delete_body_html", title: tag.strong(track.title)) %></p>
 
-          <wa-button slot="footer" appearance="outlined" data-dialog="close"><%= t("admin.actions.cancel") %></wa-button>
-          <%= form_with url: track.delete_path, method: :delete, html: { slot: "footer" } do %>
-            <wa-button type="submit" variant="danger" appearance="accent"><%= t("admin.actions.delete_forever") %></wa-button>
-          <% end %>
-        </wa-dialog>
-      </li>
-    <% end %>
-  </ul>
-<% end %>
+            <wa-button slot="footer" appearance="outlined" data-dialog="close"><%= t("admin.actions.cancel") %></wa-button>
+            <%= form_with url: track.delete_path, method: :delete, html: { slot: "footer" } do %>
+              <wa-button type="submit" variant="danger" appearance="accent"><%= t("admin.actions.delete_forever") %></wa-button>
+            <% end %>
+          </wa-dialog>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

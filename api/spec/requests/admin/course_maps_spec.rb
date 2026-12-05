@@ -113,6 +113,7 @@ RSpec.describe "Admin course maps", type: :request do
       get "/course-maps"
 
       expect(response.body).to include("MAPBOX_SECRET_TOKEN")
+      expect(Nokogiri::HTML(response.body).at("wa-file-input")["disabled"]).not_to be_nil
     end
 
     # ⚠️ Use a Web Awesome component in place of a native element. A plain <button> means that a
