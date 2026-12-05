@@ -92,6 +92,7 @@ en:
         empty: "Nothing flagged. Anything Akismet or the abuse check catches shows up here, and is
           dropped after a month."
         ip: "IP"
+        lead: "Contact form messages that were flagged."
         location: "Location"
         network: "Network"
         port: "Source port"
@@ -114,6 +115,7 @@ en:
 
     connected_apps:
       show:
+        lead: "Services the site posts to or reads from."
         disconnect: "Disconnect"
         # The confirmation. ⚠️ The stored credentials are the only copy, thus a disconnect that
         # a person did not mean costs a new authorization or a new app password.
@@ -265,6 +267,7 @@ en:
 
     location:
       show:
+        lead: "Sets the location for the weather widget."
         address: "Address"
         address_placeholder: "An address, or the name of a place"
         go: "Go there"
@@ -299,6 +302,7 @@ en:
           Locally, %{command} runs one; they'll pick up where they left off."
         publishing: "Publishing to Contentful…"
         recent: "Recent uploads"
+        lead: "Upload images to Contentful."
         unconfigured_html: "Set %{space} and %{token} in the environment to upload images."
         upload: "Upload"
       # One tile of the form.
@@ -350,6 +354,7 @@ en:
         publishing: "Publishing to Mapbox…"
         unconfigured_html: "Set %{username} and %{token} in the environment to upload tracks."
         upload: "Upload"
+        lead: "Turn a GPX file into a course map."
       show:
         back: "← All course maps"
         base_style: "Base style"
@@ -426,6 +431,7 @@ en:
 
     social:
       show:
+        lead: "Post or schedule to your social accounts."
         add_post: "Add another post"
         # The hint of a row with no account. ⚠️ Two complete sentences, and the code selects one: a
         # network can give a notice of its own, and the link goes in as a value.

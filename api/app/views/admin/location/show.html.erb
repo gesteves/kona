@@ -1,4 +1,4 @@
-<%= render "layouts/page_header", title: t("admin.pages.location") %>
+<%= render "layouts/page_header", title: t("admin.pages.location"), lead: t(".lead") %>
 
 <% unless @location.configured? %>
   <wa-callout variant="warning">
