@@ -51,6 +51,32 @@ RSpec.describe "Strava webhook", type: :request do
       expect(StravaActivityJob).to have_enqueued_sidekiq_job("123", 1_760_000_000).in(30.seconds)
     end
 
+    it "deletes the cached totals at each activity event" do
+      %w[create update delete].each do |aspect|
+        $redis.set(Strava.stats_key(42), "{}")
+
+        post_event(event(aspect_type: aspect))
+
+        expect($redis.exists?(Strava.stats_key(42))).to be(false), aspect
+      end
+    end
+
+    it "keeps the cached totals for an athlete event" do
+      $redis.set(Strava.stats_key(42), "{}")
+
+      post_event(event(object_type: "athlete", object_id: 42, aspect_type: "update", updates: { authorized: "false" }))
+
+      expect($redis.get(Strava.stats_key(42))).to eq("{}")
+    end
+
+    it "keeps the cached totals for an event that is not ours" do
+      $redis.set(Strava.stats_key(42), "{}")
+
+      post_event(event(subscription_id: 1))
+
+      expect($redis.get(Strava.stats_key(42))).to eq("{}")
+    end
+
     # ⚠️ Our own PUT of the name and the description makes an update event. A handler would loop.
     it "ignores an update" do
       post_event(event(aspect_type: "update", updates: { title: "New name" }))

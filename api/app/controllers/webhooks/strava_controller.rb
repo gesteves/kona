@@ -1,5 +1,6 @@
 module Webhooks
-  # Takes the Strava webhook events. A new activity starts the description of that activity.
+  # Takes the Strava webhook events. Each activity event deletes the cached monthly totals, and a new
+  # activity also starts the description of that activity.
   #
   # ⚠️ Strava does not sign an event. Thus the code accepts only the events of our subscription and
   # of the connected athlete, and it uses only the id and the time of the event: the job reads each
@@ -31,6 +32,10 @@ module Webhooks
       event = parse_event
       return head :bad_request if event.nil?
       return head :forbidden unless ours?(event)
+
+      # Each aspect: a new, a changed, or a deleted activity can change the totals. Our own PUT
+      # also makes an update event, but a delete of a cache key cannot loop.
+      Strava.expire_stats(event["owner_id"]) if event["object_type"] == "activity"
 
       # ⚠️ A `create` only. Our own PUT of the name and the description makes an `update` event, and
       # a handler of that event would loop. An `athlete` event is ignored too: a forged

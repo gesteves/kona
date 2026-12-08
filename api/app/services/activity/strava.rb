@@ -27,6 +27,11 @@ class Strava < ApplicationService
   # The most pages that #stats gets. One month never fills more than one page.
   MAX_ACTIVITY_PAGES = 5
 
+  # ⚠️ The app has a read limit of 100 calls each 15 minutes and 1,000 each day. The totals stay in
+  # the cache until the next local midnight, and the webhook deletes them at each activity event.
+  # Thus they use one call each day and one after each event, and an outage uses at most 96.
+  STATS_FAILURE_TTL = 15.minutes
+
   # The id of the webhook subscription, which `rake strava:subscribe` writes. The webhook accepts
   # only the events of this subscription.
   # ⚠️ This is a durable record with no other copy, thus `rake redis:export` names it. After a
@@ -67,6 +72,12 @@ class Strava < ApplicationService
     (SCOPES - scope.to_s.split(",").map(&:strip)).empty?
   end
 
+  # @return [String] The cache key of the monthly totals of one athlete.
+  def self.stats_key(athlete_id) = "strava:stats:#{athlete_id}"
+
+  # Deletes the monthly totals from the cache, thus the next request gets them again.
+  def self.expire_stats(athlete_id) = $redis.del(stats_key(athlete_id))
+
   # @return [String, nil] The id of the webhook subscription of this app.
   def self.subscription_id = $redis.get(SUBSCRIPTION_KEY).presence
 
@@ -90,16 +101,23 @@ class Strava < ApplicationService
     "#{PROFILE_URL}/#{athlete_id}" if athlete_id.present?
   end
 
-  # The totals of the last month. The cache holds them for 5 minutes.
+  # The totals of the last month. The cache holds them until the next local midnight, or until
+  # {expire_stats}.
   # @return [Hash, nil] The swim_distance, the bike_distance, and the run_distance in metres, and
   #   the total_activities, or nil when no athlete is connected or the code cannot get the
   #   activities.
   def stats
     return unless connected?
 
+    # Use the zone of the current location, not the zone of the server. If you do not, the limits
+    # of the window move by one day.
+    now = Time.current.in_time_zone(Location.new.time_zone)
+    # ⚠️ The window moves at local midnight, thus the totals must expire then.
+    until_midnight = (now.end_of_day - now).ceil
+
     # The negative TTL is a delay: without it, an outage costs a full request on each page.
-    cached_json("strava:stats:#{athlete_id}", expires_in: 5.minutes, empty_expires_in: 1.minute) do
-      activities = fetch_month_activities
+    cached_json(self.class.stats_key(athlete_id), expires_in: until_midnight, empty_expires_in: STATS_FAILURE_TTL) do
+      activities = fetch_month_activities(now)
       summarize_activities(activities) unless activities.nil?
     end
   end
@@ -242,16 +260,13 @@ class Strava < ApplicationService
   private
 
   # Gets each activity of the last month, page by page.
+  # @param now [ActiveSupport::TimeWithZone] The current time in the zone of the location.
   # @return [Array<Hash>, nil] The activities, or nil if one page fails. A partial list would give
   #   totals that are too low.
-  def fetch_month_activities
-    # Use the zone of the current location, not the zone of the server. If you do not, the limits
-    # of the window move by one day.
-    zone = Location.new.time_zone
-    today = Time.current.in_time_zone(zone).to_date
-    after = (today << 1).in_time_zone(zone).beginning_of_day.to_i
-    before = today.in_time_zone(zone).end_of_day.to_i
-    # A refused refresh gives nil. The negative cache then waits one minute before the next try.
+  def fetch_month_activities(now)
+    after = now.prev_month.beginning_of_day.to_i
+    before = now.end_of_day.to_i
+    # A refused refresh gives nil. The negative cache then waits STATS_FAILURE_TTL before the next try.
     token = access_token
     return if token.blank?
 

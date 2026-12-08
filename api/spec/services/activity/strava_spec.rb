@@ -338,22 +338,49 @@ RSpec.describe Strava do
       expect(HTTParty).to have_received(:get).with(anything, hash_including(query: hash_including(page: 2)))
     end
 
-    it "caches the totals for five minutes" do
+    it "caches the totals until the next local midnight" do
+      allow(HTTParty).to receive(:get).and_return(http_response(activities))
+
+      travel_to Time.utc(2026, 12, 3, 3, 0) do # 20:00 on Dec 2 in Denver
+        connect!
+        described_class.new.stats
+        described_class.new.stats
+
+        expect(HTTParty).to have_received(:get).once
+        expect($redis.ttl("strava:stats:42")).to eq(4.hours.to_i)
+      end
+    end
+
+    it "clamps the start of the window to the end of a short month" do
+      allow(HTTParty).to receive(:get).and_return(http_response([]))
+
+      travel_to Time.utc(2026, 3, 31, 18, 0) do
+        connect!
+        described_class.new.stats
+      end
+
+      zone = ActiveSupport::TimeZone["America/Denver"]
+      expect(HTTParty).to have_received(:get).with(
+        anything, hash_including(query: hash_including(after: zone.local(2026, 2, 28).to_i))
+      )
+    end
+
+    it "gets the totals again after expire_stats" do
       allow(HTTParty).to receive(:get).and_return(http_response(activities))
 
       described_class.new.stats
+      described_class.expire_stats(42)
       described_class.new.stats
 
-      expect(HTTParty).to have_received(:get).once
-      expect($redis.ttl("strava:stats:42")).to eq(5.minutes.to_i)
+      expect(HTTParty).to have_received(:get).twice
     end
 
-    it "gives nil when a page fails, and keeps that failure for a minute" do
+    it "gives nil when a page fails, and keeps that failure for 15 minutes" do
       allow(HTTParty).to receive(:get).and_return(http_response({ message: "Rate Limit Exceeded" }, success: false, code: 429))
 
       expect(described_class.new.stats).to be_nil
       expect($redis.get("strava:stats:42")).to eq(ApplicationService::EMPTY_SENTINEL)
-      expect($redis.ttl("strava:stats:42")).to eq(60)
+      expect($redis.ttl("strava:stats:42")).to eq(15.minutes.to_i)
     end
 
     it "gives nil when the token refresh fails, with no call for the activities" do
