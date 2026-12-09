@@ -43,6 +43,16 @@ RSpec.describe WhoopWebhookProcessor do
       expect(ActivityDescriptionJob).to have_enqueued_sidekiq_job("i1")
     end
 
+    # The Whoop score starts the analysis at once, after the strain write.
+    it "hands the matched activity to WorkoutAnalysisJob" do
+      allow(WorkoutAnalysisJob).to receive(:enqueue)
+
+      processor.process("workout.updated", "w1")
+
+      expect(intervals).to have_received(:update_activity!).ordered
+      expect(WorkoutAnalysisJob).to have_received(:enqueue).with(activity).ordered
+    end
+
     it "uses the workout's date in the athlete's timezone, not the UTC date" do
       # 23:30 local time on the 8th is 05:30 UTC on the 9th. The local date must apply.
       late_workout = whoop_workout(start_time: "2026-07-09T05:30:00Z")
@@ -73,6 +83,7 @@ RSpec.describe WhoopWebhookProcessor do
       expect(intervals).to have_received(:update_wellness!)
       expect(intervals).not_to have_received(:update_activity!)
       expect(ActivityDescriptionJob.jobs).to be_empty
+      expect(WorkoutAnalysisJob.jobs).to be_empty
     end
 
     it "enqueues the description for a ski match" do
