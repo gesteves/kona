@@ -21,11 +21,22 @@ RSpec.describe StravaActivityJob do
     expect(ActivityDescriptionJob).to have_enqueued_sidekiq_job("i2")
   end
 
+  it "hands the activity to WorkoutAnalysisJob with its delay" do
+    activity = { id: "i2", strava_id: "123", type: "Run", start_date: "2026-07-09T14:00:00Z" }
+    allow(intervals).to receive(:activities!).and_return([ activity ])
+    allow(WorkoutAnalysisJob).to receive(:enqueue)
+
+    described_class.new.perform("123", event_time)
+
+    expect(WorkoutAnalysisJob).to have_received(:enqueue).with(activity, delay: WorkoutAnalysisJob::DELAY)
+  end
+
   it "raises ActivityNotSynced while Intervals.icu does not have the activity" do
     allow(intervals).to receive(:activities!).and_return([ { id: "i1", strava_id: "555" } ])
 
     expect { described_class.new.perform("123", event_time) }.to raise_error(described_class::ActivityNotSynced)
     expect(ActivityDescriptionJob.jobs).to be_empty
+    expect(WorkoutAnalysisJob.jobs).to be_empty
   end
 
   it "tries again with the usual waits of Sidekiq, for the 24 hours of ApplicationJob" do

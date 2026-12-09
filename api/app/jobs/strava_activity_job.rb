@@ -1,4 +1,5 @@
-# Finds the Intervals.icu activity of a new Strava activity, then adds its description job.
+# Finds the Intervals.icu activity of a new Strava activity, then adds its description job and its
+# WorkoutAnalysisJob.
 #
 # Strava sends the webhook before Intervals.icu has the activity, or before Intervals.icu knows its
 # Strava id. Thus a miss raises, and the job tries again with the usual waits of Sidekiq, which
@@ -23,5 +24,6 @@ class StravaActivityJob < ApplicationJob
     raise ActivityNotSynced, "Intervals.icu has no activity with Strava id #{strava_id} yet" if activity.nil?
 
     ActivityDescriptionJob.perform_async(activity[:id])
+    WorkoutAnalysisJob.enqueue(activity, delay: WorkoutAnalysisJob::DELAY)
   end
 end
