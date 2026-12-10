@@ -86,61 +86,6 @@ class Whoop < ApplicationService
     normalize_workout(workout)
   end
 
-  # Gets one sleep by UUID. The name is get_sleep, thus it cannot hide Kernel#sleep, which
-  # wait_for_refreshed_token uses.
-  # @return [Hash, nil] The raw sleep, or nil if it is absent or has no score.
-  def get_sleep(uuid)
-    sleep_data = authed_get_or_nil("activity/sleep/#{uuid}")
-    return if sleep_data.nil? || sleep_data[:score_state] != "SCORED"
-
-    sleep_data
-  end
-
-  # Gets the recovery with a score for a cycle. Whoop v2 has no GET by recovery id, because the
-  # cycle is the key.
-  # @return [Hash, nil] The raw recovery, or nil if it is absent or has no score.
-  def get_recovery_for_cycle(cycle_id)
-    recovery = authed_get_or_nil("cycle/#{cycle_id}/recovery")
-    return if recovery.nil? || recovery[:score_state] != "SCORED"
-
-    recovery
-  end
-
-  # Gets each cycle with a window that can touch the given range, one page at a time. A caller
-  # gives a range with extra time at each end, because a cycle goes in a group by its end time in
-  # the timezone of the athlete.
-  # @param start_ymd [String] The start date, as YYYY-MM-DD.
-  # @param end_ymd [String] The end date, as YYYY-MM-DD.
-  # @return [Array<Hash>] The raw cycles.
-  # @raise [ApplicationService::HttpError] If one page fails, thus the job runs again.
-  def raw_cycles(start_ymd, end_ymd)
-    cycles = []
-    next_token = nil
-
-    # ⚠️ The loop has a limit, and it stops at a token that repeats. A Whoop that gives the same
-    # token for all time must not make this loop for all time inside a job.
-    MAX_CYCLE_PAGES.times do
-      query = {
-        start: "#{start_ymd}T00:00:00.000Z",
-        end: "#{end_ymd}T23:59:59.999Z",
-        limit: 25
-      }
-      query[:nextToken] = next_token if next_token.present?
-
-      page = authed_get!("cycle", query)
-      cycles.concat(Array(page[:records]))
-      return cycles if page[:next_token].blank? || page[:next_token] == next_token
-
-      next_token = page[:next_token]
-    end
-
-    report_upstream_error("The cycle list did not end after #{MAX_CYCLE_PAGES} pages", context: "Whoop cycles")
-    cycles
-  end
-
-  # The most pages of cycles that one read follows. A page holds 25 cycles of one day each.
-  MAX_CYCLE_PAGES = 40
-
   # @param state [String] A value with no meaning. The app checks it when Whoop redirects back.
   # @return [String, nil] The OAuth authorization URL, or nil if there are no credentials.
   def authorization_url(state)

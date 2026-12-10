@@ -117,17 +117,6 @@ class Intervals < ApplicationService
     )
   end
 
-  # Updates part of an activity. Only the given fields change.
-  # @raise [ApplicationService::HttpError] If it fails. A 422 means that a custom field is absent.
-  def update_activity!(activity_id, fields)
-    put_json!(
-      "#{INTERVALS_ICU_API_URL}/activity/#{activity_id}",
-      body: fields.to_json,
-      headers: { "Content-Type" => "application/json" },
-      basic_auth: auth
-    )
-  end
-
   # Updates part of the sport settings of one activity type. Only the given fields change.
   # @param type [String] An activity type, for example "Ride". Intervals.icu finds the settings that
   #   include it.

@@ -19,10 +19,8 @@ These settings are outside this repo, in the dashboard of each service.
   does **not** send a delivery again. `rake standard_site:backfill`, `rake assets:backfill`, and
   `rake blurhash:backfill` are the reconciliation paths.
 - Register the Whoop webhook URL with **Model Version V2** in the Whoop dashboard.
-  `WhoopWebhookProcessor` writes the custom wellness fields `WhoopStrain`, `WhoopSleepPerformance`,
-  and `WhoopRecovery`, and the activity field `WhoopWorkoutStrain`. ⚠️ All four must exist in
-  Intervals.icu at Settings → Custom Fields. Without one of them, the code writes a 422 to the log
-  and does no more.
+  `WhoopWebhookProcessor` uses a `workout.updated` event to start the description of the activity
+  that matches. Domestique, with its own Whoop app, writes the Whoop custom fields to Intervals.icu.
 - ⚠️ **The Authorization Callback Domain of the Strava app must be the admin host.** Strava checks
   the host only, and an app has ONE domain. Thus use a second Strava app with `localhost` for
   local work.

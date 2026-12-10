@@ -1,8 +1,6 @@
-# Acts on a Whoop webhook event that the app checked: it sends the strain, the sleep performance,
-# and the recovery of the day to the Intervals.icu wellness record, it writes the strain of the
-# workout on the activity that matches, and it makes the description of that activity again. Each
-# write is a PUT of an absolute value that you can do more than one time, thus the retries from the
-# parent class are safe.
+# Acts on a Whoop webhook event that the app checked: for a workout, it adds the description job of
+# the activity that matches. The description job writes the full description again at each run,
+# thus the retries from the parent class are safe.
 class WhoopWebhookJob < ApplicationJob
   # @param event_type [String] For example "workout.updated", "sleep.updated", or
   #   "recovery.updated".

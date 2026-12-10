@@ -1,5 +1,5 @@
 module Webhooks
-  # Takes the Whoop v2 webhooks and syncs them to Intervals.icu. The request path only checks the
+  # Takes the Whoop v2 webhooks for the activity descriptions. The request path only checks the
   # payload and adds a job to the queue, thus the response comes before the approximately 1s that
   # Whoop expects. The HMAC shows that the payload came from Whoop, and the code compares its
   # user_id with the authenticated athlete. Thus a different user gets a 403 and Whoop does not send
