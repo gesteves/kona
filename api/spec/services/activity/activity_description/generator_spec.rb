@@ -11,8 +11,7 @@ RSpec.describe ActivityDescription::Generator do
       temperature_unit: :celsius,
       activity_streams: nil,
       wellness: nil,
-      race_events: [],
-      update_activity!: nil
+      race_events: []
     )
   end
   let(:strava) do
@@ -184,11 +183,10 @@ RSpec.describe ActivityDescription::Generator do
   end
 
   describe "the Strava write" do
-    it "never writes the name or the description to Intervals.icu" do
+    it "writes the description to Strava" do
       generator.generate!("i1")
 
       expect(strava).to have_received(:update_activity!).with("s1", description: "⚡️ Avg 200 W")
-      expect(intervals).not_to have_received(:update_activity!)
     end
 
     # The Strava webhook starts a new run when the copy arrives.

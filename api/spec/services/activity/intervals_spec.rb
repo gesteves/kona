@@ -81,29 +81,17 @@ RSpec.describe Intervals do
     end
   end
 
-  describe "wellness and activity writes" do
+  describe "wellness and sport settings writes" do
     it "PUTs partial wellness updates with basic auth and raises HttpError on failure" do
-      response = instance_double(HTTParty::Response, success?: false, code: 422, body: "no such field", request: nil)
+      response = instance_double(HTTParty::Response, success?: false, code: 400, body: "bad request", request: nil)
       allow(HTTParty).to receive(:put).and_return(response)
 
-      expect { service.update_wellness!("2026-07-09", WhoopStrain: 14.2) }
-        .to raise_error(ApplicationService::HttpError) { |e| expect(e.status).to eq(422) }
+      expect { service.update_wellness!("2026-07-09", weight: 74.5) }
+        .to raise_error(ApplicationService::HttpError) { |e| expect(e.status).to eq(400) }
 
       expect(HTTParty).to have_received(:put).with(
         %r{/athlete/.*/wellness/2026-07-09\z},
-        hash_including(body: { WhoopStrain: 14.2 }.to_json, basic_auth: hash_including(username: "API_KEY"))
-      )
-    end
-
-    it "PUTs partial activity updates" do
-      response = instance_double(HTTParty::Response, success?: true, code: 200, body: "{}", request: nil)
-      allow(HTTParty).to receive(:put).and_return(response)
-
-      service.update_activity!("a1", description: "new")
-
-      expect(HTTParty).to have_received(:put).with(
-        %r{/activity/a1\z},
-        hash_including(body: { description: "new" }.to_json)
+        hash_including(body: { weight: 74.5 }.to_json, basic_auth: hash_including(username: "API_KEY"))
       )
     end
 
