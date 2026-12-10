@@ -3,7 +3,7 @@
 #
 #   - workout.updated: the date of the workout, because Whoop scores a workout late and sends an
 #     update for an edit to a past workout. This also writes WhoopWorkoutStrain on the activity
-#     that matches, and it adds an ActivityDescriptionJob and a WorkoutAnalysisJob to the queue.
+#     that matches, and it adds an ActivityDescriptionJob to the queue.
 #   - sleep.updated: today and yesterday, because the end of the sleep is what completes the strain
 #     of the previous day. This also writes WhoopSleepPerformance.
 #   - recovery.updated: today, and it also writes WhoopRecovery.
@@ -66,7 +66,6 @@ class WhoopWebhookProcessor
     end
 
     enqueue_description(match, workout)
-    WorkoutAnalysisJob.enqueue(match)
   end
 
   # Finds the Intervals.icu activity for a Whoop workout. It searches the date of the workout and

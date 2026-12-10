@@ -24,6 +24,6 @@ class StravaActivityJob < ApplicationJob
     raise ActivityNotSynced, "Intervals.icu has no activity with Strava id #{strava_id} yet" if activity.nil?
 
     ActivityDescriptionJob.perform_async(activity[:id])
-    WorkoutAnalysisJob.enqueue(activity, delay: WorkoutAnalysisJob::DELAY)
+    WorkoutAnalysisJob.enqueue(activity)
   end
 end
