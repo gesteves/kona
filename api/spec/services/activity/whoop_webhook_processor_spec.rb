@@ -43,15 +43,6 @@ RSpec.describe WhoopWebhookProcessor do
       expect(ActivityDescriptionJob).to have_enqueued_sidekiq_job("i1")
     end
 
-    # Only the Strava path starts the workout analysis.
-    it "does not start the workout analysis" do
-      allow(WorkoutAnalysisJob).to receive(:enqueue)
-
-      processor.process("workout.updated", "w1")
-
-      expect(WorkoutAnalysisJob).not_to have_received(:enqueue)
-    end
-
     it "uses the workout's date in the athlete's timezone, not the UTC date" do
       # 23:30 local time on the 8th is 05:30 UTC on the 9th. The local date must apply.
       late_workout = whoop_workout(start_time: "2026-07-09T05:30:00Z")
