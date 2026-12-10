@@ -21,14 +21,14 @@ RSpec.describe StravaActivityJob do
     expect(ActivityDescriptionJob).to have_enqueued_sidekiq_job("i2")
   end
 
-  it "hands the activity to WorkoutAnalysisJob with its delay" do
+  it "hands the activity to WorkoutAnalysisJob" do
     activity = { id: "i2", strava_id: "123", type: "Run", start_date: "2026-07-09T14:00:00Z" }
     allow(intervals).to receive(:activities!).and_return([ activity ])
     allow(WorkoutAnalysisJob).to receive(:enqueue)
 
     described_class.new.perform("123", event_time)
 
-    expect(WorkoutAnalysisJob).to have_received(:enqueue).with(activity, delay: WorkoutAnalysisJob::DELAY)
+    expect(WorkoutAnalysisJob).to have_received(:enqueue).with(activity)
   end
 
   it "raises ActivityNotSynced while Intervals.icu does not have the activity" do

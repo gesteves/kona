@@ -18,11 +18,6 @@ RSpec.describe WorkoutAnalysisJob do
       expect(described_class).to have_enqueued_sidekiq_job("i1")
     end
 
-    it "adds the job after the delay" do
-      described_class.enqueue(activity, delay: described_class::DELAY)
-      expect(described_class).to have_enqueued_sidekiq_job("i1").in(described_class::DELAY)
-    end
-
     it "adds a run and a swim" do
       described_class.enqueue(activity.merge(id: "i2", type: "Run"))
       described_class.enqueue(activity.merge(id: "i3", type: "OpenWaterSwim"))
@@ -63,8 +58,8 @@ RSpec.describe WorkoutAnalysisJob do
       expect(routine).to have_received(:fire!).with("i1")
     end
 
-    # The Strava path and the Whoop path both add a job. The first one fires, and the second one
-    # does nothing.
+    # Strava can send one event more than one time. The first run fires, and the second one does
+    # nothing.
     it "fires one time only for each activity" do
       described_class.new.perform("i1")
       described_class.new.perform("i1")
