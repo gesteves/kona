@@ -1,6 +1,9 @@
 # Gets the air quality from the nearest PurpleAir sensor. Most of those sensors are in the USA. It
 # applies the EPA humidity correction and changes the PM2.5 value into an AQI value. `aqi` returns
 # { aqi:, category:, description: }, or nil when there is no correct sensor near the location.
+#
+# ⚠️ utilities/aqi-map/lib/epa_aqi.rb is a copy of the EPA math here, and utilities/race-weather/
+# loads that copy. Make each correction in both files.
 class PurpleAir < ApplicationService
   PURPLE_AIR_API_URL = "https://api.purpleair.com/v1/sensors"
   # The code does not use a sensor whose two laser counters agree less than this value, because
