@@ -216,7 +216,7 @@ GEM
     ruby-vips (2.3.0)
       ffi (~> 1.12)
       logger
-    sanitize (7.0.3)
+    sanitize (7.0.4)
       crass (~> 1.0.9)
       nokogiri (>= 1.19.7)
     sassc (2.4.0)
