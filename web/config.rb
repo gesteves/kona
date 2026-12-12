@@ -60,6 +60,8 @@ end
 # Each published post also gets a Markdown copy at "<permalink>index.md". A zone rewrite rule sends
 # each request with `Accept: text/markdown` to it. It uses a `.txt.erb` template for the same reason
 # as about.md below.
+# ⚠️ The front matter must be the first line of each Markdown file. Thus `entry_md.txt.erb` and
+# `about_md.txt.erb` are each one ERB tag, with no comment and no newline.
 @app.data.articles.reject(&:draft).each do |content|
   proxy EntryMarkdownHelpers.markdown_path(content.path), "/entry_md.txt", locals: { content: content },
     layout: false, directory_index: false, content_type: "text/markdown; charset=utf-8", ignore: true
