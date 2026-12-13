@@ -228,11 +228,12 @@ module MarkupImageHelpers
     end
   end
 
-  # Sets the alt text of each asset image from its Contentful description.
+  # Sets the alt text of each asset image from its Contentful description, with the SmartyPants
+  # typography.
   def set_alt_text(html)
     with_nokogiri_doc(html) do |doc|
       each_asset_image(doc) do |img, asset_id, _original_url|
-        alt_text = get_asset_description(asset_id)
+        alt_text = smartypants_text(get_asset_description(asset_id))
         img["alt"] = alt_text if alt_text.present?
       end
     end

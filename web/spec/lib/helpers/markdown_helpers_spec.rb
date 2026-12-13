@@ -37,6 +37,16 @@ RSpec.describe MarkdownHelpers do
     end
   end
 
+  describe '#smartypants_text' do
+    it 'gives the typography as characters, and not as entities' do
+      expect(smartypants_text(%q(It's "hot" -- & <dry>))).to eq('It’s “hot” – & <dry>')
+    end
+
+    it 'returns nil for a blank input' do
+      expect(smartypants_text('')).to be_nil
+    end
+  end
+
   describe '#smartypants' do
     let(:text) { "Quotes 'single quotes' and \"double quotes\"" }
 

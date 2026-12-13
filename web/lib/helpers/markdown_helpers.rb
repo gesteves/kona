@@ -1,3 +1,4 @@
+require "htmlentities"
 require "redcarpet"
 require "reverse_markdown"
 require "sanitize"
@@ -30,6 +31,16 @@ module MarkdownHelpers
   def smartypants(text)
     return if text.blank?
     Redcarpet::Render::SmartyPants.render(text)
+  end
+
+  # Applies the SmartyPants typography to plain text, and gives characters in place of entities.
+  # Use it for text that goes into an attribute, because the attribute escape would show each
+  # entity as text.
+  # @param text [String, nil] The plain text.
+  # @return [String, nil] The text after the change, or nil for a blank input.
+  def smartypants_text(text)
+    return if text.blank?
+    HTMLEntities.new.decode(smartypants(text))
   end
 
   # The text of a heading, with the typography and with no markup. ⚠️ SmartyPants is a typography

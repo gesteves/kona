@@ -391,6 +391,11 @@ RSpec.describe MarkupImageHelpers do
       expect(transformed_html).to eq(%(<img src="#{image_url}" data-asset-id="asset-1" data-original-url="#{image_url}" alt="A finish line">))
     end
 
+    it 'applies the SmartyPants typography to the alt text' do
+      allow(self).to receive(:get_asset_description).with('asset-1').and_return(%q(The "Kona" pier's start))
+      expect(set_alt_text(tagged_img)).to include('alt="The “Kona” pier’s start"')
+    end
+
     it 'leaves the image untouched when the asset has no description' do
       allow(self).to receive(:get_asset_description).with('asset-1').and_return(nil)
       expect(set_alt_text(tagged_img)).to eq(tagged_img)

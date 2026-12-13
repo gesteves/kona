@@ -284,18 +284,19 @@ module ImageHelpers
   # card that the Worker renders for content with no cover image, or the cover image of the site
   # for a page with no content. Each one has the card size of 1200×630.
   #
-  # The alt text can be an empty string, for a cover image with no description. It is nil only
-  # when a content page has no title, and the page then has no og:image:alt tag.
+  # The alt text has the SmartyPants typography. It can be an empty string, for a cover image with
+  # no description. It is nil only when a content page has no title, and the page then has no
+  # og:image:alt tag.
   # @return [Array(String, String), nil] The URL and the alt text, or nil for no image.
   def open_graph_image
     page = page_content
     if page && page.cover_image.present?
-      [ open_graph_image_url(page.cover_image.url), page.cover_image.description.to_s ]
+      [ open_graph_image_url(page.cover_image.url), smartypants_text(page.cover_image.description).to_s ]
     elsif page
       title = (page_title(meta_title_source) if meta_title_source)
       [ open_graph_card_url(current_page.url, page.sys&.published_version, title: title), title ]
     elsif data.site.cover_image.present?
-      [ open_graph_image_url(data.site.cover_image.url), data.site.cover_image.description.to_s ]
+      [ open_graph_image_url(data.site.cover_image.url), smartypants_text(data.site.cover_image.description).to_s ]
     end
   end
 

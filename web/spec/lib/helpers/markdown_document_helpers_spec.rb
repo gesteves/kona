@@ -33,6 +33,12 @@ RSpec.describe MarkdownDocumentHelpers do
       expect(markdown).not_to include('ctfassets')
     end
 
+    it 'applies the SmartyPants typography to the alt text' do
+      allow(self).to receive(:get_asset_description).with('asset-1').and_return(%q(The "Kona" pier's start))
+
+      expect(render("![IMG 1](#{image_url})")).to eq("![The “Kona” pier’s start](#{cdn_url})")
+    end
+
     it 'puts the caption of an image in a paragraph, and its credit after the separator' do
       markdown = render("![IMG 1](#{image_url})\nIn the lake. | Credit: Kate")
 
