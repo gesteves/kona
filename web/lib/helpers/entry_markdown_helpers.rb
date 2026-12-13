@@ -17,7 +17,8 @@ module EntryMarkdownHelpers
   end
 
   # Renders a post as Markdown: front matter, the title as a heading, the intro, the body, and the
-  # affiliate disclosure.
+  # affiliate disclosure. A draft gets `draft: true` and no `published`, because a draft has no
+  # true publish date.
   # @param entry [Object] An Article or a Short.
   # @return [String] The Markdown document, with a newline at the end.
   def entry_markdown(entry)
@@ -26,7 +27,8 @@ module EntryMarkdownHelpers
     front_matter = {
       "title" => title,
       "url" => url,
-      "published" => published_datetime(entry).iso8601,
+      "published" => (published_datetime(entry).iso8601 unless entry.draft),
+      "draft" => (true if entry.draft),
       "summary" => sanitize(entry.summary)
     }.compact
     sections = [

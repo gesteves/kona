@@ -23,6 +23,9 @@ export const PLAUSIBLE_EVENT_PATH = `${PLAUSIBLE_PREFIX}event`;
 // The file name of an Open Graph card. Keep the ".png": wrangler.jsonc gives the reason.
 export const OG_FILENAME = 'og.png';
 
+/** The MCP endpoint. */
+export const MCP_PATH = '/mcp';
+
 /** True for each path of the card route: `/og.png` and `/<page path>og.png`. */
 export const isOgPath = (pathname: string): boolean =>
   pathname.endsWith(`/${OG_FILENAME}`);
@@ -34,4 +37,5 @@ export const WORKER_FIRST_GLOBS = [
   `${PLAUSIBLE_PREFIX}*`,
   `/${OG_FILENAME}`,
   `/*/${OG_FILENAME}`,
+  MCP_PATH,
 ];
