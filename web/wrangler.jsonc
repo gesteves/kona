@@ -13,6 +13,9 @@
   "name": "kona-web",
   "main": "src/index.ts",
   "compatibility_date": "2026-07-01",
+  // The MCP handler of src/mcp.ts imports AsyncLocalStorage from node:async_hooks. This flag gives
+  // that module only, and not the full Node.js layer.
+  "compatibility_flags": ["nodejs_als"],
 
   "assets": {
     "directory": "./build",
@@ -32,6 +35,7 @@
     //   /widgets/*, /api/contact  → the kona-api proxy
     //   /pa/*                     → the Plausible proxy
     //   /og.png, /*/og.png        → the Open Graph card renderer (src/og.ts)
+    //   /mcp                      → src/mcp.ts
     //
     // The card of a page is at the path of that page (/2026/06/26/post/og.png). Thus the cards
     // need two rules: /og.png for the home page, and /*/og.png for each other page. wrangler
@@ -50,6 +54,7 @@
       "/pa/*",
       "/og.png",
       "/*/og.png",
+      "/mcp",
     ],
   },
 

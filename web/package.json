@@ -18,12 +18,15 @@
   "dependencies": {
     "@hotwired/stimulus": "^3.2.2",
     "@hotwired/turbo": "^8.0.23",
+    "@modelcontextprotocol/server": "2.4.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "@web.awesome.me/webawesome-pro": "^3.15.0",
+    "agents": "^0.36.0",
     "esbuild": "^0.28.2",
     "pagefind": "^1.6.0",
     "satori": "^0.32.0",
-    "wrangler": "^4.172.1"
+    "wrangler": "^4.172.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.11.1",

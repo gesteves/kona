@@ -1,10 +1,12 @@
 import { handleApi } from './api-proxy';
 import { requestLogLine } from './log';
 import { handleOg } from './og';
+import { handleMcp } from './mcp';
 import { handlePlausible } from './plausible';
 import { securedResponse } from './responses';
 import {
   CONTACT_PATH,
+  MCP_PATH,
   PLAUSIBLE_PREFIX,
   WIDGETS_PREFIX,
   isOgPath,
@@ -30,6 +32,7 @@ export default {
       if (pathname.startsWith(PLAUSIBLE_PREFIX))
         return await handlePlausible(request, env, ctx);
       if (isOgPath(pathname)) return await handleOg(request, env, ctx);
+      if (pathname === MCP_PATH) return await handleMcp(request, env, ctx);
 
       // A safety path: nothing else comes to the Worker under that list. But if the list and this
       // router do not agree, the code must serve the page from the assets and not give an error.

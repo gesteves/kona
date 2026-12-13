@@ -56,6 +56,13 @@ RSpec.describe EntryMarkdownHelpers do
       expect(YAML.safe_load(front_matter)).not_to have_key('summary')
     end
 
+    it 'marks a draft and gives it no publish date' do
+      _, front_matter, = entry_markdown(entry(draft: true, path: '/id/abc123/index.html')).split(/^---\n/, 3)
+
+      expect(YAML.safe_load(front_matter)).to include('draft' => true, 'url' => 'https://example.com/id/abc123/')
+      expect(YAML.safe_load(front_matter)).not_to have_key('published')
+    end
+
     it 'gives the intro only for a Short' do
       expect(entry_markdown(entry(body: nil))).to end_with("# A Race\n\nIntro.\n")
     end
