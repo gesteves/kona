@@ -19,7 +19,7 @@ RSpec.describe ActivityDescription::Generator do
   end
   let(:whoop) { instance_double(Whoop, configured?: true, connected?: true, workouts_between: []) }
   let(:location) { instance_double(Location, time_zone: "America/Denver") }
-  let(:trainer_road) { instance_double(TrainerRoad, planned_workouts: [], race_name: nil) }
+  let(:trainer_road) { instance_double(TrainerRoad, connected?: true, planned_workouts: [], race_name: nil) }
 
   # A scored Whoop workout that matches the activity below.
   def whoop_workout(strain)
@@ -301,6 +301,23 @@ RSpec.describe ActivityDescription::Generator do
       generator.generate!("i1")
 
       expect(strava).to have_received(:update_activity!).with("s1", name: "Grand Teton Half Marathon")
+    end
+
+    # ⚠️ The name of a running race comes from Intervals.icu, and it needs the calendar too.
+    it "gives a running race no name and no track when no calendar is connected" do
+      run = activity.merge(type: "Run", distance: 21_300.0, trainer: false, stream_types: %w[latlng time])
+      allow(MapboxTileset).to receive(:configured?).and_return(true)
+      allow(trainer_road).to receive_messages(connected?: false, race_name: nil)
+      allow(intervals).to receive(:activity!).and_return(run)
+      allow(intervals).to receive(:race_events)
+        .and_return([ { name: "Grand Teton Half Marathon", type: "Run", distance: 21_097.0 } ])
+      allow(intervals).to receive(:activities!).and_return([ run ])
+
+      generator.generate!("i1")
+
+      expect(intervals).not_to have_received(:race_events)
+      expect(strava).not_to have_received(:update_activity!).with("s1", hash_including(:name))
+      expect(RaceTrackJob.jobs).to be_empty
     end
 
     it "still skips a transition on a day with no race" do

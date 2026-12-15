@@ -4,12 +4,13 @@ class WhoopPresenter
   include WorkoutsHelper # rest_day?, for the strain label
 
   # @param stats [Hash] The Whoop stats: { physiological_cycle:, sleep:, recovery: }.
-  # @param workouts [Array, nil] The TrainerRoad workouts for today.
+  # @param workouts [Array, nil] The TrainerRoad workouts for today, or nil when no calendar
+  #   is connected.
   # @param time_zone [String, nil] The IANA timezone id for the heading. Without it, the code uses
   #   the default from the configuration.
-  def initialize(stats:, workouts: [], time_zone: nil)
+  def initialize(stats:, workouts: nil, time_zone: nil)
     @stats = stats
-    @workouts = workouts || []
+    @workouts = workouts
     @time_zone = time_zone.presence || TimeZoneResolver.default
   end
 

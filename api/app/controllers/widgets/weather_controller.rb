@@ -41,7 +41,7 @@ module Widgets
         pollen: fetched[:pollen],
         events: fetched[:events] || [],
         goodspeed: fetched[:goodspeed],
-        workouts: fetched[:workouts] || [],
+        workouts: fetched[:workouts],
         time_zone: time_zone
       )
 

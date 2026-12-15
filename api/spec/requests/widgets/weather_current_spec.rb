@@ -61,6 +61,22 @@ RSpec.describe "Weather", type: :request do
 
   it_behaves_like "a live-update fragment", "/widgets/weather/current"
 
+  describe "the activity suggestion" do
+    it "suggests no training when the calendar has no workout" do
+      get "/widgets/weather/current", headers: auth_headers
+
+      expect(response.body).not_to match(/good day (to train|for some heat training)/)
+    end
+
+    it "suggests training when no calendar is connected" do
+      allow_any_instance_of(TrainerRoad).to receive(:workouts).and_return(nil)
+
+      get "/widgets/weather/current", headers: auth_headers
+
+      expect(response.body).to match(/good day (to train|for some heat training)/)
+    end
+  end
+
   it "renders the weather markup" do
     get "/widgets/weather/current", headers: auth_headers
 

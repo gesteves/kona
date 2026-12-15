@@ -64,6 +64,33 @@ RSpec.describe "Whoop", type: :request do
     expect(response.body).to include('data-live-update-url-value="/widgets/whoop"')
   end
 
+  describe "the label of a low strain" do
+    before { stats[:physiological_cycle][:score][:strain] = 5.0 }
+
+    it "is a rest day when the calendar has no workout" do
+      get "/widgets/whoop", headers: auth_headers
+
+      expect(response.body).to include("Rest Day")
+    end
+
+    it "is not a rest day when no calendar is connected" do
+      allow_any_instance_of(TrainerRoad).to receive(:workouts).and_return(nil)
+
+      get "/widgets/whoop", headers: auth_headers
+
+      expect(response.body).to include("Light")
+      expect(response.body).not_to include("Rest Day")
+    end
+
+    it "is a rest day when the calendar fails" do
+      allow_any_instance_of(TrainerRoad).to receive(:workouts).and_raise("feed down")
+
+      get "/widgets/whoop", headers: auth_headers
+
+      expect(response.body).to include("Rest Day")
+    end
+  end
+
   context "when the stats are unavailable" do
     before { allow_any_instance_of(Whoop).to receive(:stats).and_return(nil) }
 

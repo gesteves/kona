@@ -144,12 +144,16 @@ module ActivityDescription
     # TrainerRoad, for example "<race> – T1", and a running race comes from the Intervals.icu
     # calendar, as the race name alone. The code lists the activities of the date on a race day
     # only.
+    # ⚠️ With no TrainerRoad calendar, no activity gets a race name or a race track. This includes a
+    # running race, whose name does not come from TrainerRoad.
     # @return [RaceLeg::Leg, nil] Nil on each other day, and when a source fails.
     def find_race_leg(activity)
       date = activity_date(activity)
       return if date.nil?
 
       swallow("race name") do
+        next unless trainer_road.connected?
+
         race_name = trainer_road.race_name(date)
         if race_name
           day = @intervals.activities!(oldest: date, newest: date)
