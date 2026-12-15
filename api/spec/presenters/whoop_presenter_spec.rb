@@ -27,6 +27,7 @@ RSpec.describe WhoopPresenter do
 
     it { expect(label_for(5)).to eq("Light") }
     it { expect(label_for(5, workouts: [])).to eq("Rest Day") }
+    it { expect(label_for(5, workouts: nil)).to eq("Light") }
     it { expect(label_for(12)).to eq("Moderate") }
     it { expect(label_for(16)).to eq("High") }
     it { expect(label_for(20)).to eq("All Out") }

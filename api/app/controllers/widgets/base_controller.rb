@@ -20,11 +20,12 @@ module Widgets
       safely("GoogleMaps") { TimeZoneResolver.call(location.latitude, location.longitude) } || TimeZoneResolver.default
     end
 
-    # The planned workouts of today, or none. A feed that fails gives none.
+    # The planned workouts of today. A feed that fails gives an empty list.
     # @param time_zone [String] An IANA timezone id.
-    # @return [Array<Hash>]
+    # @return [Array<Hash>, nil] Nil when no calendar is connected. Refer to
+    #   WorkoutsHelper#workout_scheduled?.
     def planned_workouts(time_zone)
-      safely("TrainerRoad", fallback: []) { TrainerRoad.new(time_zone).workouts } || []
+      safely("TrainerRoad", fallback: []) { TrainerRoad.new(time_zone).workouts }
     end
 
     # @return [String, nil] The `:id` parameter when it has the shape of a Contentful entry id, or

@@ -14,7 +14,9 @@ RSpec.describe WorkoutsHelper do
     expect(helper.rest_day?([])).to be true
   end
 
-  it "reports a rest day when workouts are nil" do
-    expect(helper.rest_day?(nil)).to be true
+  # Nil means that no calendar is connected.
+  it "assumes a workout when workouts are nil" do
+    expect(helper.workout_scheduled?(nil)).to be true
+    expect(helper.rest_day?(nil)).to be false
   end
 end
