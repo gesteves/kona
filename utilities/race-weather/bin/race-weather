@@ -1,9 +1,9 @@
 #!/usr/bin/env ruby
-# Prints a Markdown table of the weather and the AQI on the past dates that are closest to a race
-# date. Each past date has the weekday of the race. The table goes to stdout, and the notes go to
-# stderr.
+# Prints a Markdown table of the weather and the AQI on a race date in previous years. Each past
+# date is the same date, or the closest same weekday with `--match weekday`. The table goes to
+# stdout, and the notes go to stderr.
 #
-#   bundle exec bin/race-weather "Great Falls, Montana" "August 15, 2027" [--units metric] [--years 5]
+#   bundle exec bin/race-weather "Great Falls, Montana" "August 15, 2027" [--match weekday] [--units metric] [--years 5]
 
 require 'dotenv'
 require 'optparse'
@@ -21,9 +21,11 @@ require_relative '../lib/race_weather/weather_kit'
 
 include RaceWeather
 
-options = { units: :imperial, years: 5 }
+options = { match: :date, units: :imperial, years: 5 }
 parser = OptionParser.new do |opts|
   opts.banner = 'Usage: bin/race-weather LOCATION RACE_DATE [options]'
+  opts.on('--match MATCH', Dates::MATCHES,
+          'date (default): the same date in previous years. weekday: the closest same weekday') { |match| options[:match] = match }
   opts.on('--units UNITS', Format::UNITS, 'imperial (default) or metric') { |units| options[:units] = units }
   opts.on('--years N', Integer, 'The number of past dates (default 5)') { |years| options[:years] = years }
   opts.on('-h', '--help', 'Show this help') do
@@ -68,7 +70,7 @@ sensors =
   end
 
 today = zone.now.to_date
-rows = Dates.past_dates(race_date, today: today, count: options[:years]).filter_map do |date|
+rows = Dates.past_dates(race_date, today: today, count: options[:years], match: options[:match]).filter_map do |date|
   from = zone.local_time(date.year, date.month, date.day)
   nxt = date + 1
   to = zone.local_time(nxt.year, nxt.month, nxt.day)

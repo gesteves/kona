@@ -1,9 +1,10 @@
 # utilities/race-weather — past race-day weather
 
-A CLI that prints a Markdown table of the weather and the AQI on the past dates that are closest to
-a race date. Each past date has the weekday of the race. For a race on Sunday, August 15, 2027, it
-gives the Sunday closest to August 15 in each of the 5 years before: Aug 16 2026, Aug 17 2025,
-Aug 18 2024, Aug 13 2023, and Aug 14 2022.
+A CLI that prints a Markdown table of the weather and the AQI on a race date in previous years. For
+a race on Sunday, August 15, 2027, it gives August 15 in each of the 5 years before.
+
+With `--match weekday`, it gives the closest date with the weekday of the race. For the same race,
+these are the Sundays Aug 16 2026, Aug 17 2025, Aug 18 2024, Aug 13 2023, and Aug 14 2022.
 
 It runs on your own machine only. Nothing in `web/` or `api/` depends on it.
 
@@ -15,12 +16,14 @@ cp .env.example .env   # then fill in the keys; api/.env has the same ones
 bundle install
 bundle exec bin/race-weather "Great Falls, Montana" "August 15, 2027"
 bundle exec bin/race-weather "Great Falls, Montana" 2027-08-15 --units metric --years 3
+bundle exec bin/race-weather "Great Falls, Montana" 2027-08-15 --match weekday
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--units` | `imperial` | `imperial` (°F, mph, inches) or `metric` (°C, km/h, mm) |
 | `--years` | `5` | The number of past dates |
+| `--match` | `date` | `date` (the same date in previous years) or `weekday` (the closest same weekday) |
 
 The date can be in almost any format: `August 15, 2027`, `2027-08-15`, `15 Aug 2027`, or
 `8/15/2027`. A slash date is month first.

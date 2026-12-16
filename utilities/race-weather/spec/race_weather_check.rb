@@ -37,14 +37,24 @@ check.('parse day first', Dates.parse('15 Aug 2027'), race)
   end
 end
 
-# The Sundays closest to August 15, which this tool must give for a race on Sunday, Aug 15, 2027.
-sundays = Dates.past_dates(race, today: Date.new(2026, 10, 8))
+# The same date in each previous year is the default.
+check.('past same dates', Dates.past_dates(race, today: Date.new(2026, 10, 8)),
+       (2022..2026).map { |year| Date.new(year, 8, 15) }.reverse)
+check.('passes over a same date that is not past',
+       Dates.past_dates(Date.new(2027, 12, 5), today: Date.new(2026, 12, 5), count: 2),
+       [Date.new(2025, 12, 5), Date.new(2024, 12, 5)])
+check.('same date, Feb 29', [2027, 2024].map { |year| Dates.same_date(year, Date.new(2028, 2, 29)) },
+       [Date.new(2027, 2, 28), Date.new(2024, 2, 29)])
+
+# The Sundays closest to August 15, which `--match weekday` must give for a race on Sunday, Aug 15,
+# 2027.
+sundays = Dates.past_dates(race, today: Date.new(2026, 10, 8), match: :weekday)
 check.('past Sundays', sundays, [Date.new(2026, 8, 16), Date.new(2025, 8, 17), Date.new(2024, 8, 18),
                                  Date.new(2023, 8, 13), Date.new(2022, 8, 14)])
 check.('each past date is a Sunday', sundays.map(&:wday).uniq, [0])
 # A date that is not before today is passed over, and one more year back takes its place.
 check.('passes over a date that is not past',
-       Dates.past_dates(Date.new(2027, 12, 5), today: Date.new(2026, 10, 8), count: 2),
+       Dates.past_dates(Date.new(2027, 12, 5), today: Date.new(2026, 10, 8), count: 2, match: :weekday),
        [Date.new(2025, 12, 7), Date.new(2024, 12, 8)])
 check.('Feb 29 in a common year', Dates.closest_weekday(2027, Date.new(2028, 2, 29)), Date.new(2027, 3, 2))
 check.('count', Dates.past_dates(race, today: Date.new(2026, 10, 8), count: 3).size, 3)
