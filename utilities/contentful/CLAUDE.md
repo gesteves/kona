@@ -34,7 +34,7 @@ and it gives no message. Ask the owner before you run one.
 ## Migrations
 
 Use `scripts/fix-degrees.js` and `scripts/bump-heading-levels.js` as templates for a new migration.
-They already ran against production, and `.claude/settings.json` denies them.
+They already ran against production.
 
 - Do nothing for an entry with no change. Return `undefined` from `transformEntryForLocale`. A new
   publish increases `sys.publishedAt`, which changes the `<lastmod>` in the sitemap and the feeds,
