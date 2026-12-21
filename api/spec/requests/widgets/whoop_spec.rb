@@ -13,6 +13,7 @@ RSpec.describe "Whoop", type: :request do
     # Do not use Redis or Google Maps for the timezone. Use the default value.
     allow(Location).to receive(:new).and_return(instance_double(Location, latitude: nil, longitude: nil))
     allow_any_instance_of(TrainerRoad).to receive(:workouts).and_return([])
+    allow_any_instance_of(Intervals).to receive(:scheduled_workouts).and_return([])
     allow_any_instance_of(Whoop).to receive(:stats).and_return(stats)
     allow_any_instance_of(FontAwesome).to receive(:svg).and_return('<svg class="stub-icon"></svg>')
   end
@@ -67,9 +68,37 @@ RSpec.describe "Whoop", type: :request do
   describe "the label of a low strain" do
     before { stats[:physiological_cycle][:score][:strain] = 5.0 }
 
-    it "is a rest day when the calendar has no workout" do
+    it "is a rest day when neither calendar has a workout" do
       get "/widgets/whoop", headers: auth_headers
 
+      expect(response.body).to include("Rest Day")
+    end
+
+    it "is not a rest day when only Intervals.icu has a workout today" do
+      today = Time.current.in_time_zone(TimeZoneResolver.default).to_date
+      allow_any_instance_of(Intervals).to receive(:scheduled_workouts).with(today).and_return([ { name: "Long Run", type: "Run" } ])
+
+      get "/widgets/whoop", headers: auth_headers
+
+      expect(response.body).to include("Light")
+      expect(response.body).not_to include("Rest Day")
+    end
+
+    it "is not a rest day when TrainerRoad fails and Intervals.icu has a workout" do
+      allow_any_instance_of(TrainerRoad).to receive(:workouts).and_raise("feed down")
+      allow_any_instance_of(Intervals).to receive(:scheduled_workouts).and_return([ { name: "Long Run", type: "Run" } ])
+
+      get "/widgets/whoop", headers: auth_headers
+
+      expect(response.body).not_to include("Rest Day")
+    end
+
+    it "is a rest day when TrainerRoad has no workout and Intervals.icu fails" do
+      allow_any_instance_of(Intervals).to receive(:scheduled_workouts).and_raise("down")
+
+      get "/widgets/whoop", headers: auth_headers
+
+      expect(response).to have_http_status(:ok)
       expect(response.body).to include("Rest Day")
     end
 
@@ -82,7 +111,7 @@ RSpec.describe "Whoop", type: :request do
       expect(response.body).not_to include("Rest Day")
     end
 
-    it "is a rest day when the calendar fails" do
+    it "is a rest day when TrainerRoad fails and Intervals.icu has no workout" do
       allow_any_instance_of(TrainerRoad).to receive(:workouts).and_raise("feed down")
 
       get "/widgets/whoop", headers: auth_headers

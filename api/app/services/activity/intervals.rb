@@ -7,6 +7,10 @@ class Intervals < ApplicationService
   # maps page.
   GPX_MAX_BYTES = 25.megabytes
 
+  # The timeout of #scheduled_workouts. That call runs in a request with a 20-second rack-timeout,
+  # after the TrainerRoad feed, which can use 10 seconds of it.
+  CALENDAR_TIMEOUT = 5
+
   def initialize
     @athlete_id = ENV["ICU_ATHLETE_ID"]
     @api_key = ENV["ICU_API_KEY"]
@@ -54,6 +58,25 @@ class Intervals < ApplicationService
         query: { oldest: date.to_s, newest: date.to_s, category: "RACE_A,RACE_B,RACE_C" },
         basic_auth: auth
       )
+    end
+    Array(events)
+  end
+
+  # The workouts and the races of the calendar on a date, for the rest-day check of the widgets. The
+  # cache holds them for 5 minutes, and an empty answer too, because a rest day is a usual answer.
+  #
+  # ⚠️ A race counts here. Race day must not read as a rest day on the public site.
+  # @param date [Date] The local date.
+  # @return [Array<Hash>] Hashes with :name and :type.
+  # @raise [ApplicationService::HttpError] If it fails.
+  def scheduled_workouts(date)
+    events = cached_json("intervals.icu:scheduled:#{@athlete_id}:#{date}", expires_in: 5.minutes, empty_expires_in: 5.minutes) do
+      get_json!(
+        "#{INTERVALS_ICU_API_URL}/athlete/#{@athlete_id}/events",
+        query: { oldest: date.to_s, newest: date.to_s, category: "WORKOUT,RACE_A,RACE_B,RACE_C" },
+        basic_auth: auth,
+        timeout: CALENDAR_TIMEOUT
+      ).map { |event| event.slice(:name, :type) }
     end
     Array(events)
   end
