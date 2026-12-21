@@ -23,10 +23,9 @@ RSpec.describe ActivityDescription::Llm do
 
       expect(client.messages).to have_received(:create).with(
         hash_including(
-          max_tokens: 512,
-          thinking: { type: :between_tools },
+          max_tokens: 1536,
           system_: described_class::PLANNED_SUMMARY_PROMPT,
-          output_config: hash_including(format: hash_including(type: :json_schema)),
+          output_config: hash_including(effort: :low, format: hash_including(type: :json_schema)),
           request_options: { timeout: 30, max_retries: 2 }
         )
       )
@@ -86,7 +85,7 @@ RSpec.describe ActivityDescription::Llm do
         hash_including(
           system_: described_class::WEATHER_CONDITIONS_PROMPT,
           messages: [ { role: "user", content: "Precipitation: drizzle, part of the time\nSky: cloudy" } ],
-          output_config: { format: { type: :json_schema, schema: described_class::WEATHER_CONDITIONS_SCHEMA } }
+          output_config: { effort: :low, format: { type: :json_schema, schema: described_class::WEATHER_CONDITIONS_SCHEMA } }
         )
       )
     end
@@ -122,9 +121,9 @@ RSpec.describe ActivityDescription::Llm do
   end
 
   describe ".model" do
-    it "defaults to claude-sonnet-5-5 and honors the override" do
+    it "defaults to claude-sonnet-5-6 and honors the override" do
       stub_env("ANTHROPIC_DESCRIPTION_MODEL" => nil)
-      expect(described_class.model).to eq("claude-sonnet-5-5")
+      expect(described_class.model).to eq("claude-sonnet-5-6")
 
       stub_env("ANTHROPIC_DESCRIPTION_MODEL" => "claude-opus-4-8")
       expect(described_class.model).to eq("claude-opus-4-8")

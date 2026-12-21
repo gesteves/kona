@@ -1,6 +1,5 @@
 # Makes a clear email subject for a contact-form submission, thus the owner can read the inbox
-# quickly. It is one Anthropic call with a structured output and with the thinking off, because a
-# subject line does not need reasoning and the thinking would use the small token budget.
+# quickly. It is one Anthropic call with a structured output.
 #
 # It fails soft: it returns nil for each problem, and the caller then uses a fixed subject. A
 # subject line is never a reason to stop an email or to send it again.
@@ -9,7 +8,7 @@ module ContactSubject
 
   SYSTEM_PROMPT = Rails.root.join("app/prompts/contact-subject.md").read.freeze
 
-  DEFAULT_MODEL = "claude-sonnet-5-5".freeze
+  DEFAULT_MODEL = "claude-sonnet-5-6".freeze
   MAX_TOKENS = 128
   TIMEOUT_SECONDS = 15
 

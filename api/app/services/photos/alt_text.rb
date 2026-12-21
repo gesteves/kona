@@ -1,7 +1,7 @@
 require "base64"
 
 # Writes the alt text of a photo on the Social media page, with Claude. It is one Anthropic call
-# with the picture in the user message and a plain text answer, with the thinking off.
+# with the picture in the user message and a plain text answer.
 #
 # It fails soft: it returns nil for each problem, and the page then says so in a toast and keeps
 # the field as it was. A description is never a reason to lose a draft.
@@ -10,7 +10,7 @@ module AltText
 
   SYSTEM_PROMPT = Rails.root.join("app/prompts/alt-text.md").read.freeze
 
-  DEFAULT_MODEL = "claude-sonnet-5-5".freeze
+  DEFAULT_MODEL = "claude-sonnet-5-6".freeze
   MAX_TOKENS = 512
   # ⚠️ This call runs in a REQUEST, inside the 20-second rack-timeout, and not in a job. A longer
   # timeout would give a 500 in place of a toast, and a retry would also: refer to #max_retries.

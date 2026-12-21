@@ -34,23 +34,23 @@ RSpec.describe AnthropicStructuredOutput do
     expect(host.model).to eq("claude-other")
   end
 
-  it "makes one call with the schema, the limits of the caller, and no thinking, and parses the first text block" do
+  it "makes one call with the schema, the limits of the caller, and a low effort, and parses the last text block" do
     text_block = double("block", type: :text, text: { line: "A summary." }.to_json)
-    allow(messages).to receive(:create).and_return(double("message", content: [ double("tool", type: :tool_use), text_block ], stop_reason: :end_turn))
+    allow(messages).to receive(:create).and_return(double("message", content: [ double("thinking", type: :thinking), double("block", type: :text, text: "{"), text_block ], stop_reason: :end_turn))
     schema = { type: "object", properties: { line: { type: "string" } } }
 
     result = host.structured_call(system: "Be brief.", user: "Summarize.", schema: schema)
 
     expect(result).to eq(line: "A summary.")
     expect(messages).to have_received(:create).with(
-      hash_including(model: "claude-default", max_tokens: 200, thinking: { type: :disabled },
+      hash_including(model: "claude-default", max_tokens: 1224,
                      system_: "Be brief.", messages: [ { role: "user", content: "Summarize." } ],
-                     output_config: { format: { type: :json_schema, schema: schema } },
+                     output_config: { effort: :low, format: { type: :json_schema, schema: schema } },
                      request_options: { timeout: 7, max_retries: 2 })
     )
   end
 
-  it "makes a plain text call with no output config, and gives the first text block stripped" do
+  it "makes a plain text call with a low effort only, and gives the text block stripped" do
     text_block = double("block", type: :text, text: "  A dog.\n")
     allow(messages).to receive(:create).and_return(double("message", content: [ text_block ]))
     content = [ { type: :image, source: { type: :base64, media_type: :"image/jpeg", data: "abc" } } ]
@@ -58,47 +58,37 @@ RSpec.describe AnthropicStructuredOutput do
     expect(host.text_call(system: "Describe.", content: content)).to eq("A dog.")
 
     expect(messages).to have_received(:create).with(
-      model: "claude-default", max_tokens: 200, thinking: { type: :disabled },
+      model: "claude-default", max_tokens: 1224, output_config: { effort: :low },
       system_: "Describe.", messages: [ { role: "user", content: content } ],
       request_options: { timeout: 7, max_retries: 2 }
     )
   end
 
-  it "turns the thinking off with between_tools on Claude Sonnet 5.5, and with disabled on each other model" do
+  # ⚠️ Most of the current models give a 400 for each thinking type that turns the thinking off. For
+  # the abuse check, which fails closed, that 400 would hold each contact message in the retries.
+  it "sends no thinking parameter" do
     allow(messages).to receive(:create).and_return(double("message", content: [ double("block", type: :text, text: "A.") ]))
 
-    stub_env("SPEC_ANTHROPIC_MODEL" => "claude-sonnet-5-5")
     host.text_call(system: "s", content: "c")
-    expect(messages).to have_received(:create).with(hash_including(thinking: { type: :between_tools }))
 
-    stub_env("SPEC_ANTHROPIC_MODEL" => "claude-haiku-4-5")
-    host.text_call(system: "s", content: "c")
-    expect(messages).to have_received(:create).with(hash_including(thinking: { type: :disabled }))
-  end
-
-  # ⚠️ These models give a 400 for each thinking type that turns the thinking off. For the abuse
-  # check, which fails closed, that 400 would hold each contact message in the retries.
-  %w[claude-opus-5-5 claude-fable-5-2 claude-mythos-5-2].each do |always_thinking|
-    it "refuses #{always_thinking}, which cannot turn its thinking off, and makes no request" do
-      allow(messages).to receive(:create)
-      stub_env("SPEC_ANTHROPIC_MODEL" => always_thinking)
-
-      expect { host.text_call(system: "s", content: "c") }
-        .to raise_error(AnthropicStructuredOutput::UnsupportedModel, /SPEC_ANTHROPIC_MODEL/)
-      expect(messages).not_to have_received(:create)
-    end
-  end
-
-  it "accepts each default model of the callers" do
-    [ ContactModeration, ContactSubject, ActivityDescription::Llm, AltText ].each do |caller|
-      expect(AnthropicStructuredOutput::ALWAYS_THINKING_MODELS).to all(satisfy { |pattern| !pattern.match?(caller::DEFAULT_MODEL) })
-    end
+    expect(messages).to have_received(:create).with(hash_excluding(:thinking))
   end
 
   it "gives nil from a plain text call with no text block" do
     allow(messages).to receive(:create).and_return(double("message", content: [ double("tool", type: :tool_use) ]))
 
     expect(host.text_call(system: "s", content: "c")).to be_nil
+  end
+
+  # ⚠️ The abuse check reads a missing key as "not abusive", thus it must never get such an answer.
+  %i[schema_enforcement_failed max_tokens].each do |stop_reason|
+    it "raises IncompleteAnswer for a structured call that stops with #{stop_reason}, and does not parse the answer" do
+      allow(messages).to receive(:create)
+        .and_return(double("message", content: [ double("block", type: :text, text: "{}") ], stop_reason: stop_reason))
+
+      expect { host.structured_call(system: "s", user: "u", schema: {}) }
+        .to raise_error(AnthropicStructuredOutput::IncompleteAnswer, /#{stop_reason}/)
+    end
   end
 
   it "raises Refusal for a declined structured call, and does not parse the answer" do

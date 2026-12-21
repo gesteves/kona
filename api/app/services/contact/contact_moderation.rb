@@ -1,6 +1,6 @@
 # Finds a contact-form submission that is abusive: an insult, a threat, harassment, or hate. Such a
 # message is not spam, thus Akismet does not stop it. It is one Anthropic call with a structured
-# output and with the thinking off.
+# output.
 #
 # ⚠️ It fails **closed** when it has a configuration, as Akismet does: each error except a refusal
 # raises, thus the intake job runs again and no message reaches the inbox with no check. Do not
@@ -10,7 +10,7 @@ module ContactModeration
 
   SYSTEM_PROMPT = Rails.root.join("app/prompts/contact-moderation.md").read.freeze
 
-  DEFAULT_MODEL = "claude-sonnet-5-5".freeze
+  DEFAULT_MODEL = "claude-sonnet-5-6".freeze
   MAX_TOKENS = 64
   TIMEOUT_SECONDS = 15
 

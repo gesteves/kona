@@ -17,18 +17,17 @@ RSpec.describe ContactModeration do
   end
 
   describe ".abusive?" do
-    it "sends the name and the message with structured output and no thinking" do
+    it "sends the name and the message with structured output and a low effort" do
       answer(false)
 
       expect(described_class.abusive?(name: "Jane", message: "Loved the Alcatraz report!")).to be(false)
       expect(messages).to have_received(:create).with(
         hash_including(
-          model: "claude-sonnet-5-5",
-          max_tokens: 64,
-          thinking: { type: :between_tools },
+          model: "claude-sonnet-5-6",
+          max_tokens: 1088,
           system_: described_class::SYSTEM_PROMPT,
           messages: [ { role: "user", content: "From: Jane\n\nMessage:\nLoved the Alcatraz report!" } ],
-          output_config: { format: { type: :json_schema, schema: described_class::SCHEMA } },
+          output_config: { effort: :low, format: { type: :json_schema, schema: described_class::SCHEMA } },
           request_options: { timeout: 15, max_retries: 2 }
         )
       )
@@ -68,11 +67,11 @@ RSpec.describe ContactModeration do
   end
 
   describe ".model" do
-    it "defaults to claude-sonnet-5-5 and honors the override" do
-      expect(described_class.model).to eq("claude-sonnet-5-5")
+    it "defaults to claude-sonnet-5-6 and honors the override" do
+      expect(described_class.model).to eq("claude-sonnet-5-6")
 
-      stub_env("ANTHROPIC_CONTACT_MODERATION_MODEL" => "claude-opus-5-5")
-      expect(described_class.model).to eq("claude-opus-5-5")
+      stub_env("ANTHROPIC_CONTACT_MODERATION_MODEL" => "claude-opus-5-6")
+      expect(described_class.model).to eq("claude-opus-5-6")
     end
   end
 end
