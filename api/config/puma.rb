@@ -6,6 +6,11 @@ threads threads_count, threads_count
 
 port ENV.fetch("PORT", 3000)
 
+# Puma refuses a body above this limit, and it does not write the body to the disk first.
+# RequestBodyLimit then applies the smaller limit of each path.
+require_relative "../lib/middleware/request_body_limit"
+http_content_length_limit RequestBodyLimit::MAX_LIMIT
+
 # This lets `bin/rails restart` restart Puma.
 plugin :tmp_restart
 

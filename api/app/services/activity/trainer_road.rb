@@ -159,7 +159,8 @@ class TrainerRoad < ApplicationService
     response = HTTParty.get(@calendar_url, timeout: CONNECT_TIMEOUT)
     unless response.success?
       report_upstream_error("HTTP #{response.code}", context: "TrainerRoad calendar", status: response.code)
-      raise ApplicationService::HttpError.new(response.code, response.body, @calendar_url)
+      # ⚠️ The path of the feed URL is a secret, thus the error names the feed and not its URL.
+      raise ApplicationService::HttpError.new(response.code, response.body, "the TrainerRoad calendar")
     end
 
     calendar = Icalendar::Calendar.parse(response.body).first

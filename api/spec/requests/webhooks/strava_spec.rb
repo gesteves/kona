@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe "Strava webhook", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   before do
     stub_env("STRAVA_WEBHOOK_VERIFY_TOKEN" => "the-verify-token")
     $redis.set(Strava::SUBSCRIPTION_KEY, "77")
@@ -49,6 +51,23 @@ RSpec.describe "Strava webhook", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(StravaActivityJob).to have_enqueued_sidekiq_job("123", 1_760_000_000).in(30.seconds)
+    end
+
+    # Strava does not sign an event, thus a sender can repeat one or forge many.
+    it "adds one job only for a repeated event" do
+      2.times { post_event(event) }
+
+      expect(response).to have_http_status(:ok)
+      expect(StravaActivityJob.jobs.size).to eq(1)
+    end
+
+    it "adds no job above the limit of the hour, and still answers 200" do
+      stub_const("Webhooks::StravaController::MAX_NEW_PER_HOUR", 2)
+
+      freeze_time { (1..3).each { |id| post_event(event(object_id: id)) } }
+
+      expect(response).to have_http_status(:ok)
+      expect(StravaActivityJob.jobs.map { |job| job["args"].first }).to eq(%w[1 2])
     end
 
     it "deletes the cached totals at each activity event" do

@@ -12,11 +12,16 @@ class ApplicationService
   class HttpError < StandardError
     attr_reader :status, :body, :url
 
+    # ⚠️ The message goes to the log, to Bugsnag, and to the retry record of Sidekiq. Some APIs take
+    # their key in the query string, thus the query must not be in it.
+    # @param status [Integer] The HTTP status.
+    # @param body [String, nil] The body of the response.
+    # @param url [String, URI, nil] The URL of the request. The code removes its query.
     def initialize(status, body, url)
       @status = status
       @body = body
-      @url = url
-      super("HTTP #{status} from #{url}")
+      @url = url.to_s.sub(/\?.*/m, "")
+      super("HTTP #{status} from #{@url}")
     end
   end
 

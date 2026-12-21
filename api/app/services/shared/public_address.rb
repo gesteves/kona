@@ -11,10 +11,12 @@ require "resolv"
 # resolves it again, thus a name whose answer changes between the two can still reach a private
 # address. That is a small window, and this app makes no request that a stranger starts.
 module PublicAddress
+  # ⚠️ `::/96`, `64:ff9b::`, `2001::/32`, and `2002::/16` hold an IPv4 address in an IPv6 address,
+  # thus each one can name a private IPv4 address.
   PRIVATE_RANGES = %w[
     0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24
     192.168.0.0/16 198.18.0.0/15 224.0.0.0/4 240.0.0.0/4
-    ::/128 ::1/128 fc00::/7 fe80::/10 ff00::/8
+    ::/96 64:ff9b::/96 64:ff9b:1::/48 2001::/32 2002::/16 fc00::/7 fe80::/10 fec0::/10 ff00::/8
   ].map { |range| IPAddr.new(range) }.freeze
 
   # `.internal` is the private DNS of fly, and `.local` is mDNS.

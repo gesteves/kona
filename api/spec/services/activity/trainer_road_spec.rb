@@ -209,7 +209,9 @@ RSpec.describe TrainerRoad do
       )
       allow(service).to receive(:report_upstream_error)
 
-      expect { service.planned_workouts(date) }.to raise_error(ApplicationService::HttpError)
+      # The path of the feed URL is a secret, thus the message must not hold it.
+      expect { service.planned_workouts(date) }
+        .to raise_error(ApplicationService::HttpError, "HTTP 500 from the TrainerRoad calendar")
     end
   end
 

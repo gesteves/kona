@@ -12,5 +12,13 @@
     "esbuild": "^0.28.1",
     "esbuild-sass-plugin": "^3.7.0",
     "sass-embedded": "^1.109.0"
+  },
+  "overrides": {
+    "@lit-labs/ssr": {
+      "parse5": "^8.1.1",
+      "@parse5/tools": {
+        "parse5": "^8.1.1"
+      }
+    }
   }
 }
