@@ -58,6 +58,23 @@ class Intervals < ApplicationService
     Array(events)
   end
 
+  # One planned workout of the calendar, in the shape of TrainerRoad#planned_workouts.
+  # @param event_id [Integer] The `paired_event_id` of an activity.
+  # @return [Hash, nil] A hash with :name, :sport, :description, and :duration_minutes, or nil when
+  #   the event is not a workout, for example a race or a note.
+  # @raise [ApplicationService::HttpError] If it fails.
+  def planned_workout(event_id)
+    event = get_json!("#{INTERVALS_ICU_API_URL}/athlete/#{@athlete_id}/events/#{event_id}", basic_auth: auth)
+    return unless event[:category] == "WORKOUT"
+
+    {
+      name: event[:name],
+      sport: ActivityMatcher.normalize_type(event[:type]),
+      description: event[:description].presence,
+      duration_minutes: event[:moving_time] && (event[:moving_time] / 60.0).round
+    }
+  end
+
   # @return [Hash] One raw activity.
   # @raise [ApplicationService::HttpError] If it fails.
   def activity!(activity_id)

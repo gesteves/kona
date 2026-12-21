@@ -215,43 +215,60 @@ module ActivityDescription
       end
     end
 
-    # The 🗓️ planned-workout summary: the one TrainerRoad workout whose name is in a name of the
-    # activity, with the same characters and the same case. The LLM writes the summary. With no
-    # match, with more than one match, or with an activity that is too short for the workout, there
-    # is no headline. This applies to a bike ride and to a run only.
-    # ⚠️ It reads the Strava name and the Intervals.icu name. Intervals.icu keeps the name of the
-    # first upload that it gets, thus the two names can be different.
+    # The 🗓️ planned-workout summary, which the LLM writes from the description of the workout. The
+    # workout comes from TrainerRoad, or from the Intervals.icu calendar when TrainerRoad has no
+    # match. An activity that is too short for the workout gets no headline. This applies to a bike
+    # ride and to a run only.
     # @return [String, nil]
     def planned_summary_line(activity, sport, strava_name)
       return unless HEADLINE_SPORTS.include?(sport)
 
+      workout = trainer_road_workout(activity, sport, strava_name) || paired_workout(activity, sport)
+      return if workout.nil? || workout[:description].blank?
+      return unless completed?(activity, workout)
+
+      swallow("planned summary") { Llm.planned_summary(workout[:description]) }
+    end
+
+    # The one TrainerRoad workout whose name is in a name of the activity, with the same characters
+    # and the same case.
+    # ⚠️ It reads the Strava name and the Intervals.icu name. Intervals.icu keeps the name of the
+    # first upload that it gets, thus the two names can be different.
+    # @return [Hash, nil] Nil with no match, and with more than one match.
+    def trainer_road_workout(activity, sport, strava_name)
       names = [ strava_name, activity[:name] ].compact_blank.uniq
       return if names.empty?
 
-      planned = planned_workouts_for(activity)
-      matches = planned.select do |workout|
+      matches = planned_workouts_for(activity).select do |workout|
         workout[:sport].present? &&
           ActivityMatcher.compatible_types?(sport, workout[:sport]) &&
           workout[:name].present? &&
           names.any? { |name| name.include?(workout[:name]) }
       end
+      return matches.first if matches.one?
 
       if matches.empty?
-        log_info("no TR planned workout name appears in activity names #{names.inspect} — no headline")
+        log_info("no TR planned workout name appears in activity names #{names.inspect}")
+      else
+        log_warn("ambiguous TR name match for activity names #{names.inspect}: #{matches.map { |m| m[:name] }.join(', ')} — refusing to pick")
+      end
+      nil
+    end
+
+    # The workout of the Intervals.icu calendar that Intervals.icu paired with the activity.
+    # ⚠️ It does not compare the names. A planned run has a general name, for example "Long Run", and
+    # Garmin gives an outdoor run the name of its location.
+    # @return [Hash, nil] Nil with no pair, with a pair of a different sport, and when the fetch
+    #   fails.
+    def paired_workout(activity, sport)
+      event_id = activity[:paired_event_id]
+      if event_id.blank?
+        log_info("activity #{activity[:id]} has no paired Intervals.icu workout")
         return
       end
-      if matches.size > 1
-        log_warn("ambiguous TR name match for activity names #{names.inspect}: #{matches.map { |m| m[:name] }.join(', ')} — refusing to pick, skipping headline")
-        return
-      end
 
-      workout = matches.first
-      return unless completed?(activity, workout)
-
-      description = workout[:description]
-      return if description.blank?
-
-      swallow("planned summary") { Llm.planned_summary(description) }
+      workout = swallow("Intervals.icu planned workout") { @intervals.planned_workout(event_id) }
+      workout if workout && ActivityMatcher.compatible_types?(sport, workout[:sport])
     end
 
     # Tells if the activity is long enough to be the full planned workout. An activity that is

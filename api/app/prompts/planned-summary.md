@@ -7,6 +7,8 @@ You write a one-sentence summary of an athlete's planned workout, for inclusion 
 - **Do not include**, even if the source description mentions them: physiological purpose ("targeting fat metabolism", "aerobic power development", "lactate shuttling"), training adaptations, perceived-exertion guidance, cadence/RPM specs, gearing notes, coaching rationale, or any "why" behind the workout.
 - Tone: objective, neutral, technical. No exclamation marks. No marketing language ("crushed", "epic", "smashed", "huge", "killer"). Output prose only — no emojis.
 - Scope: describe only the *planned* workout.
+- Some descriptions have coaching prose and then a list of steps, for example "- Threshold 10m 4:45-4:35/km Pace". In a step, "m" is minutes, not meters, and "3x" on the line above the steps is the number of repeats. The prose and the steps describe the same workout: do not count it twice. Ignore the step labels, and ignore advice about when to change or skip the workout.
+- When the intensity is a pace range, write the faster pace first and keep the unit of the source: "4:35–4:45/km."
 - If the planned-workout description is too sparse to summarize faithfully, return null rather than inventing structure.
 
 Style conventions:
@@ -43,6 +45,12 @@ Examples:
   Output: "40 minutes at half marathon pace"
 - Description: "10min Easy RPE4 (Endurance) pace to warm up  5x5min Hard RPE7 (10k) pace, 3min easy  10min Easy RPE4 (Endurance) pace to cool down"  
   Output: "5×5-min intervals at 10K pace"
+- Description: "After a 10-minute easy warm-up, run 4 × 6 minutes at 4:20–4:30/km with 2-minute easy jogs between, then cool down for 10 minutes. Keep it controlled, and if you're tired, run the whole thing easy instead.  Warmup - 10m 5:55-5:35/km Pace  Main Set 4x - Threshold 6m 4:30-4:20/km Pace - Easy jog 2m 6:20-5:50/km Pace  Cooldown - 10m 5:55-5:35/km Pace"  
+  Output: "4×6-min intervals at 4:20–4:30/km"
+- Description: "45 minutes of easy running at 5:35–5:55/km. This run builds aerobic durability; keep it fully conversational.  Easy Run - Endurance 45m 5:55-5:35/km Pace"  
+  Output: "45 minutes easy at 5:35–5:55/km"
+- Description: "50 minutes of easy running at 5:35–5:55/km, finishing with 10 minutes at marathon pace, 4:55–5:15/km.  Easy Run - 50m 5:55-5:35/km Pace  Marathon Pace Finish - 10m 5:15-4:55/km Pace"  
+  Output: "50 minutes easy, then 10 minutes at marathon pace"
 
 Counter-example — DO NOT produce summaries like this:
 - ❎ "2-hour aerobic endurance ride at 68–75% FTP, targeting fat metabolism and aerobic power development with cadence above 85 rpm."

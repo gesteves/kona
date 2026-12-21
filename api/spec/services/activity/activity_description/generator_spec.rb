@@ -564,6 +564,73 @@ RSpec.describe ActivityDescription::Generator do
       expect { generator.generate!("i1") }.not_to raise_error
       expect(ActivityDescription::Llm).not_to have_received(:planned_summary)
     end
+
+    describe "with a paired Intervals.icu workout" do
+      let(:run) { activity.merge(type: "Run", name: "Teton County Running", paired_event_id: 7) }
+      let(:workout) { { name: "Long Run", sport: "Running", description: "65 minutes easy", duration_minutes: 60 } }
+
+      before do
+        allow(intervals).to receive(:activity!).and_return(run)
+        allow(intervals).to receive(:planned_workout).with(7).and_return(workout)
+      end
+
+      it "summarizes the workout, with no regard to the names" do
+        generator.generate!("i1")
+
+        expect(ActivityDescription::Llm).to have_received(:planned_summary).with("65 minutes easy")
+        expect(strava).to have_received(:update_activity!).with("s1", description: a_string_starting_with("🗓️ "))
+      end
+
+      it "summarizes the workout when the TrainerRoad fetch fails" do
+        allow(trainer_road).to receive(:planned_workouts).and_raise("feed down")
+
+        generator.generate!("i1")
+
+        expect(ActivityDescription::Llm).to have_received(:planned_summary).with("65 minutes easy")
+      end
+
+      it "prefers the TrainerRoad workout" do
+        allow(intervals).to receive(:activity!).and_return(run.merge(name: "Tempo 3"))
+        allow(trainer_road).to receive(:planned_workouts)
+          .and_return([ { name: "Tempo 3", sport: "Running", description: "3x10 tempo" } ])
+
+        generator.generate!("i1")
+
+        expect(ActivityDescription::Llm).to have_received(:planned_summary).once.with("3x10 tempo")
+        expect(intervals).not_to have_received(:planned_workout)
+      end
+
+      it "skips the headline when the activity is shorter than the workout" do
+        allow(intervals).to receive(:planned_workout).and_return(workout.merge(duration_minutes: 90))
+
+        generator.generate!("i1")
+
+        expect(ActivityDescription::Llm).not_to have_received(:planned_summary)
+      end
+
+      it "skips the headline when the pair has a different sport" do
+        allow(intervals).to receive(:planned_workout).and_return(workout.merge(sport: "Cycling"))
+
+        generator.generate!("i1")
+
+        expect(ActivityDescription::Llm).not_to have_received(:planned_summary)
+      end
+
+      it "skips the headline when the event is not a workout" do
+        allow(intervals).to receive(:planned_workout).and_return(nil)
+
+        generator.generate!("i1")
+
+        expect(ActivityDescription::Llm).not_to have_received(:planned_summary)
+      end
+
+      it "degrades to no headline when the event fetch fails" do
+        allow(intervals).to receive(:planned_workout).and_raise("gone")
+
+        expect { generator.generate!("i1") }.not_to raise_error
+        expect(ActivityDescription::Llm).not_to have_received(:planned_summary)
+      end
+    end
   end
 
   describe "the lines of Zwift" do

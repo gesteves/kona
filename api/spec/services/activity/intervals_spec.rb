@@ -20,6 +20,33 @@ RSpec.describe Intervals do
     end
   end
 
+  describe "#planned_workout" do
+    let(:event) do
+      { id: 7, category: "WORKOUT", type: "Run", name: "Long Run", description: "65 minutes easy", moving_time: 3900 }
+    end
+
+    it "gives the workout in the shape of TrainerRoad#planned_workouts" do
+      allow(service).to receive(:get_json!).and_return(event)
+
+      expect(service.planned_workout(7)).to eq(
+        name: "Long Run", sport: "Running", description: "65 minutes easy", duration_minutes: 65
+      )
+      expect(service).to have_received(:get_json!).with(a_string_ending_with("/events/7"), anything)
+    end
+
+    it "accepts a workout with no duration and no description" do
+      allow(service).to receive(:get_json!).and_return(event.merge(moving_time: nil, description: ""))
+
+      expect(service.planned_workout(7)).to include(duration_minutes: nil, description: nil)
+    end
+
+    it "gives nil for an event that is not a workout" do
+      allow(service).to receive(:get_json!).and_return(event.merge(category: "RACE_A"))
+
+      expect(service.planned_workout(7)).to be_nil
+    end
+  end
+
   describe "#temperature_unit" do
     it "honors the explicit fahrenheit flag" do
       allow(service).to receive(:get_json!).and_return({ fahrenheit: true, measurement_preference: "meters" })
