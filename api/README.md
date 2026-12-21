@@ -11,7 +11,7 @@ Copy `.env.example` to `.env` for local development; in production set these as 
 - **Redis** — caches upstream API responses, holds the Sidekiq queues, and is the only copy of some records (refer to `CLAUDE.md`). The web app has its own Redis. Set `REDIS_URL` (`rediss://` for TLS).
 - **Contentful** — looks up events and articles, and receives publish webhooks (to sync standard.site PDS records). Set `CONTENTFUL_SPACE`, `CONTENTFUL_TOKEN`, and `CONTENTFUL_WEBHOOK_SECRET` (HMAC secret verifying the webhook).
 - **Font Awesome** — icons, fetched from the API and cached per version. Set `FONT_AWESOME_API_TOKEN`.
-- **Intervals.icu** — activity stats. Set `ICU_ATHLETE_ID`, `ICU_API_KEY` (from the Intervals.icu settings page).
+- **Intervals.icu** — activity stats, and the planned-workout line of a Strava activity when TrainerRoad has no matching workout. Set `ICU_ATHLETE_ID`, `ICU_API_KEY` (from the Intervals.icu settings page).
 - **Google Maps** — geocodes the location and powers pollen/AQI lookups. Set `GOOGLE_API_KEY` for a project with the Geocoding, Time Zone, Maps Elevation, Air Quality, and Pollen APIs enabled.
 - **WeatherKit** — current weather and forecast. Follow Apple's [WeatherKit REST setup](https://developer.apple.com/documentation/weatherkitrestapi/request_authentication_for_weatherkit_rest_api) and set `WEATHERKIT_KEY_ID`, `WEATHERKIT_TEAM_ID`, `WEATHERKIT_SERVICE_ID`, and `WEATHERKIT_PRIVATE_KEY` (the base64-encoded `.p8` key).
 - **Whoop** — sleep/recovery/strain. Create a Whoop OAuth app and set `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET`, and `WHOOP_REDIRECT_URI` (must match the app, e.g. `https://<your-app-host>/whoop/callback`). The redirect URI must name the admin host. Connect the account with the Whoop card of the Connected apps page; the tokens then go into Redis.
@@ -21,7 +21,7 @@ Copy `.env.example` to `.env` for local development; in production set these as 
 ### Optional services
 
 - **Purple Air** — hyperlocal AQI from the nearest sensor (falls back to Google). Set `PURPLEAIR_API_KEY`.
-- **TrainerRoad** — checks whether today is a rest day to adjust messaging, and supplies the planned-workout line and the race names of the Strava activities. Without it, the widgets assume that there's a workout today, and the Strava activities get no planned-workout line, race name, or automatic race track. Connect the calendar-sync iCalendar feed on the admin's Connected apps page; there's no environment variable.
+- **TrainerRoad** — checks whether today is a rest day to adjust messaging, and supplies the planned-workout line and the race names of the Strava activities. Without it, the widgets assume that there's a workout today, and the Strava activities get no race name or automatic race track, and their planned-workout line comes only from the Intervals.icu calendar. Connect the calendar-sync iCalendar feed on the admin's Connected apps page; there's no environment variable.
 - **Plausible** — per-article pageview counts and the trending-articles ranking. Set `PLAUSIBLE_API_KEY`, `PLAUSIBLE_SITE_ID`.
 - **Location** — set `LOCATION` to a `"latitude,longitude"` pair, or leave it unset and POST the coordinates instead. `LOCATION` takes precedence; otherwise the value set via POST (stored in Redis) is used:
 
