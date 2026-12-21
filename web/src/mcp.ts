@@ -1,7 +1,15 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { createMcpHandler } from 'agents/mcp/server';
 import { z } from 'zod';
+import { withSecurityHeaders } from './headers';
+import { securedResponse } from './responses';
 import { MCP_PATH } from './routes';
+
+/**
+ * The most bytes of a request. The one tool takes a URL, thus a larger body is not from a true
+ * client, and the MCP library reads the full body into memory.
+ */
+const MAX_MCP_BYTES = 64 * 1024;
 
 /**
  * Gives the asset path of the Markdown copy of a post from the path of its page.
@@ -74,16 +82,25 @@ function makeServer(env: Env, origin: string): McpServer {
  * @param request The request to the MCP path.
  * @param env The bindings of the Worker.
  * @param ctx The execution context of the request.
- * @returns The MCP response.
+ * @returns The MCP response with the security headers, or a 413.
  */
-export function handleMcp(
+export async function handleMcp(
   request: Request,
   env: Env,
   ctx: ExecutionContext
 ): Promise<Response> {
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_MCP_BYTES) {
+    return securedResponse('', { status: 413 });
+  }
+
   const { origin } = new URL(request.url);
-  return createMcpHandler(() => makeServer(env, origin), {
+  const response = await createMcpHandler(() => makeServer(env, origin), {
     route: MCP_PATH,
     corsOptions: false,
   })(request, env, ctx);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: withSecurityHeaders(new Headers(response.headers)),
+  });
 }

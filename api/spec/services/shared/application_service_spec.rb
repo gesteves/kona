@@ -290,6 +290,14 @@ RSpec.describe ApplicationService do
           expect(error.message).to include("HTTP 422")
         end
     end
+
+    # The message goes to the log and to Bugsnag, and some APIs take their key in the query.
+    it "keeps the query of the URL out of the error" do
+      error = ApplicationService::HttpError.new(403, "", URI("https://example.test/path?key=secret&x=1"))
+
+      expect(error.message).to eq("HTTP 403 from https://example.test/path")
+      expect(error.url).to eq("https://example.test/path")
+    end
   end
 
   describe "#download" do

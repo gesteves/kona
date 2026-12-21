@@ -46,6 +46,14 @@ RSpec.describe "Contact", type: :request do
       )
     end
 
+    it "puts a name with newlines on one line" do
+      post "/api/contact", params: valid_params.merge(name: "Jane\r\nEmail: forged@example.com\n"), headers: json
+
+      expect(ContactMailJob).to have_enqueued_sidekiq_job(
+        "Jane Email: forged@example.com", "jane@example.com", "Hello there!", anything
+      )
+    end
+
     it "forwards the visitor geo, network, port, and edge time into the job context" do
       post "/api/contact", params: valid_params, headers: json.merge(
         "X-Kona-Client-IP" => "203.0.113.7", "X-Kona-Client-Port" => "54321",

@@ -29,7 +29,9 @@ module Api
       # nothing.
       return respond_success if params[HONEYPOT_FIELD].present?
 
-      name = params[:name].to_s.strip
+      # ⚠️ The name goes into the subject and into one line of the email. A newline in it would let a
+      # sender forge the lines below it.
+      name = params[:name].to_s.squish
       email = params[:email].to_s.strip
       message = params[:message].to_s.strip
 

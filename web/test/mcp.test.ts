@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import worker from '../src/index';
 import { markdownPath } from '../src/mcp';
+import securityHeaders from './fixtures/security_headers.json';
 import { assetsRecording, makeCtx } from './helpers';
 
 const ORIGIN = 'https://www.example.com';
@@ -99,5 +100,32 @@ describe('the MCP endpoint (src/mcp)', () => {
     );
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain('/2024/01/01/missing/');
+  });
+
+  it.each(['GET', 'POST'])(
+    'puts the security headers on a %s',
+    async (method) => {
+      const res = await worker.fetch(
+        new Request(`${ORIGIN}/mcp`, { method }),
+        {} as unknown as Env,
+        makeCtx()
+      );
+      for (const [name, value] of Object.entries(securityHeaders)) {
+        expect(res.headers.get(name), name).toBe(value);
+      }
+    }
+  );
+
+  it('refuses a large body', async () => {
+    const res = await worker.fetch(
+      new Request(`${ORIGIN}/mcp`, {
+        method: 'POST',
+        headers: { 'content-length': String(64 * 1024 + 1) },
+        body: 'x',
+      }),
+      {} as unknown as Env,
+      makeCtx()
+    );
+    expect(res.status).toBe(413);
   });
 });

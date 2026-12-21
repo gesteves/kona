@@ -47,6 +47,15 @@
     "miniflare": {
       "undici": "^7.30.1",
       "ws": "^8.23.1"
+    },
+    "agents": {
+      "@modelcontextprotocol/server": "$@modelcontextprotocol/server"
+    },
+    "@lit-labs/ssr": {
+      "parse5": "^8.1.1",
+      "@parse5/tools": {
+        "parse5": "^8.1.1"
+      }
     }
   }
 }

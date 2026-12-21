@@ -7,7 +7,8 @@ RSpec.describe PublicAddress do
     %w[
       http://127.0.0.1/ http://10.1.2.3/ http://172.16.0.1/ http://192.168.1.1/ http://169.254.169.254/
       http://100.64.0.1/ http://0.0.0.0/ http://[::1]/ http://[fdaa:0:1::3]/ http://[fe80::1]/
-      http://[::ffff:10.0.0.1]/
+      http://[::ffff:10.0.0.1]/ http://[::10.0.0.1]/ http://[64:ff9b::a00:1]/ http://[64:ff9b:1::a00:1]/
+      http://[2002:a00:1::]/ http://[2001::1]/ http://[fec0::1]/
     ].each do |url|
       expect(described_class.public_url?(url)).to be(false), url
     end

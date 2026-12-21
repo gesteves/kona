@@ -28,6 +28,9 @@ class RequestBodyLimit
     [ "/webhooks/", MEGABYTE ]
   ].freeze
   DEFAULT_LIMIT = 64 * 1024
+  # The largest limit of all the paths. config/puma.rb gives it to Puma, which then stops a larger
+  # body before it writes that body to the disk.
+  MAX_LIMIT = LIMITS.map(&:last).max
 
   def initialize(app)
     @app = app

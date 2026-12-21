@@ -42,9 +42,9 @@ module Api
     # autoload of lib/ is active.
     config.exceptions_app = ->(env) { PlainTextExceptions.call(env) }
 
-    # Refuses a body that is too large, before rack-attack and before the routing. The railtie of
-    # rack-attack adds its own middleware after this one, from an initializer. Refer to
-    # config/initializers/rack_attack.rb for its rules.
-    config.middleware.use RequestBodyLimit
+    # Refuses a body that is too large.
+    # ⚠️ It must stay before Rack::MethodOverride, which parses the body of each POST form. After it,
+    # the app parses a large body from a stranger before this check refuses it.
+    config.middleware.insert_before Rack::MethodOverride, RequestBodyLimit
   end
 end

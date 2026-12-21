@@ -68,6 +68,11 @@ RSpec.describe RequestBodyLimit do
   end
 
   describe "in the middleware stack", type: :request do
+    it "runs before each middleware that parses the body" do
+      stack = Rails.application.middleware.map(&:name)
+      expect(stack.index("RequestBodyLimit")).to be < stack.index("Rack::MethodOverride")
+    end
+
     it "answers a large webhook post before the signature check reads the body" do
       expect_any_instance_of(Webhooks::ContentfulController).not_to receive(:create)
       post "/webhooks/contentful", params: "x" * (1.megabyte + 1), headers: { "Content-Type" => "application/json" }
