@@ -7,10 +7,12 @@ module RaceWeather
   module Summary
     extend self
 
-    DEFAULT_MODEL = 'claude-sonnet-5-5'.freeze
+    DEFAULT_MODEL = 'claude-sonnet-5-6'.freeze
     PROMPT = File.read(File.expand_path('../../prompts/weather-summary.md', __dir__)).freeze
     MAX_LENGTH = 60
-    MAX_TOKENS = 100
+    # ⚠️ The model thinks on each request, and this is the limit of the thinking and the phrase
+    # together: 1,024 tokens for the thinking, and 100 for the phrase.
+    MAX_TOKENS = 1124
     TIMEOUT_SECONDS = 30
 
     # @return [Boolean] True when the Anthropic key has a value.
@@ -55,7 +57,8 @@ module RaceWeather
       message = client.messages.create(
         model: model,
         max_tokens: MAX_TOKENS,
-        thinking: { type: thinking_off_type },
+        # The low effort keeps the thinking short. The api makes its calls in the same way.
+        output_config: { effort: :low },
         system_: PROMPT,
         messages: [{ role: 'user', content: hour_lines(hours) }],
         request_options: { timeout: TIMEOUT_SECONDS }
@@ -71,12 +74,6 @@ module RaceWeather
 
     def model
       ENV['ANTHROPIC_MODEL'].to_s.empty? ? DEFAULT_MODEL : ENV['ANTHROPIC_MODEL']
-    end
-
-    # ⚠️ Claude Sonnet 5.5 gives a 400 for `disabled`, and each other model gives a 400 for
-    # `between_tools`. The api has the same rule.
-    def thinking_off_type
-      model == 'claude-sonnet-5-5' ? :between_tools : :disabled
     end
 
     def client

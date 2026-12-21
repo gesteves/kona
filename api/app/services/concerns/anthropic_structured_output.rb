@@ -14,11 +14,14 @@ module AnthropicStructuredOutput
   # The model declined the request (`stop_reason: refusal`), thus the answer has no JSON to parse.
   class Refusal < StandardError; end
 
-  # The env var names a model that cannot turn its thinking off. The code makes no request.
-  class UnsupportedModel < StandardError; end
+  # The answer stopped before its end, for example at `max_tokens` or at
+  # `schema_enforcement_failed`. Its JSON is not complete, or does not agree with the schema.
+  class IncompleteAnswer < StandardError; end
 
-  # The models that give a 400 for each request that turns the thinking off.
-  ALWAYS_THINKING_MODELS = [ /\Aclaude-opus-5-5\z/, /\Aclaude-fable-/, /\Aclaude-mythos-/ ].freeze
+  # The tokens that each call gets for the thinking, on top of the `MAX_TOKENS` of its answer.
+  # ⚠️ The current models think on each request, and `max_tokens` is the limit of the thinking and
+  # the answer together. Without this, the thinking can use the full budget and give no answer.
+  THINKING_TOKENS = 1024
 
   # @return [Boolean] True if an API key is available. Each caller gives nil without one.
   def configured?
@@ -41,16 +44,18 @@ module AnthropicStructuredOutput
     Anthropic::Client::DEFAULT_MAX_RETRIES
   end
 
-  # Makes an Anthropic call with a structured output. Such an output is always correct JSON that
-  # agrees with the schema in its first text block. Thus a caller can parse it and does not need a
-  # check for plain text.
+  # Makes an Anthropic call with a structured output. An answer that ends with `end_turn` is
+  # correct JSON that agrees with the schema. Thus a caller does not need a check for plain text.
   # @param schema [Hash] The JSON schema that the response must agree with.
   # @return [Hash] The parsed output, with symbol keys.
   # @raise [Refusal] If the model declined the request.
+  # @raise [IncompleteAnswer] If the answer stopped before its end.
   def structured_call(system:, user:, schema:)
     message = create_message(system: system, content: user,
                              output_config: { format: { type: :json_schema, schema: schema } })
     raise Refusal, "#{model} declined the request" if message.stop_reason == :refusal
+    # ⚠️ Do not parse such an answer. The abuse check would read a missing key as "not abusive".
+    raise IncompleteAnswer, "#{model} stopped with #{message.stop_reason}" unless message.stop_reason == :end_turn
 
     JSON.parse(text_of(message).to_s, symbolize_names: true)
   end
@@ -58,7 +63,7 @@ module AnthropicStructuredOutput
   # Makes an Anthropic call whose answer is plain text.
   # @param content [String, Array<Hash>] The user message: words, or an array of content blocks,
   #   for example an image and a text.
-  # @return [String, nil] The first text block, stripped, or nil with none.
+  # @return [String, nil] The last text block, stripped, or nil with none.
   def text_call(system:, content:)
     text_of(create_message(system: system, content: content))&.strip.presence
   end
@@ -66,41 +71,27 @@ module AnthropicStructuredOutput
   private
 
   # @param message [Anthropic::Models::Message]
-  # @return [String, nil] The first text block of the answer.
+  # @return [String, nil] The last text block of the answer. An earlier one can hold JSON that is
+  #   not complete, and a thinking block can come before it.
   def text_of(message)
-    message.content.find { |block| block.type == :text }&.text
+    message.content.reverse.find { |block| block.type == :text }&.text
   end
 
   # One `messages.create`, with the limits of the caller.
-  # @param output_config [Hash, nil] The structured output, or nil for plain text.
+  #
+  # ⚠️ Do not add a `thinking` parameter. Most of the current models give a 400 when it turns the
+  # thinking off. The low effort keeps the thinking short, and these short tasks need no more.
+  # @param output_config [Hash] The structured output, or an empty hash for plain text.
   # @return [Anthropic::Models::Message]
-  def create_message(system:, content:, output_config: nil)
-    params = {
+  def create_message(system:, content:, output_config: {})
+    anthropic_client.messages.create(
       model: model,
-      max_tokens: self::MAX_TOKENS,
-      # This is off. These short tasks do not need reasoning, and where adaptive thinking is on by
-      # default it would use the small token budget and could cut the answer.
-      thinking: thinking_off,
+      max_tokens: self::MAX_TOKENS + THINKING_TOKENS,
+      output_config: { effort: :low, **output_config },
       system_: system,
       messages: [ { role: "user", content: content } ],
       request_options: { timeout: self::TIMEOUT_SECONDS, max_retries: max_retries }
-    }
-    params[:output_config] = output_config if output_config
-
-    anthropic_client.messages.create(**params)
-  end
-
-  # ⚠️ Claude Sonnet 5.5 gives a 400 for `disabled`, and each other model gives a 400 for
-  # `between_tools`. Claude Opus 5.5, Fable, and Mythos give a 400 for both, and their thinking
-  # would use the small token budget and cut the answer. Thus the code refuses them.
-  # @return [Hash] The thinking parameter that turns the thinking off for `model`.
-  # @raise [UnsupportedModel] If `model` cannot turn its thinking off.
-  def thinking_off
-    if ALWAYS_THINKING_MODELS.any? { |pattern| pattern.match?(model) }
-      raise UnsupportedModel, "#{model} cannot turn its thinking off. Set #{anthropic_model_env} to another model."
-    end
-
-    { type: model == "claude-sonnet-5-5" ? :between_tools : :disabled }
+    )
   end
 
   # One client for all calls. A new client reads the key and makes the connection configuration

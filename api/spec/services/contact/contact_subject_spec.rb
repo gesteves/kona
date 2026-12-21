@@ -24,10 +24,9 @@ RSpec.describe ContactSubject do
 
       expect(client.messages).to have_received(:create).with(
         hash_including(
-          max_tokens: 128,
-          thinking: { type: :between_tools },
+          max_tokens: 1152,
           system_: described_class::SYSTEM_PROMPT,
-          output_config: hash_including(format: hash_including(type: :json_schema)),
+          output_config: hash_including(effort: :low, format: hash_including(type: :json_schema)),
           request_options: { timeout: 15, max_retries: 2 }
         )
       )
@@ -62,12 +61,12 @@ RSpec.describe ContactSubject do
   end
 
   describe ".model" do
-    it "defaults to claude-sonnet-5-5 and honors the override" do
+    it "defaults to claude-sonnet-5-6 and honors the override" do
       stub_env("ANTHROPIC_CONTACT_SUBJECT_MODEL" => nil)
-      expect(described_class.model).to eq("claude-sonnet-5-5")
+      expect(described_class.model).to eq("claude-sonnet-5-6")
 
-      stub_env("ANTHROPIC_CONTACT_SUBJECT_MODEL" => "claude-haiku-4-5")
-      expect(described_class.model).to eq("claude-haiku-4-5")
+      stub_env("ANTHROPIC_CONTACT_SUBJECT_MODEL" => "claude-haiku-5-5")
+      expect(described_class.model).to eq("claude-haiku-5-5")
     end
   end
 end

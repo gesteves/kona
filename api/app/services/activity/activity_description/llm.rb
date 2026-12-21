@@ -1,7 +1,6 @@
 module ActivityDescription
   # The parts of an activity description that Anthropic writes: the planned-workout summary (🗓️),
-  # and the phrase of the weather conditions. Both use a structured output, thus the
-  # first text block of the response is always correct JSON that agrees with the schema. When
+  # and the phrase of the weather conditions. Both use a structured output. When
   # ANTHROPIC_API_KEY has no value, each method returns nil and the code writes the line without the
   # LLM.
   module Llm
@@ -22,7 +21,7 @@ module ActivityDescription
       additionalProperties: false
     }.freeze
 
-    DEFAULT_MODEL = "claude-sonnet-5-5".freeze
+    DEFAULT_MODEL = "claude-sonnet-5-6".freeze
     MAX_TOKENS = 512
     # This is long for a one-sentence prompt. A longer time means that the call stopped. The app
     # already answered the webhook when these run, thus this limit only stops a large number of
