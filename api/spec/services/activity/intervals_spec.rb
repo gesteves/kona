@@ -20,6 +20,27 @@ RSpec.describe Intervals do
     end
   end
 
+  describe "#scheduled_workouts" do
+    it "asks for the workouts and the races of the date" do
+      allow(service).to receive(:get_json!).and_return([ { id: 7, name: "Long Run", type: "Run", workout_doc: {} } ])
+
+      expect(service.scheduled_workouts(Date.new(2026, 12, 27))).to eq([ { name: "Long Run", type: "Run" } ])
+      expect(service).to have_received(:get_json!).with(
+        a_string_ending_with("/events"),
+        hash_including(
+          query: { oldest: "2026-12-27", newest: "2026-12-27", category: "WORKOUT,RACE_A,RACE_B,RACE_C" },
+          timeout: described_class::CALENDAR_TIMEOUT
+        )
+      )
+    end
+
+    it "gives an empty list for a date with no events" do
+      allow(service).to receive(:get_json!).and_return([])
+
+      expect(service.scheduled_workouts(Date.new(2026, 12, 28))).to eq([])
+    end
+  end
+
   describe "#planned_workout" do
     let(:event) do
       { id: 7, category: "WORKOUT", type: "Run", name: "Long Run", description: "65 minutes easy", moving_time: 3900 }

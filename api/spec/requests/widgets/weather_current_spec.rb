@@ -56,6 +56,7 @@ RSpec.describe "Weather", type: :request do
     allow_any_instance_of(Events).to receive(:all).and_return([])
     allow_any_instance_of(Goodspeed).to receive(:data).and_return(nil)
     allow_any_instance_of(TrainerRoad).to receive(:workouts).and_return([])
+    allow_any_instance_of(Intervals).to receive(:scheduled_workouts).and_return([])
     allow_any_instance_of(FontAwesome).to receive(:svg).and_return('<svg class="stub-icon"></svg>')
   end
 
@@ -66,6 +67,14 @@ RSpec.describe "Weather", type: :request do
       get "/widgets/weather/current", headers: auth_headers
 
       expect(response.body).not_to match(/good day (to train|for some heat training)/)
+    end
+
+    it "suggests training when only Intervals.icu has a workout" do
+      allow_any_instance_of(Intervals).to receive(:scheduled_workouts).and_return([ { name: "Long Run", type: "Run" } ])
+
+      get "/widgets/weather/current", headers: auth_headers
+
+      expect(response.body).to match(/good day (to train|for some heat training)/)
     end
 
     it "suggests training when no calendar is connected" do
