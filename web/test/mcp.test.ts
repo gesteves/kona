@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import worker from '../src/index';
 import { markdownPath } from '../src/mcp';
 import securityHeaders from './fixtures/security_headers.json';
@@ -48,6 +48,39 @@ const callGetEntry = async (url: string, response: () => Response) => {
   return { result, requests: assets.requests };
 };
 
+const index = () =>
+  Response.json([
+    {
+      title: 'A Race',
+      path: '/2024/01/01/a-race/',
+      published: '2024-01-01T08:00:00-07:00',
+      tags: [
+        {
+          id: 'race-reports',
+          name: 'Race Reports',
+          path: '/tagged/race-reports/',
+        },
+      ],
+      sections: [{ text: 'A cold swim.' }],
+    },
+    {
+      title: 'Some News',
+      path: '/2023/01/01/some-news/',
+      published: '2023-01-01T08:00:00-07:00',
+      tags: [{ id: 'news', name: 'News', path: '/tagged/news/' }],
+      sections: [{ text: 'A new race.' }],
+    },
+  ]);
+
+const callFindEntries = async (args: object, response = index) => {
+  const assets = assetsRecording(response);
+  const result = (await rpc(assets.binding, 'tools/call', {
+    name: 'find_entries',
+    arguments: args,
+  })) as unknown as ToolResult;
+  return { result, requests: assets.requests };
+};
+
 const markdown = () =>
   new Response('---\ntitle: A Race\n---\n\n# A Race\n', { status: 200 });
 
@@ -64,11 +97,60 @@ describe('markdownPath', () => {
 });
 
 describe('the MCP endpoint (src/mcp)', () => {
-  it('lists the get_entry tool', async () => {
+  it('lists the tools', async () => {
     const assets = assetsRecording(markdown);
     const result = await rpc(assets.binding, 'tools/list');
     const tools = result.tools as { name: string }[];
-    expect(tools.map((t) => t.name)).toEqual(['get_entry']);
+    expect(tools.map((t) => t.name)).toEqual(['find_entries', 'get_entry']);
+  });
+
+  it('gives the instructions to a client that connects', async () => {
+    const assets = assetsRecording(markdown);
+    const result = await rpc(assets.binding, 'initialize', {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1' },
+    });
+    expect(result.instructions).toContain('find_entries');
+  });
+
+  it('finds posts in the index', async () => {
+    const { result, requests } = await callFindEntries({ query: 'swim' });
+    expect(result.isError).toBeFalsy();
+    expect(result.content[0].text).toBe(
+      '1 post\n- 2024-01-01 [A Race](/2024/01/01/a-race/)\n  A cold swim.'
+    );
+    expect(requests.map((r) => r.url)).toEqual([`${ORIGIN}/entries.json`]);
+  });
+
+  it('applies the limit and the offset', async () => {
+    const { result } = await callFindEntries({ limit: 1, offset: 1 });
+    expect(result.content[0].text).toBe(
+      '2 posts\n- 2023-01-01 [Some News](/2023/01/01/some-news/)'
+    );
+  });
+
+  it('gives the list of the tags for an unknown tag', async () => {
+    const { result } = await callFindEntries({ tag: 'curling' });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('news, race-reports');
+  });
+
+  it('refuses a date with an incorrect shape', async () => {
+    const { result, requests } = await callFindEntries({ from: 'last year' });
+    expect(result.isError).toBe(true);
+    expect(requests).toEqual([]);
+  });
+
+  it('gives a tool error, and writes a log, when the index is absent', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { result } = await callFindEntries(
+      {},
+      () => new Response('<html>404</html>', { status: 404 })
+    );
+    expect(result.isError).toBe(true);
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 
   it('gives the Markdown copy of a permalink', async () => {

@@ -85,6 +85,7 @@ npx wrangler dev              # http://localhost:8787
 4. **Middleman reads `config.rb`**, which gives each module in `lib/helpers/` to the templates and then makes the pages from the data:
    - each article, Short, page, blog index page, and tag archive page, with the template that its data names (refer to [Which template renders what](#which-template-renders-what));
    - a Markdown copy of each published post, at `<permalink>index.md`;
+   - the index of the published posts for the MCP server, at `/entries.json`;
    - an Atom feed for each tag, at `<tag path>feed.xml`;
    - `/.well-known/about.md`.
 5. **Before the first page**, `config.rb` reads each blurhash placeholder from Redis one time, and Middleman runs `npm run build`: esbuild puts the Stimulus and Turbo JavaScript into `tmp/dist`, which Middleman reads as a part of `source/`. Middleman gives each asset a fingerprint, and a production build also minifies the CSS and the HTML.
@@ -113,6 +114,7 @@ One row for each feature, and each file that it goes through. A helper is a modu
 | Structured data (JSON-LD) | — | `schema_helpers`, `event_helpers` | `schema/*`, from `_head` | — | — |
 | Feeds | `articles.json`, `tags.json` | `article_helpers` (`feed_articles`), `markup_helpers` (`render_feed_body`), `site_helpers` (`feed_title`) | `feed.xml.erb`, `tag_feed.xml.erb` → `_feed` | — | — |
 | Markdown copies | `articles.json`, `pages.json` | `entry_markdown_helpers`, `about_helpers`, `markdown_document_helpers` | `entry_md.txt.erb`, `about_md.txt.erb` | — | — |
+| MCP server (`/mcp`) | `articles.json` | `entry_index_helpers`, and the Markdown copies above | `entries.json.erb` | — | `mcp.ts`, `entry-search.ts` |
 | Share buttons | — | `share_helpers` | `_share` | `share`, `clipboard` | — |
 | Header, nav, footer | `site.json` | `site_helpers` (the links, the copyright) | `layouts/layout.erb` (the `nav` controller is on `<body>`), `_header`, `_nav`, `_footer`, `_logo.svg`, `_logo_symbol.svg` | `nav`, `back_to_top`, `current_year` | — |
 | Icons | `font_awesome.yml`, `icons.json` | `icon_helpers` | each template, through `icon_svg` | — | — |
