@@ -62,6 +62,12 @@
   Vary: Accept
   Cache-Control: public, max-age=0, must-revalidate
 
+# The index of the published posts. The MCP server of the Worker reads it through the ASSETS binding.
+/entries.json
+  Content-Signal: search=yes, ai-input=yes, ai-train=no
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=0, must-revalidate
+
 # asset_hash (config.rb) puts a fingerprint in each of these names. New content gives a new URL,
 # thus a cached copy is never old and the cache can keep it for all time.
 /javascripts/*
