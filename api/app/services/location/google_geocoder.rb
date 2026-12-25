@@ -22,7 +22,7 @@ class GoogleGeocoder < ApplicationService
     # with the same error calls an endpoint that costs money. The time is short, because it is a
     # delay and not a cache: the person can correct the address.
     point = cached_json(cache_key, expires_in: 1.day, empty_expires_in: 5.minutes) do
-      get_json(GEOCODE_API_URL, query: query)&.dig(:results, 0, :geometry, :location)
+      report_google_refusal(get_json(GEOCODE_API_URL, query: query), GEOCODE_API_URL)&.dig(:results, 0, :geometry, :location)
     end
     return if point.blank?
 

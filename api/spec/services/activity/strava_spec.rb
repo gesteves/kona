@@ -383,6 +383,15 @@ RSpec.describe Strava do
       expect($redis.ttl("strava:stats:42")).to eq(15.minutes.to_i)
     end
 
+    # ⚠️ A timeout raises, and a 429 does not. Both must stop the next page from the same slow call.
+    it "keeps a timeout for 15 minutes too" do
+      allow(HTTParty).to receive(:get).and_raise(Net::ReadTimeout)
+      allow(ErrorReporter).to receive(:report_upstream)
+
+      expect(described_class.new.stats).to be_nil
+      expect($redis.ttl("strava:stats:42")).to eq(15.minutes.to_i)
+    end
+
     it "gives nil when the token refresh fails, with no call for the activities" do
       StravaCredentials.store_tokens(access_token: "old", refresh_token: "a-refresh-token", expires_at: 1.minute.ago.to_i)
       allow(ErrorReporter).to receive(:report_upstream)

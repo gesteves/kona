@@ -15,9 +15,10 @@ class TrackLibrary
   # JsonHashStore.
   REDIS_KEY = "maps:tracks".freeze
 
-  # Holds the coordinates that an upload in the queue still needs.
+  # Holds the coordinates that an upload in the queue still needs. ⚠️ The time is longer than the
+  # 24-hour retry of the job, because each attempt reads them.
   PENDING_KEY_PREFIX = "maps:pending:".freeze
-  PENDING_TTL = 1.hour
+  PENDING_TTL = 25.hours
 
   # This is a limit on growth, and not a retention rule. A track goes away only when the owner
   # deletes it.

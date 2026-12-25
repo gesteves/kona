@@ -17,6 +17,8 @@ class StandardSite < ApplicationService
   # Raised when Contentful gives no answer for an entry. The job then retries, and no record goes
   # away because of an upstream failure.
   class ContentfulUnavailable < StandardError; end
+  # The PDS opened no session, or it refused a write. The job raises it and Sidekiq tries again.
+  class SyncFailed < StandardError; end
 
   # Raised inside the retries while Contentful answers with no entry. After the last attempt the
   # entry counts as absent.
@@ -142,10 +144,11 @@ class StandardSite < ApplicationService
   # @param entry_id [String] The Contentful sys.id.
   # @return [Symbol] :synced, :unchanged, :deleted, or :skipped.
   # @raise [ContentfulUnavailable] If Contentful gives no answer after the retries.
+  # @raise [SyncFailed] If the PDS opens no session or refuses the record.
   def sync_document(entry_id)
     return log_skip("document #{entry_id}", "no Bluesky credentials") unless connected?
     return log_skip("document #{entry_id}", "invalid entry id") unless eligible?(entry_id)
-    return log_skip("document #{entry_id}", "could not authenticate with the PDS") unless create_session
+    create_session!
 
     item = begin
       with_retries(max: 3) do
@@ -163,30 +166,32 @@ class StandardSite < ApplicationService
     end
 
     publication_uri = self.class.publication_uri(@did)
-    do_sync_document(post, document_rkey(entry_id), publication_uri)
+    synced!(do_sync_document(post, document_rkey(entry_id), publication_uri))
   end
 
   # Removes the document record of an unpublished or deleted entry. It is safe to do this more
   # than one time.
   # @param entry_id [String] The Contentful sys.id.
   # @return [Symbol] :deleted or :skipped.
+  # @raise [SyncFailed] If the PDS opens no session or refuses the delete.
   def delete_document(entry_id)
     return log_skip("document #{entry_id}", "no Bluesky credentials") unless connected?
     return log_skip("document #{entry_id}", "invalid entry id") unless eligible?(entry_id)
-    return log_skip("document #{entry_id}", "could not authenticate with the PDS") unless create_session
+    create_session!
 
     remove_document!(document_rkey(entry_id))
   end
 
   # Syncs the publication record again from the current site entry.
   # @return [Symbol] :synced, :unchanged, or :skipped.
+  # @raise [SyncFailed] If the PDS opens no session or refuses the record.
   def sync_publication
     return log_skip("publication", "no Bluesky credentials") unless connected?
-    return log_skip("publication", "could not authenticate with the PDS") unless create_session
+    create_session!
 
     site = fetch_site
     return log_skip("publication", "no site data") if site.blank?
-    do_sync_publication(site)
+    synced!(do_sync_publication(site))
   end
 
   # Makes the full PDS repo agree with the published Contentful content. It syncs the
@@ -428,7 +433,9 @@ class StandardSite < ApplicationService
     unless put_record(PUBLICATION_COLLECTION, PUBLICATION_RKEY, record)
       return log("publication putRecord failed", :error)
     end
-    store_fingerprint(PUBLICATION_COLLECTION, PUBLICATION_RKEY, fingerprint)
+    # ⚠️ A record with no icon keeps no fingerprint when the site has a logo. If it did, each later
+    # sync would answer :unchanged and the icon would stay absent.
+    store_fingerprint(PUBLICATION_COLLECTION, PUBLICATION_RKEY, fingerprint) if icon || cover_source(site["logo"]).nil?
     log("publication synced", :synced)
   end
 
@@ -455,7 +462,8 @@ class StandardSite < ApplicationService
     unless put_record(DOCUMENT_COLLECTION, rkey, record)
       return log("document #{rkey} putRecord failed", :error)
     end
-    store_fingerprint(DOCUMENT_COLLECTION, rkey, fingerprint)
+    # ⚠️ The same rule as the icon of the publication.
+    store_fingerprint(DOCUMENT_COLLECTION, rkey, fingerprint) if cover || cover_source(post["cover_image"]).nil?
     log("document #{rkey} synced", :synced)
   end
 
@@ -479,7 +487,24 @@ class StandardSite < ApplicationService
   # @return [Symbol] :deleted.
   def remove_document!(rkey)
     result = remove_document(rkey)
-    raise "could not delete document #{rkey} from the PDS" if result == :error
+    raise SyncFailed, "could not delete document #{rkey} from the PDS" if result == :error
+
+    result
+  end
+
+  # Opens a session, or raises, thus Sidekiq does the job again.
+  #
+  # ⚠️ The backfill uses create_session, on purpose. A person runs it and reads its answer.
+  # @return [void]
+  def create_session!
+    raise SyncFailed, "could not authenticate with the PDS" unless create_session
+  end
+
+  # Raises for a sync that failed, thus Sidekiq does the job again.
+  # @param result [Symbol] The answer of do_sync_document or do_sync_publication.
+  # @return [Symbol] The same answer.
+  def synced!(result)
+    raise SyncFailed, "the PDS refused the record" if result == :error
 
     result
   end

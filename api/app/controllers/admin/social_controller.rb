@@ -40,8 +40,13 @@ module Admin
       # own text, and all three must share the key of a post: Bluesky writes at that record key,
       # Mastodon sends it as its Idempotency-Key, and Threads keeps its media container below it.
       # Thus a Sidekiq retry replaces the same post and does not add a second one.
-      keys = draft.posts.map { Bluesky.new_tid }
+      #
+      # ⚠️ The key holds the time of the post, because Bluesky dates the post from it. Thus a
+      # scheduled post needs the time of its schedule, and each post of a thread needs its own
+      # millisecond.
       at = draft.scheduled_at
+      first_at = at || Time.now
+      keys = draft.posts.each_index.map { |index| Bluesky.new_tid(first_at + (index / 1000r)) }
       keep_photos(at)
 
       # ⚠️ Only the first post of each network is scheduled. That job adds the job of the post

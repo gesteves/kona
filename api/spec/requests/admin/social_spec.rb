@@ -464,7 +464,12 @@ RSpec.describe "Admin social media", type: :request do
                                   time: "09:00", time_zone: "America/Denver" }
 
         expect(BlueskyPostJob.jobs.size).to eq(1)
-        expect(BlueskyPostJob.jobs.first["at"]).to be_present
+        at = BlueskyPostJob.jobs.first["at"]
+        expect(at).to be_present
+        # ⚠️ Bluesky dates a post from its key, and sorts the feed by that date.
+        times = BlueskyPostJob.jobs.first["args"].first.map { |post| Bluesky.tid_time(post["key"]).to_f }
+        expect(times.first).to be_within(0.001).of(at)
+        expect(times.last).to be > times.first
         expect(flash[:notice]).to include(t_before("admin.social.flash.scheduled", :at, networks: "Bluesky"))
       end
 

@@ -49,4 +49,16 @@ RSpec.describe Articles do
       expect(article.draft).to be(false)
     end
   end
+
+  # The build asks for the related list immediately after a publish. A cached list omits the new entry.
+  describe "a fresh instance" do
+    it "ignores the cache of the list and of the corpus" do
+      allow($redis).to receive(:get).and_return([ { path: "/old/" } ].to_json)
+      fresh = described_class.new(fresh: true)
+
+      expect(fresh.list.map(&:path)).to eq([ "/2024/05/01/a-race-report/" ])
+      expect(fresh.corpus.keys).to eq([ "a1" ])
+      expect(described_class.new.list.map(&:path)).to eq([ "/old/" ])
+    end
+  end
 end
