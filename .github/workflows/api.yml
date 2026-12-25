@@ -214,16 +214,17 @@ jobs:
 
       # The `paths:` above also runs this workflow for the web files that the contract specs read.
       # A push that changes only those files needs the checks and not a deploy, which restarts the
-      # worker. A diff that cannot run (for example, no commit before the push) gives "true", thus
+      # worker. The specs and the Markdown files are not part of the running app, thus they need no
+      # deploy. A diff that cannot run (for example, no commit before the push) gives "true", thus
       # an error deploys and never skips.
       - name: Check for a change to the api
         id: changes
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- api/ .github/workflows/api.yml; then
+          if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- api/ .github/workflows/api.yml ':(exclude)api/spec' ':(exclude,glob)api/**/*.md'; then
             echo "api=false" >> "$GITHUB_OUTPUT"
-            echo "This push changes nothing below api/. The deploy does not run."
+            echo "This push changes nothing that the api runs. The deploy does not run."
           else
             echo "api=true" >> "$GITHUB_OUTPUT"
           fi

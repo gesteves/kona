@@ -39,47 +39,8 @@ RSpec.configure do |config|
   # each group with the same metadata.
   config.shared_context_metadata_behavior = :apply_to_host_groups
 
-# The settings below give a good first experience with RSpec. You can change
-# them.
-=begin
-  # This lets you run only the examples or the groups that you select. Give
-  # them the `:focus` metadata. When no example has `:focus`, RSpec runs each
-  # example. RSpec also gives other names for `it`, `describe`, and `context`
-  # that include the `:focus` metadata: `fit`, `fdescribe`, and `fcontext`.
-  config.filter_run_when_matching :focus
-
-  # This lets RSpec keep some state between runs, for the `--only-failures` and
-  # `--next-failure` options. Tell your source control system to ignore this
-  # file.
-  config.example_status_persistence_file_path = "spec/examples.txt"
-
-  # This permits only the syntax that does not change other classes, which is
-  # the correct syntax. For more data, refer to:
-  # https://rspec.info/features/3-12/rspec-core/configuration/zero-monkey-patching-mode/
-  config.disable_monkey_patching!
-
-  # Most users run the full suite or one file. More output is useful for one
-  # spec file.
-  if config.files_to_run.one?
-    # Use the documentation formatter for more output, but not if the
-    # configuration already has a formatter, for example from a command-line
-    # flag.
-    config.default_formatter = "doc"
-  end
-
-  # Show the 10 slowest examples and example groups at the end of the run, to
-  # find the specs that are very slow.
-  config.profile_examples = 10
-
-  # Run the specs in a random order, to find a dependency on the order. If you
-  # find one and you must debug it, set the order: give the seed that RSpec
-  # shows after each run.
-  #     --seed 1234
+  # ⚠️ The random order finds a spec that needs the state of another one. When a run fails, give its
+  # seed to do the same order again: `bundle exec rspec --seed 1234`.
   config.order = :random
-
-  # The `--seed` option gives the seed for the random numbers in this process.
-  # Thus you can use `--seed` with the value from a failed run, and a test
-  # failure that a random value caused occurs again.
   Kernel.srand config.seed
-=end
 end

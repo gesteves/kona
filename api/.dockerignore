@@ -34,7 +34,8 @@
 !/tmp/pids/.keep
 
 # Ignore test files.
-/test/
+/spec/
+/vitest.config.mjs
 
 # Ignore docs.
 README.md
