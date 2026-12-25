@@ -8,7 +8,7 @@
 <%= form_with url: social_path, method: :post,
               class: "social wa-stack wa-gap-l",
               data: { controller: "social",
-                      action: "submit->social#markBusy input->social#validate change->social#validate",
+                      action: "submit->social#markBusy turbo:submit-end->social#submitted input->social#validate change->social#validate",
                       admin_i18n: admin_i18n_data("admin.js.social", shared: "admin.js.shared"),
                       social_max_posts_value: @social.max_posts,
                       social_preview_url_value: social_preview_text_path } do %>

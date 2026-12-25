@@ -1,7 +1,6 @@
 <%= render "layouts/page_header", title: t("admin.pages.contentful_uploads"), lead: t(".lead") %>
 
-<%# The X of a card and the status poll both load this page again. Turbo then keeps the scroll
-    position, thus the owner can clear a list below the form with no jump to the top. %>
+<%# A submit comes back to this page. Turbo then keeps the scroll position. %>
 <% content_for :head, tag.meta(name: "turbo-refresh-scroll", content: "preserve") %>
 
 <% unless @configured %>
@@ -59,6 +58,9 @@
 <section class="wa-stack wa-gap-m">
   <h2 class="wa-heading-l"><%= t(".recent") %></h2>
 
+  <%# ⚠️ The X of a card and the status poll load this frame only. A load of the full page removes
+      each tile in the form above that the owner did not submit yet. %>
+  <turbo-frame id="recent-uploads" class="wa-stack wa-gap-m">
   <% if @uploads.empty? %>
     <wa-callout variant="neutral">
       <%= slotted_icon_svg("classic", "light", "images", slot: "icon") %>
@@ -117,4 +119,5 @@
       <% end %>
     </ul>
   <% end %>
+  </turbo-frame>
 </section>

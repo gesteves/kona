@@ -100,8 +100,8 @@ RSpec.describe MapboxTileset do
 
       described_class.new.destroy!("abc")
 
-      expect(HTTParty).to have_received(:delete).with("https://api.mapbox.com/tilesets/v1/testuser.abc", anything)
-      expect(HTTParty).to have_received(:delete).with("https://api.mapbox.com/tilesets/v1/sources/testuser/abc", anything)
+      expect(HTTParty).to have_received(:delete).with("https://api.mapbox.com/tilesets/v1/testuser.abc", hash_including(timeout: 8))
+      expect(HTTParty).to have_received(:delete).with("https://api.mapbox.com/tilesets/v1/sources/testuser/abc", hash_including(timeout: 8))
     end
 
     it "treats an already-missing tileset as deleted" do

@@ -30,12 +30,21 @@ module Authentication
     Authentication.owner_session?(session)
   end
 
+  # The longest path that the session keeps. ⚠️ The session is a cookie with a limit of 4 KB, and a
+  # longer path gives a 500 in place of the login page.
+  MAX_RETURN_PATH_BYTES = 1.kilobyte
+
   # Redirects to the login page when the owner is not signed in. It keeps the path that they wanted,
   # for a GET request only, thus the callback can send them there.
+  #
+  # ⚠️ A request for JSON or for an image gets a 401. A `fetch` follows a redirect, and it would
+  # read the login page as its answer. The path of such a request is also not a page to go back to.
   def require_owner!
     return if owner_signed_in?
+    return head(:unauthorized) unless request.format&.html?
 
-    session[:return_to] = request.fullpath if request.get? || request.head?
+    path = request.fullpath
+    session[:return_to] = path if (request.get? || request.head?) && path.bytesize <= MAX_RETURN_PATH_BYTES
     redirect_to "/signin"
   end
 end

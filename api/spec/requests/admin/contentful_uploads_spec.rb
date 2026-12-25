@@ -67,6 +67,22 @@ RSpec.describe "Admin Contentful uploads", type: :request do
         expect(response.body).to include(I18n.t("admin.contentful_uploads.file.generate_alt"))
       end
 
+      # ⚠️ The status poll loads the frame that holds its list. With the form in that frame, each
+      # tile that the owner did not submit would go away.
+      it "keeps the list in a frame, and the form out of it" do
+        get "/contentful/uploads"
+        page = Nokogiri::HTML(response.body)
+
+        expect(page.at("turbo-frame#recent-uploads").text).to include(I18n.t("admin.contentful_uploads.index.empty"))
+        expect(page.at("form.media-upload").ancestors("turbo-frame")).to be_empty
+      end
+
+      it "refuses a form whose files are a plain string" do
+        post "/contentful/uploads", params: { files: "x" }
+
+        expect(flash[:alert]).to eq(I18n.t("admin.contentful_uploads.flash.no_files"))
+      end
+
       it "lists a record with its status, and polls while one is processing" do
         UploadLibrary.new.stage(id: "a" * 32, title: "A photo", alt: "Words", file_name: "a.jpg")
 

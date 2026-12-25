@@ -231,6 +231,8 @@ export default class extends Controller {
     if (!staged) return;
 
     this.staged = staged;
+    // A search that is still out must not move a pin that the owner put down after it.
+    this.searchSeq = (this.searchSeq ?? 0) + 1;
     this.pin(staged);
     if (fly) this.map?.flyTo({ center: [ staged[1], staged[0] ], zoom: LOCATED_ZOOM });
 
@@ -255,7 +257,8 @@ export default class extends Controller {
     // mark of that pair as stored would turn Save off for a change that is not saved.
     this.stored = staged;
     this.storedPlace = result.place || this.format(staged);
-    this.describe(this.storedPlace);
+    // The heading names the staged location, and that can be another one now.
+    if (this.key(this.staged) === this.key(staged)) this.describe(this.storedPlace);
     this.settle();
   }
 

@@ -8,8 +8,10 @@ class GoogleGeocoder < ApplicationService
   GEOCODE_API_URL = "#{GoogleMaps::GOOGLE_MAPS_API_URL}/geocode/json".freeze
 
   # @param address [String, nil] An address or a place name, as free text.
-  def initialize(address)
+  # @param timeout [Integer, nil] The seconds that the call can take, or nil for the default.
+  def initialize(address, timeout: nil)
     @address = address.to_s.strip
+    @timeout = timeout
   end
 
   # @return [Array(Float, Float), nil] The coordinates, or nil when the address is blank, when the
@@ -22,7 +24,7 @@ class GoogleGeocoder < ApplicationService
     # with the same error calls an endpoint that costs money. The time is short, because it is a
     # delay and not a cache: the person can correct the address.
     point = cached_json(cache_key, expires_in: 1.day, empty_expires_in: 5.minutes) do
-      report_google_refusal(get_json(GEOCODE_API_URL, query: query), GEOCODE_API_URL)&.dig(:results, 0, :geometry, :location)
+      report_google_refusal(get_json(GEOCODE_API_URL, query: query, **{ timeout: @timeout }.compact), GEOCODE_API_URL)&.dig(:results, 0, :geometry, :location)
     end
     return if point.blank?
 

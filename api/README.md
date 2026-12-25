@@ -69,6 +69,7 @@ Requirements: Ruby, Node (the version in `.nvmrc`; `bin/setup` builds the admin 
 | Command | Description |
 | --- | --- |
 | `bundle exec rspec` | Run the test suite |
+| `npm test` | Run the tests of the admin JavaScript |
 | `bundle exec rspec spec/requests/widgets/activity_stats_spec.rb` | Run a single spec |
 | `bin/ci` | Set up and run the full suite (as CI does) |
 | `bundle exec rake standard_site:backfill` | Reconcile standard.site PDS records (recovery for missed webhooks) |

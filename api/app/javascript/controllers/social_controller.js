@@ -3,6 +3,7 @@ import { i18nTable, t } from "../lib/i18n";
 import { hasLinks } from "../lib/markdown_links";
 import { MentionRows } from "../lib/mention_rows";
 import { PreviewPanel } from "../lib/preview_panel";
+import { toast } from "../lib/toast";
 
 // The words of a post, and one photo tile of a post. ⚠️ The selector of the words names the
 // field: a tile holds a `wa-textarea` of its own for the alt text, and a bare tag name would
@@ -554,6 +555,21 @@ export default class extends Controller {
    */
   markBusy() {
     this.submitTarget.loading = true;
+  }
+
+  /**
+   * Makes the submit button available again after a submit that failed.
+   *
+   * ⚠️ With no response, the server can still have received the draft. Thus the message says to
+   * check the networks first, because a second submit could post a second time. After a refusal,
+   * the page that the server renders gives the reason.
+   * @param {CustomEvent} event The `turbo:submit-end` of the form.
+   */
+  submitted({ detail }) {
+    if (detail.success) return;
+
+    this.submitTarget.loading = false;
+    if (!detail.fetchResponse) toast(t(this.words, "submit_unreachable"), "danger");
   }
 
   /**

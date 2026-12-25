@@ -41,7 +41,9 @@ module OwnerFacing
 
       policy.img_src     :self, :data, :blob, *MAPBOX_ORIGINS
       policy.font_src    :self, :data
-      policy.connect_src :self, *MAPBOX_ORIGINS
+      # ⚠️ `data` is necessary: Web Awesome gets the icons of its own components, for example a
+      # chevron, with a `fetch` of a data: URL. Without it, those icons go away under CSP_ENFORCE.
+      policy.connect_src :self, :data, *MAPBOX_ORIGINS
 
       # GL JS runs its renderer in a Worker that it makes from a blob URL.
       policy.worker_src :blob

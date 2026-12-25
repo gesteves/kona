@@ -67,6 +67,9 @@ RUN bundle install && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
     bundle exec bootsnap precompile --gemfile
 
+# vitest and jsdom are for CI only. This is an ENV because assets:precompile runs an npm install too.
+ENV NPM_CONFIG_OMIT=dev
+
 # Install JavaScript dependencies. .npmrc interpolates the token from the environment, so mounting
 # it as a build secret keeps it out of the image and its layer history. Reading /run/secrets/…
 # works on every BuildKit version, unlike the newer `env=` mount option.
