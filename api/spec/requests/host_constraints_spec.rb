@@ -75,6 +75,7 @@ RSpec.describe "Public API host route constraints", type: :request do
   before do
     mock_owner_auth(email: "owner@example.com")
     allow($redis).to receive(:get).and_return(nil)
+    allow_any_instance_of(FontAwesome).to receive(:svg).and_return('<svg class="stub-icon"></svg>')
   end
 
   context "with API_HOST set" do

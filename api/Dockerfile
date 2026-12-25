@@ -36,6 +36,10 @@ RUN apt-get update -qq && \
     ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
+# The user that runs the app. It is in this stage because the layer does not change with the code.
+RUN groupadd --system --gid 1000 rails && \
+    useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash
+
 # Set production environment
 ENV RAILS_ENV="production" \
     BUNDLE_DEPLOYMENT="1" \
@@ -88,8 +92,13 @@ RUN bundle exec bootsnap precompile app/ lib/
 #
 # ⚠️ node_modules must go here, before the final stage copies /rails wholesale. Left behind it
 # ships ~100MB of build-only dependencies to a 512MB shared-cpu VM with a documented OOM history.
+#
+# ⚠️ The app user owns `log` and `tmp` only, thus the app cannot change its own code. The `chown` is
+# here because COPY --from keeps the owner of each file. In the final stage it adds seconds to each
+# deploy.
 RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile && \
-    rm -rf node_modules
+    rm -rf node_modules && \
+    chown -R rails:rails log tmp
 
 
 # Final stage for app image
@@ -99,11 +108,6 @@ FROM base
 COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --from=build /rails /rails
 
-# Run and own only the runtime files as a non-root user for security
-RUN groupadd --system --gid 1000 rails && \
-    useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash && \
-    mkdir -p log tmp && \
-    chown -R rails:rails log tmp
 USER 1000:1000
 
 # Start the server by default; this can be overwritten at runtime

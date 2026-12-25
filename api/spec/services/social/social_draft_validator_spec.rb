@@ -82,6 +82,8 @@ RSpec.describe SocialDraftValidator do
 
     # ⚠️ Bluesky renders one embed, thus a post takes photos OR a link.
     it "refuses a post with photos and a link" do
+      allow_any_instance_of(OpenGraph).to receive(:fetch) { |service, url| service.blank_card(url) }
+
       expect(error_of(posts: [ { text: "Both", link: "https://example.test/x", photos: [ stored ] } ]))
         .to eq(message("photos_and_link.single", index: 1))
     end

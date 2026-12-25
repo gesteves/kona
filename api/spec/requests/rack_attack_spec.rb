@@ -202,6 +202,8 @@ RSpec.describe "Rack::Attack", type: :request do
   # the origin. client_ip is a safe key here and at no other place: these paths are on the admin
   # host, and nothing reaches that host through the shared widget-proxy egress.
   it "throttles the sign-in surface per client IP, isolating distinct clients" do
+    allow_any_instance_of(FontAwesome).to receive(:svg).and_return('<svg class="stub-icon"></svg>')
+
     30.times do
       get "/signin", headers: { "CF-Connecting-IP" => "5.5.5.5" }
       expect(response).not_to have_http_status(:too_many_requests)

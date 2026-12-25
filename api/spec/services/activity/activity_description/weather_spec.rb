@@ -77,7 +77,7 @@ RSpec.describe ActivityDescription::Weather do
 
     # One point, 30 minutes after the start hour.
     result = described_class.new(
-      { start_date: (start + 30.minutes).iso8601 }, streams_for([ [ 0, 0 ] ]), unit: :celsius, weather_kit: weather_kit
+      { start_date: (start + 30.minutes).iso8601 }, streams_for([ [ 0, 0 ] ]), unit: :celsius, weather_kit: weather_kit, air_quality: air_quality
     ).summary
 
     expect(result[:temperature]).to eq(min: 15.0, max: 15.0)
@@ -87,7 +87,7 @@ RSpec.describe ActivityDescription::Weather do
     allow(weather_kit).to receive(:hourly).and_return([ hour(0, windDirection: 350), hour(1, windDirection: 10) ])
 
     result = described_class.new(
-      { start_date: (start + 30.minutes).iso8601 }, streams_for([ [ 0, 0 ] ]), unit: :celsius, weather_kit: weather_kit
+      { start_date: (start + 30.minutes).iso8601 }, streams_for([ [ 0, 0 ] ]), unit: :celsius, weather_kit: weather_kit, air_quality: air_quality
     ).summary
 
     expect(result[:wind][:direction]).to eq("N")
