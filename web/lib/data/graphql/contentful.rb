@@ -57,53 +57,80 @@ module ContentfulClient
       openInNewTab
     }
 
-    query Articles($skip: Int, $limit: Int) {
-      articles: articleCollection(skip: $skip, limit: $limit, preview: true) {
-        items {
-          title
-          slug
-          intro
-          body
-          author {
-            ...AuthorFields
-          }
-          summary
-          published
-          indexInSearchEngines
-          showAffiliateLinksDisclosure
-          canonicalUrl
-          coverImage {
-            ...ImageFields
-          }
-          sys {
-            ...SysFields
-          }
-          contentfulMetadata {
-            concepts {
-              id
-            }
-          }
+    # ⚠️ Articles and Pages have no `preview: true`, on purpose. With it, Contentful gives the newest
+    # text of each entry, and an edit that nobody published goes live at the next build. The Draft
+    # queries get only the entries with no published version, which render at /id/<id>/.
+    fragment ArticleFields on Article {
+      title
+      slug
+      intro
+      body
+      author {
+        ...AuthorFields
+      }
+      summary
+      published
+      indexInSearchEngines
+      showAffiliateLinksDisclosure
+      canonicalUrl
+      coverImage {
+        ...ImageFields
+      }
+      sys {
+        ...SysFields
+      }
+      contentfulMetadata {
+        concepts {
+          id
         }
       }
     }
 
-    query Pages($skip: Int, $limit: Int) {
-      pages: pageCollection(skip: $skip, limit: $limit, preview: true) {
+    query Articles($skip: Int, $limit: Int) {
+      articles: articleCollection(skip: $skip, limit: $limit) {
         items {
-          title
-          slug
-          body
-          summary
-          indexInSearchEngines
-          canonicalUrl
-          isHomePage
-          showRecommendations
-          coverImage {
-            ...ImageFields
-          }
-          sys {
-            ...SysFields
-          }
+          ...ArticleFields
+        }
+      }
+    }
+
+    query DraftArticles($skip: Int, $limit: Int) {
+      articles: articleCollection(skip: $skip, limit: $limit, preview: true, where: { sys: { publishedVersion_exists: false } }) {
+        items {
+          ...ArticleFields
+        }
+      }
+    }
+
+    fragment PageFields on Page {
+      title
+      slug
+      body
+      summary
+      indexInSearchEngines
+      canonicalUrl
+      isHomePage
+      showRecommendations
+      coverImage {
+        ...ImageFields
+      }
+      sys {
+        ...SysFields
+      }
+    }
+
+    query Pages($skip: Int, $limit: Int) {
+      pages: pageCollection(skip: $skip, limit: $limit) {
+        items {
+          ...PageFields
+        }
+      }
+    }
+
+    query DraftPages($skip: Int, $limit: Int) {
+      pages: pageCollection(skip: $skip, limit: $limit, preview: true, where: { sys: { publishedVersion_exists: false } }) {
+        items {
+          ...PageFields
         }
       }
     }
@@ -170,9 +197,7 @@ module ContentfulClient
       }
     }
 
-    # No `preview: true`, on purpose: a draft race must not show on the home page. ⚠️ Articles,
-    # Pages, and Assets DO use it, thus a draft entry renders at /id/<id>/. A draft asset points at
-    # the mirror, which holds published assets only, thus its image on that preview gives a 404.
+    # No `preview: true`, on purpose: a draft race must not show on the home page.
     query Events($skip: Int, $limit: Int) {
       events: eventCollection(skip: $skip, limit: $limit) {
         items {
@@ -190,6 +215,8 @@ module ContentfulClient
       }
     }
 
+    # This has `preview: true`, for the preview of a draft entry. A draft asset points at the mirror,
+    # which holds published assets only, thus its image on that preview gives a 404.
     query Assets($skip: Int, $limit: Int) {
       assets: assetCollection(skip: $skip, limit: $limit, preview: true) {
         items {

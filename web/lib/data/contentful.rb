@@ -69,11 +69,14 @@ class Contentful
     generate_tags
   end
 
-  # @return [Hash{Symbol => Object}] The GraphQL query of each collection, by data key.
+  # ⚠️ The draft query comes first. An entry that a person publishes between the two queries is then
+  # in both answers. In the other order it is in neither, and the build has no such post.
+  # @return [Hash{Symbol => Object, Array<Object>}] The GraphQL query or queries of each
+  #   collection, by data key.
   def collection_queries
     {
-      articles: ContentfulClient::QUERIES::Articles,
-      pages: ContentfulClient::QUERIES::Pages,
+      articles: [ ContentfulClient::QUERIES::DraftArticles, ContentfulClient::QUERIES::Articles ],
+      pages: [ ContentfulClient::QUERIES::DraftPages, ContentfulClient::QUERIES::Pages ],
       assets: ContentfulClient::QUERIES::Assets,
       redirects: ContentfulClient::QUERIES::Redirects,
       events: ContentfulClient::QUERIES::Events,
@@ -86,8 +89,18 @@ class Contentful
   # time. A raise in a thread comes back at the join and still stops the import.
   def get_contentful_data
     collection_queries
-      .map { |key, query| Thread.new { [ key, fetch_collection(key, query) ] } }
+      .map { |key, queries| Thread.new { [ key, fetch_queries(key, Array(queries)) ] } }
       .each { |thread| key, items = thread.value; @content[key] += items }
+  end
+
+  # Gets the items of each query of one collection. For an entry in more than one answer, it keeps
+  # the last one, which is the published one.
+  # @return [Array<Hash>] The items, each entry one time.
+  def fetch_queries(key, queries)
+    lists = queries.map { |query| fetch_collection(key, query) }
+    return lists.first if lists.one?
+
+    lists.flatten.index_by { |item| item.dig(:sys, :id) }.values
   end
 
   # Gets one collection from the Contentful GraphQL API, one page at a time.
@@ -103,7 +116,12 @@ class Contentful
       raise "Error fetching #{key}: #{response.errors.messages['data'].join(' - ')}" if response.errors.present?
 
       data = response.data.to_h.deep_transform_keys { |k| k.to_s.underscore.to_sym }
-      page = data.dig(key, :items) || []
+      page = data.dig(key, :items)
+      # ⚠️ `response.errors` does not count an error that names a field, and that field is then null.
+      # Without this check, the import ends with an incomplete collection and the site deploys. Do
+      # not raise on `errors.all`: it also holds each link that Contentful cannot resolve.
+      raise "Error fetching #{key}: Contentful gave no items" if page.nil?
+
       items += page.compact
 
       # ⚠️ The raw size of the page tells if there is another page. Do not use the size after

@@ -1,10 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe EntryIndexHelpers do
-  include_context 'article doubles'
+  include_context 'a taxonomy'
   include_context 'default helper stubs'
 
-  # `data` of the article doubles has no pages, and entry_fragment needs an id only to keep its
+  # `data` of the taxonomy doubles has no pages, and entry_fragment needs an id only to keep its
   # result. Thus the doubles have no `sys`.
   def post(**attrs)
     article(slug: 'a-race', **attrs).tap { |a| a.path = '/2024/01/01/a-race/index.html' }
@@ -24,6 +24,18 @@ RSpec.describe EntryIndexHelpers do
         tags: [ { id: 'news', name: 'News', path: '/tagged/news/' } ],
         sections: [ { text: 'Intro.' } ]
       } ])
+    end
+
+    # find_entries compares a tag with this list, and a post often has the child tag only.
+    it 'gives the parents of each tag, each one time' do
+      entry = post
+      entry.contentful_metadata = OpenStruct.new(tags: [
+        concept('zwift', 'Zwift', path: '/tagged/tech/apps/zwift/'),
+        concept('trainerroad', 'TrainerRoad', path: '/tagged/tech/apps/trainerroad/')
+      ])
+      stub_corpus([ entry ])
+
+      expect(entries_index.first[:tags].map { |t| t[:id] }).to eq(%w[tech apps zwift trainerroad])
     end
 
     it 'never gives a draft, because the file is public' do
