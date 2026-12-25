@@ -26,6 +26,8 @@ class MapboxTileset
   POLL_INTERVAL = 5   # seconds between job-status polls
   POLL_TIMEOUT  = 600 # give up after this many seconds
   HTTP_TIMEOUT  = 30  # per-request timeout
+  # ⚠️ The two deletes run in a web request, and Rack::Timeout ends that request at 20 seconds.
+  DELETE_TIMEOUT = 8
 
   class ConfigurationError < StandardError; end
 
@@ -76,7 +78,7 @@ class MapboxTileset
   private
 
   def delete!(url, action)
-    response = HTTParty.delete(url, query: { access_token: @token }, timeout: HTTP_TIMEOUT)
+    response = HTTParty.delete(url, query: { access_token: @token }, timeout: DELETE_TIMEOUT)
     return if response.success? || response.code == 404
 
     raise upload_error(action, response)

@@ -92,9 +92,11 @@ module Admin
     # one, and no check would show it.
     # @return [Array<Hash>] `[{ id:, title:, alt: }, …]`
     def submitted_files
-      ids = Array(params.dig(:files, :ids)).map(&:to_s)
-      titles = Array(params.dig(:files, :titles)).map(&:to_s)
-      alts = Array(params.dig(:files, :alts)).map(&:to_s)
+      # A form that is not ours can send `files` as a plain string.
+      files = params[:files]
+      return [] unless files.is_a?(ActionController::Parameters)
+
+      ids, titles, alts = %i[ids titles alts].map { |field| Array(files[field]).map(&:to_s) }
 
       ids.each_with_index.filter_map do |id, index|
         next unless StagedUpload.id?(id)

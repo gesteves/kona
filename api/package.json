@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "build": "node esbuild.config.mjs",
-    "watch": "node esbuild.config.mjs --watch"
+    "watch": "node esbuild.config.mjs --watch",
+    "test": "vitest run"
   },
   "dependencies": {
     "@hotwired/stimulus": "^3.2.2",
@@ -20,5 +21,9 @@
         "parse5": "^8.1.1"
       }
     }
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "vitest": "^5.1.2"
   }
 }

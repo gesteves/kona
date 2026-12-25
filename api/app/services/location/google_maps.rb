@@ -9,9 +9,12 @@ class GoogleMaps < ApplicationService
 
   GOOGLE_MAPS_API_URL = "https://maps.googleapis.com/maps/api"
 
-  def initialize(latitude, longitude)
+  # @param timeout [Integer, nil] The seconds that each call can take. With nil, the default of
+  #   config/initializers/http_timeouts.rb applies.
+  def initialize(latitude, longitude, timeout: nil)
     @latitude = latitude
     @longitude = longitude
+    @timeout = timeout
   end
 
   # The full location hash: the address from the geocoder, the timezone, and the elevation. This
@@ -52,7 +55,7 @@ class GoogleMaps < ApplicationService
 
   # GETs one of the Maps web services, and reports a refusal.
   def get_maps_json(url, query:)
-    report_google_refusal(get_json(url, query: query), url)
+    report_google_refusal(get_json(url, query: query, **{ timeout: @timeout }.compact), url)
   end
 
   # Changes the coordinates into an address that a person can read.

@@ -6,6 +6,9 @@
 <html lang="en" class="wa-brand-red">
   <head>
     <%= render "layouts/head", title: yield(:title) %>
+    <%# A frame request that finds an expired session gets this page, which has no such frame. This
+        tag makes Turbo load the full page then, and not write "Content missing" into the frame. %>
+    <meta name="turbo-visit-control" content="reload">
   </head>
 
   <body>

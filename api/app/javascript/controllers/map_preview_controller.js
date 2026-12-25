@@ -86,6 +86,7 @@ export default class extends Controller {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
+        Accept: "application/json",
         ...csrfHeader()
       },
       body: `${query}&_method=patch`,

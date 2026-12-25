@@ -70,6 +70,9 @@ RSpec.describe "Admin Strava connection", type: :request do
     it "refuses a code with the wrong state" do
       expect_any_instance_of(Strava).not_to receive(:connect!)
 
+      get "/connected-apps/strava/callback", params: { code: "a-code", state: [ the_state ], scope: scope }
+      expect(response).to have_http_status(:redirect)
+
       get "/connected-apps/strava/callback", params: { code: "a-code", state: "another-state", scope: scope }
 
       expect(flash[:alert]).to eq(I18n.t("admin.oauth.invalid_state"))

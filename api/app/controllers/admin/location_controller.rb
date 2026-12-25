@@ -14,6 +14,10 @@ module Admin
     LOCATION_ZOOM = 11
     WORLD_ZOOM = 1
 
+    # The seconds that the name of a place can take. It is short because the page is useful with no
+    # name, and because one lookup can make two of these calls in one request.
+    GEOCODE_TIMEOUT = 4
+
     # GET /location
     def show
       @location = present
@@ -62,7 +66,7 @@ module Admin
       if params[:latitude].present? || params[:longitude].present?
         Location.parse(params[:latitude], params[:longitude])
       elsif params[:address].present?
-        GoogleGeocoder.new(params[:address]).coordinates
+        GoogleGeocoder.new(params[:address], timeout: GEOCODE_TIMEOUT).coordinates
       end
     end
 
@@ -84,15 +88,17 @@ module Admin
 
     # The place name, as the weather widget makes it. Thus this page is a preview of that name.
     #
-    # ⚠️ This is the same path as in Widgets::WeatherController: format_location over
-    # GoogleMaps#location. Do not use LocationContext#label: it adds other names ("Current
-    # location") that the widget never shows. A failure gives a nil place, thus a GOOGLE_API_KEY
-    # with no value leaves the coordinates.
+    # ⚠️ This uses format_location, as Widgets::WeatherController does. Do not use
+    # LocationContext#label: it adds other names ("Current location") that the widget never shows.
+    # ⚠️ Do not use GoogleMaps#location: it also gets the timezone and the elevation, and this page
+    # needs neither. A failure gives a nil place, thus a GOOGLE_API_KEY with no value leaves the
+    # coordinates.
     # @return [Hash] :place, which can be nil.
     def described(coordinates)
       return { place: nil } if coordinates.nil?
 
-      { place: helpers.format_location(DeepOstruct.wrap(GoogleMaps.new(*coordinates).location)).presence }
+      geocoded = GoogleMaps.new(*coordinates, timeout: GEOCODE_TIMEOUT).geocoded
+      { place: helpers.format_location(DeepOstruct.wrap(geocoded: geocoded)).presence }
     rescue StandardError => e
       Rails.logger.warn("Location: could not describe #{coordinates.inspect} (#{e.class}: #{e.message})")
       { place: nil }

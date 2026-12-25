@@ -628,6 +628,9 @@ en:
         # The line for a draft that ticks no network at all.
         preview_no_network: "Pick a network to see a preview."
         scheduled: "Schedule for %{at}"
+        # The submit got no answer. ⚠️ The post can be out, thus the words must not say that it
+        # failed.
+        submit_unreachable: "Lost the connection, and your post may have gone out. Check the networks before you try again."
       # The words that more than one controller renders. A view gives this scope to each of them
       # as `shared:`, through admin_i18n_data.
       shared:

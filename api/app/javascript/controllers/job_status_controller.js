@@ -53,8 +53,7 @@ export default class extends Controller {
 
       const statuses = await response.json();
       if (this.changed(statuses)) {
-        // It replaces the history entry, thus these reads do not fill the history.
-        visit(window.location.href, { action: "replace" });
+        this.refresh();
         return;
       }
     } catch {
@@ -62,6 +61,25 @@ export default class extends Controller {
     }
 
     this.poll();
+  }
+
+  /**
+   * Renders the list again.
+   *
+   * ⚠️ When the list is in a frame, only the frame loads. A full visit would remove the tiles of
+   * the media uploader that the owner did not submit yet.
+   */
+  refresh() {
+    const frame = this.element.closest("turbo-frame");
+
+    if (!frame) {
+      // It replaces the history entry, thus these reads do not fill the history.
+      visit(window.location.href, { action: "replace" });
+    } else if (frame.src) {
+      frame.reload();
+    } else {
+      frame.src = window.location.href;
+    }
   }
 
   /** @returns {string[]} The ids of the rows that the server rendered in the in-progress state. */

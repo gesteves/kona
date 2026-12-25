@@ -22,11 +22,12 @@ module OauthState
     state
   end
 
-  # @param state [String, nil] The value that came back from the provider.
+  # @param state [String, Array, Hash, nil] The value that came back from the provider. ⚠️ A query
+  #   such as `state[]=x` gives an Array, thus only a String can be valid.
   # @return [Boolean] True when the value is the one in the session and it is not too old.
   def valid_oauth_state?(provider, state)
     stored = session[oauth_state_key(provider)]
-    return false unless stored.is_a?(Hash) && state.present?
+    return false unless stored.is_a?(Hash) && state.is_a?(String)
 
     expected = stored["value"].to_s
     return false if expected.blank? || stored["expires_at"].to_i < Time.current.to_i

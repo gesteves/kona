@@ -12,6 +12,10 @@
 <%# Turbo puts this nonce on each script that it adds, and it refreshes the tag at each visit. That
     is why each request can have its own nonce and a Drive navigation still works. %>
 <%= csp_meta_tag %>
+<%# ⚠️ Turbo must keep no copy of these pages. Its copy holds the values that the server rendered,
+    and not the later edits. After Back, the next edit would then save the old values of the other
+    fields. %>
+<meta name="turbo-cache-control" content="no-cache">
 <%# The tags that one page adds with `content_for :head`. %>
 <%= content_for(:head) %>
 

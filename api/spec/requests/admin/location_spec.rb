@@ -36,8 +36,8 @@ RSpec.describe "Admin location", type: :request do
     ]
     geocoded = place ? { address_components: components } : nil
 
-    allow_any_instance_of(GoogleMaps).to receive(:location)
-      .and_return({ geocoded: geocoded, time_zone: nil, elevation: nil })
+    allow_any_instance_of(GoogleMaps).to receive(:geocoded)
+      .and_return(geocoded)
   end
 
   def stub_stored_location(value)
@@ -232,7 +232,7 @@ RSpec.describe "Admin location", type: :request do
 
     it "still stores the location when the geocode fails" do
       allow($redis).to receive(:set)
-      allow_any_instance_of(GoogleMaps).to receive(:location).and_raise(StandardError, "Google is down")
+      allow_any_instance_of(GoogleMaps).to receive(:geocoded).and_raise(StandardError, "Google is down")
 
       post "/location", params: { latitude: "37.7749", longitude: "-122.4194" }
 

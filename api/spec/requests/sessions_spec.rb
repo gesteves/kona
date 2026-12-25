@@ -70,6 +70,25 @@ RSpec.describe "Owner sessions", type: :request do
       expect(response).to redirect_to("/whoop/auth")
     end
 
+    # ⚠️ A `fetch` follows a redirect, and it would read the login page as its answer.
+    it "answers a JSON request with a 401, and keeps the page that the owner wanted" do
+      get "/whoop/auth"
+      get "/location/lookup", headers: { "Accept" => "application/json" }
+      expect(response).to have_http_status(:unauthorized)
+
+      sign_in_as(email: owner_email)
+      expect(response).to redirect_to("/whoop/auth")
+    end
+
+    # The session is a cookie, and a long path would overflow it.
+    it "goes to the sign-in page for a path that is too long to keep" do
+      get "/social", params: { text: "a" * 5000 }
+      expect(response).to redirect_to("/signin")
+
+      sign_in_as(email: owner_email)
+      expect(response).to redirect_to("/")
+    end
+
     it "rejects a non-owner email with 403 and no session" do
       sign_in_as(email: "someone-else@example.com")
       expect(response).to have_http_status(:forbidden)
