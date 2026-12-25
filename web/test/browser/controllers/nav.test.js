@@ -134,6 +134,29 @@ describe('nav controller', () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 800);
   });
 
+  // The menu button is not on screen at that width, and an open menu keeps <body> fixed.
+  it('closes when the screen becomes wide, and stops the check when it goes away', async () => {
+    const query = new EventTarget();
+    window.matchMedia = vi.fn(() => query);
+    const change = (matches) =>
+      query.dispatchEvent(Object.assign(new Event('change'), { matches }));
+    const { element } = await mountNav();
+    expect(window.matchMedia).toHaveBeenCalledWith('(min-width: 768px)');
+
+    element.querySelector('button').click();
+    change(false);
+    expect(isOpen()).toBe(true);
+    change(true);
+    expect(isOpen()).toBe(false);
+    expect(document.body.style.top).toBe('');
+
+    element.removeAttribute('data-controller');
+    await flushDom();
+    document.body.classList.add('nav-open');
+    change(true);
+    expect(isOpen()).toBe(true);
+  });
+
   it('does not scroll when closing a menu that was never open', async () => {
     await mountNav();
     const scrollTo = vi.fn();

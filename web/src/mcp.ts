@@ -48,6 +48,24 @@ const toolError = (text: string) => ({
 });
 
 /**
+ * Gets a file from the asset layer for a tool.
+ *
+ * ⚠️ The library changes an error of a tool into a result for the model, and `onerror` never gets
+ * it. Thus this function writes the log.
+ * @param env The bindings of the Worker.
+ * @param url The URL of the file.
+ * @returns The response, which can be a miss.
+ */
+async function readAsset(env: Env, url: URL): Promise<Response> {
+  try {
+    return await env.ASSETS.fetch(new Request(url));
+  } catch (error) {
+    console.error(`mcp: ${url.pathname} failed:`, error);
+    throw error;
+  }
+}
+
+/**
  * Makes the MCP server and its tools. The tools read the asset layer, and they do not send a
  * request through the zone.
  * @param env The bindings of the Worker.
@@ -95,9 +113,7 @@ function makeServer(env: Env, origin: string): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ limit, offset, ...filters }) => {
-      const res = await env.ASSETS.fetch(
-        new Request(new URL(INDEX_PATH, origin))
-      );
+      const res = await readAsset(env, new URL(INDEX_PATH, origin));
       if (!res.ok) {
         console.error(`mcp: ${INDEX_PATH} gave a ${res.status}`);
         return toolError('The index of the posts is not available.');
@@ -144,9 +160,7 @@ function makeServer(env: Env, origin: string): McpServer {
       }
 
       // The 404 of the asset layer is an HTML page, thus only the status tells a miss.
-      const res = await env.ASSETS.fetch(
-        new Request(new URL(markdownPath(pathname), origin))
-      );
+      const res = await readAsset(env, new URL(markdownPath(pathname), origin));
       if (!res.ok) {
         return toolError(`No post at ${url}`);
       }
@@ -177,6 +191,8 @@ export async function handleMcp(
   const response = await createMcpHandler(() => makeServer(env, origin), {
     route: MCP_PATH,
     corsOptions: false,
+    // The library answers a failure with a JSON-RPC error and writes no log by itself.
+    onerror: (error) => console.error('mcp:', error),
   })(request, env, ctx);
   return new Response(response.body, {
     status: response.status,

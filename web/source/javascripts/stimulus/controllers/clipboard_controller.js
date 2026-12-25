@@ -54,6 +54,8 @@ export default class extends Controller {
     if (this.hasLinkTarget && this.hasCheckTarget) {
       this.linkTarget.classList.add(this.hiddenClass);
       this.checkTarget.classList.remove(this.hiddenClass);
+      // After a second copy, the timer of the first one must not remove the check too soon.
+      clearTimeout(this.revertTimer);
       this.revertTimer = setTimeout(() => {
         this.linkTarget.classList.remove(this.hiddenClass);
         this.checkTarget.classList.add(this.hiddenClass);

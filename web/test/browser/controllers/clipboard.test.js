@@ -93,6 +93,25 @@ describe('clipboard controller', () => {
     expect(checkIcon().classList.contains('hidden')).toBe(true);
   });
 
+  it('keeps the check for two full seconds after a second copy', async () => {
+    vi.useFakeTimers();
+    const { element } = await mountClipboard(
+      vi.fn().mockResolvedValue(undefined)
+    );
+
+    element.click();
+    await flushDom();
+    vi.advanceTimersByTime(1500);
+    element.click();
+    await flushDom();
+
+    vi.advanceTimersByTime(1500);
+    expect(checkIcon().classList.contains('hidden')).toBe(false);
+
+    vi.advanceTimersByTime(500);
+    expect(checkIcon().classList.contains('hidden')).toBe(true);
+  });
+
   it('cancels the pending revert when the element goes away', async () => {
     // Without this code, a Turbo navigation during the countdown leaves a timer that changes a node
     // that is not in the document. It is worse if the next page uses the same icons: the timer then

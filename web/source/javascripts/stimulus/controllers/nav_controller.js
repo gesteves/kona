@@ -1,5 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 
+// ⚠️ The width at which the full navigation is always on screen. It must be the same as
+// `$bp-medium` in base/_variables.scss.
+const WIDE_SCREEN = '(min-width: 768px)';
+
 /**
  * Opens and closes the navigation menu, and keeps the ARIA state of its button correct.
  *
@@ -17,6 +21,20 @@ export default class extends Controller {
     openAriaLabel: { type: String, default: 'Open menu' },
     closeAriaLabel: { type: String, default: 'Close menu' },
   };
+
+  /**
+   * Closes the menu when the screen becomes wide, for example when a reader turns a phone.
+   *
+   * ⚠️ The menu button is not on screen at that width, and an open menu keeps the page fixed. Thus
+   * without this, the reader cannot scroll and cannot close the menu.
+   */
+  connect() {
+    this.wideScreen = window.matchMedia(WIDE_SCREEN);
+    this.closeOnWideScreen = ({ matches }) => {
+      if (matches) this.closeNav();
+    };
+    this.wideScreen.addEventListener('change', this.closeOnWideScreen);
+  }
 
   /** Opens the navigation menu, or closes it. */
   toggleNav(event) {
@@ -74,6 +92,7 @@ export default class extends Controller {
 
   /** Removes each inert attribute and the fixed body when the element goes away. */
   disconnect() {
+    this.wideScreen.removeEventListener('change', this.closeOnWideScreen);
     const wasOpen = this.isNavOpen();
     this.element.classList.remove(this.openClass);
     this.setBackgroundInert(false);
