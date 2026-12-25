@@ -12,9 +12,6 @@ module AtProto
   # The PDS of the account, when `BLUESKY_PDS_URL` has no value.
   DEFAULT_PDS_URL = "https://bsky.social".freeze
 
-  # ⚠️ `new_tid` must give a value that rises at each call, and Puma runs more than one thread.
-  TID_LOCK = Mutex.new
-
   # The "sortable base32" alphabet of a record key.
   # @see https://atproto.com/specs/tid
   TID_ALPHABET = "234567abcdefghijklmnopqrstuvwxyz".freeze
@@ -122,23 +119,23 @@ module AtProto
       Time.at(Rational(value >> 10, 1_000_000)).utc
     end
 
-    # Makes a record key for a new record, from the current time.
+    # Makes a record key for a new record, from a time.
     #
     # ⚠️ The caller makes this before it adds a job, and the job then uses `putRecord`. Thus a
     # second attempt writes the same record again and does not add a second post.
     #
     # The shape is the shape of a TID: a zero bit, 53 bits of microseconds, and 10 bits of a random
     # clock id. Thus a later record sorts after an earlier one, which is what a feed needs.
+    #
+    # ⚠️ The time counts to the millisecond only, and the microseconds are random. Two drafts with
+    # the same schedule have the same time. Without the random part, they could get the same key,
+    # and the second post would replace the first one.
+    # @param time [Time] The time that the record gets. For the posts of a thread, give each post
+    #   its own millisecond, thus a reply sorts below its root.
     # @return [String] A 13-character TID.
-    def new_tid
-      # ⚠️ It is MONOTONIC, and the clock alone is not. The caller makes one key for each post of a
-      # thread in one loop, thus two calls can land in the same microsecond. The low bits are
-      # random, thus a reply could then sort above its own root.
-      TID_LOCK.synchronize do
-        micros = (Time.now.to_r * 1_000_000).to_i & ((1 << 53) - 1)
-        @last_tid_micros = @last_tid_micros.to_i >= micros ? @last_tid_micros + 1 : micros
-        encode_tid((@last_tid_micros << 10) | SecureRandom.random_number(1 << 10))
-      end
+    def new_tid(time = Time.now)
+      micros = ((time.to_r * 1000).to_i * 1000) + SecureRandom.random_number(1000)
+      encode_tid(((micros & ((1 << 53) - 1)) << 10) | SecureRandom.random_number(1 << 10))
     end
   end
 

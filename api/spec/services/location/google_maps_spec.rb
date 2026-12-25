@@ -60,4 +60,29 @@ RSpec.describe GoogleMaps do
     expect(blank.country_code).to be_nil
     expect(HTTParty).not_to have_received(:get)
   end
+
+  # ⚠️ Google answers a bad key and a quota with a 200. Without a report, the weather widget goes
+  # away and nothing gives the cause.
+  context "when Google refuses the request with a 200" do
+    let(:geocode_body) { { status: "REQUEST_DENIED", results: [] }.to_json }
+
+    it "gives nil and reports the status" do
+      allow(ErrorReporter).to receive(:report_upstream)
+
+      expect(maps.country_code).to be_nil
+      expect(ErrorReporter).to have_received(:report_upstream)
+        .with(/REQUEST_DENIED/, hash_including(service: "GoogleMaps", status: "REQUEST_DENIED"))
+    end
+  end
+
+  context "when a place has no address" do
+    let(:geocode_body) { { status: "ZERO_RESULTS", results: [] }.to_json }
+
+    it "gives nil and reports nothing" do
+      allow(ErrorReporter).to receive(:report_upstream)
+
+      expect(maps.country_code).to be_nil
+      expect(ErrorReporter).not_to have_received(:report_upstream)
+    end
+  end
 end

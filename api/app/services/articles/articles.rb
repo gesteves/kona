@@ -57,6 +57,11 @@ class Articles < ApplicationService
     }
   GRAPHQL
 
+  # @param fresh [Boolean] True to make `list` and `corpus` ignore the Redis cache.
+  def initialize(fresh: false)
+    @fresh = fresh
+  end
+
   # @return [OpenStruct, nil]
   def find(id)
     find_cached_item(id, query: FIND_QUERY, collection: :articles,
@@ -74,7 +79,7 @@ class Articles < ApplicationService
       # A digest of the query goes at the end, thus a change to its fields makes a new cache key.
       # ⚠️ The cached value also holds what ArticleAttributes.derive makes from each item, thus
       # that class is part of the digest through its version.
-      cached_json("contentful:articles:list:#{cache_version(LIST_QUERY, ArticleAttributes::VERSION)}", expires_in: 5.minutes) do
+      cached_or_fresh("contentful:articles:list:#{cache_version(LIST_QUERY, ArticleAttributes::VERSION)}") do
         fetch_all.map { |item| decorate(underscore_keys(item)) }
       end
     end
@@ -97,7 +102,7 @@ class Articles < ApplicationService
   # @see #corpus
   def read_corpus
     items = safely(fallback: [], context: "Error fetching the article corpus") do
-      cached_json("contentful:articles:corpus:#{cache_version(CORPUS_QUERY)}", expires_in: 5.minutes) do
+      cached_or_fresh("contentful:articles:corpus:#{cache_version(CORPUS_QUERY)}") do
         fetch_corpus.map { |item| underscore_keys(item) }
       end
     end
@@ -109,6 +114,11 @@ class Articles < ApplicationService
   end
 
   private
+
+  # @return [Object, nil] The result of the block, from the cache unless this instance is fresh.
+  def cached_or_fresh(key, &)
+    @fresh ? yield : cached_json(key, expires_in: 5.minutes, &)
+  end
 
   # Reads the full articleCollection, one page at a time. A page that fails gives an empty list.
   def fetch_all

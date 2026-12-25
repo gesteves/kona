@@ -50,6 +50,11 @@ class GoogleMaps < ApplicationService
 
   private
 
+  # GETs one of the Maps web services, and reports a refusal.
+  def get_maps_json(url, query:)
+    report_google_refusal(get_json(url, query: query), url)
+  end
+
   # Changes the coordinates into an address that a person can read.
   # @see https://developers.google.com/maps/documentation/geocoding/requests-reverse-geocoding
   # @return [Hash, nil] The geocoder data, or nil if the fetch fails.
@@ -63,7 +68,7 @@ class GoogleMaps < ApplicationService
         key: google_api_key,
         language: "en"
       }
-      get_json("#{GOOGLE_MAPS_API_URL}/geocode/json", query: query)&.dig(:results, 0)
+      get_maps_json("#{GOOGLE_MAPS_API_URL}/geocode/json", query: query)&.dig(:results, 0)
     end
   end
 
@@ -77,7 +82,7 @@ class GoogleMaps < ApplicationService
         locations: "#{@latitude},#{@longitude}",
         key: google_api_key
       }
-      get_json("#{GOOGLE_MAPS_API_URL}/elevation/json", query: query)&.dig(:results, 0)
+      get_maps_json("#{GOOGLE_MAPS_API_URL}/elevation/json", query: query)&.dig(:results, 0)
     end
   end
 
@@ -94,7 +99,7 @@ class GoogleMaps < ApplicationService
         key: google_api_key,
         timestamp: Time.now.to_i
       }
-      data = get_json("#{GOOGLE_MAPS_API_URL}/timezone/json", query: query)
+      data = get_maps_json("#{GOOGLE_MAPS_API_URL}/timezone/json", query: query)
       data if data && data[:status] == "OK"
     end
   end

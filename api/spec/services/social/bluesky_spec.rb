@@ -27,9 +27,9 @@ RSpec.describe Bluesky do
   end
 
   describe ".tid_time" do
-    it "reads the time that new_tid encoded, to the microsecond" do
+    it "reads the time that new_tid encoded, to the millisecond" do
       tid = described_class.new_tid
-      expect(described_class.tid_time(tid)).to be_within(0.001).of(Time.now)
+      expect(described_class.tid_time(tid)).to be_within(0.01).of(Time.now)
     end
 
     it "gives nil for a value that is not a TID" do

@@ -80,8 +80,8 @@ RSpec.describe LocationSync do
       allow(intervals).to receive(:athlete_profile).and_return(profile.merge(city: "Boulder"))
     end
 
-    it "omits the timezone from the write" do
-      sync.call(39.7, -104.9)
+    it "omits the timezone from the write, and raises (so Sidekiq retries)" do
+      expect { sync.call(39.7, -104.9) }.to raise_error(LocationSync::Unresolved)
 
       expect(intervals).to have_received(:update_athlete_profile)
         .with(city: "Denver", state: "Colorado", country: "United States")
@@ -104,7 +104,7 @@ RSpec.describe LocationSync do
   it "skips the profile write entirely when nothing resolved" do
     allow(context).to receive_messages(city: nil, state: nil, country: nil, timezone: nil)
 
-    sync.call(39.7, -104.9)
+    expect { sync.call(39.7, -104.9) }.to raise_error(LocationSync::Unresolved)
 
     expect(intervals).not_to have_received(:athlete_profile)
     expect(intervals).not_to have_received(:update_athlete_profile)

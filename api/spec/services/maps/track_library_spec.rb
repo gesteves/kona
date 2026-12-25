@@ -59,7 +59,7 @@ RSpec.describe TrackLibrary do
     it "stages the coordinates separately, with an expiry" do
       id = library.stage(track)
 
-      expect($redis).to have_received(:setex).with("maps:pending:#{id}", 3600, anything)
+      expect($redis).to have_received(:setex).with("maps:pending:#{id}", 25.hours.to_i, anything)
       expect(library.find(id)).not_to have_key("coordinates")
       expect(library.pending_coordinates(id)).to eq([ [ 10.0, 50.0 ], [ 11.0, 51.0 ] ])
     end

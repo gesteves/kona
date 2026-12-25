@@ -117,8 +117,11 @@ class Strava < ApplicationService
 
     # The negative TTL is a delay: without it, an outage costs a full request on each page.
     cached_json(self.class.stats_key(athlete_id), expires_in: until_midnight, empty_expires_in: STATS_FAILURE_TTL) do
-      activities = fetch_month_activities(now)
-      summarize_activities(activities) unless activities.nil?
+      # ⚠️ `safely` is inside the block. A timeout that leaves the block writes no failure marker.
+      safely(context: "Strava monthly totals") do
+        activities = fetch_month_activities(now)
+        summarize_activities(activities) unless activities.nil?
+      end
     end
   end
 

@@ -19,6 +19,15 @@ RSpec.describe "Api::Related", type: :request do
     expect(JSON.parse(response.body)).to eq(ranking)
   end
 
+  it "reads the articles without the cache" do
+    allow(Articles).to receive(:new).and_call_original
+    allow_any_instance_of(RelatedArticles).to receive(:all).and_return({})
+
+    get "/api/related", headers: auth_headers
+
+    expect(Articles).to have_received(:new).with(fresh: true)
+  end
+
   it "asks for as many neighbors as the section renders" do
     expect_any_instance_of(RelatedArticles).to receive(:all)
       .with(count: Api::RelatedController::COUNT).and_return({})

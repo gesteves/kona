@@ -37,6 +37,15 @@ RSpec.describe GoogleGeocoder do
     expect(HTTParty).not_to have_received(:get)
   end
 
+  it "reports a refusal that Google gives with a 200" do
+    refusal = { status: "OVER_QUERY_LIMIT", results: [] }.to_json
+    allow(HTTParty).to receive(:get).and_return(instance_double(HTTParty::Response, success?: true, body: refusal))
+    allow(ErrorReporter).to receive(:report_upstream)
+
+    expect(described_class.new("Kona").coordinates).to be_nil
+    expect(ErrorReporter).to have_received(:report_upstream).with(/OVER_QUERY_LIMIT/, hash_including(service: "GoogleGeocoder"))
+  end
+
   it "asks for nothing without an API key" do
     stub_env("GOOGLE_API_KEY" => nil)
 

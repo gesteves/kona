@@ -15,15 +15,22 @@ class LocationSync
   # This is each field but the `id`, which Intervals.icu gives.
   COMPARED_FIELDS = %i[provider location label lat lon enabled].freeze
 
+  # The geocoder gave an incomplete answer for the location.
+  class Unresolved < StandardError; end
+
   def initialize(intervals: Intervals.new)
     @intervals = intervals
   end
 
+  # @raise [Unresolved] After the two writes, if Google gave no timezone. The two writes are safe to
+  #   do again, thus the retry of the job corrects the fields that are absent.
   def call(latitude, longitude)
     context = LocationContext.new(latitude, longitude)
 
     sync_athlete_profile(context)
     sync_weather_config(context)
+
+    raise Unresolved, "#{LOG_PREFIX} no timezone for the location" if context.timezone.blank?
   end
 
   private

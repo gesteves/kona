@@ -623,4 +623,66 @@ describe StandardSite do
       expect { client.delete_document(entry_id) }.to raise_error(/could not delete document/)
     end
   end
+
+  # ⚠️ A job that ends with no error gets no retry, and nothing else repairs the record.
+  describe "a sync that fails" do
+    let(:entry_id) { "6L1asJJq4umcGEvD0hfqxE" }
+
+    before do
+      allow(client).to receive_messages(connected?: true, create_session: true, fetch_article: { title: "A" },
+                                        decorate_post: post, fetch_site: site)
+    end
+
+    it "raises when the PDS opens no session" do
+      allow(client).to receive(:create_session).and_return(false)
+
+      expect { client.sync_document(entry_id) }.to raise_error(StandardSite::SyncFailed)
+      expect { client.delete_document(entry_id) }.to raise_error(StandardSite::SyncFailed)
+      expect { client.sync_publication }.to raise_error(StandardSite::SyncFailed)
+    end
+
+    it "raises when the PDS refuses the record, and keeps no fingerprint" do
+      allow(client).to receive(:put_record).and_return(nil)
+
+      expect { client.sync_document(entry_id) }.to raise_error(StandardSite::SyncFailed)
+      expect { client.sync_publication }.to raise_error(StandardSite::SyncFailed)
+      expect($redis.exists?(StandardSite::FINGERPRINTS_KEY)).to be(false)
+    end
+
+    it "skips, and does not raise, with no credentials" do
+      allow(client).to receive(:connected?).and_return(false)
+
+      expect(client.sync_document(entry_id)).to eq(:skipped)
+    end
+  end
+
+  # ⚠️ The fingerprint comes from the source URL of the picture. Thus a record that went out without
+  # its picture must not keep one, or each later sync answers :unchanged.
+  describe "a picture that does not upload" do
+    let(:covered) { post.merge("cover_image" => { "url" => "https://images.test/a.png", "content_type" => "image/png" }) }
+
+    before { allow(client).to receive(:put_record).and_return({ "cid" => "x" }) }
+
+    def sync(document) = client.send(:do_sync_document, document, "rkey", publication_uri)
+
+    it "writes the record again at the next sync, until the picture is there" do
+      allow(client).to receive(:upload_image_blob).and_return(nil)
+      expect([ sync(covered), sync(covered) ]).to eq(%i[synced synced])
+
+      allow(client).to receive(:upload_image_blob).and_return({ "ref" => "blob" })
+      expect([ sync(covered), sync(covered) ]).to eq(%i[synced unchanged])
+    end
+
+    it "keeps the fingerprint of an entry with no picture" do
+      allow(client).to receive(:upload_image_blob).and_return(nil)
+
+      expect([ sync(post), sync(post) ]).to eq(%i[synced unchanged])
+    end
+
+    it "does the same for the icon of the publication" do
+      allow(client).to receive(:upload_image_blob).and_return(nil)
+
+      expect(Array.new(2) { client.send(:do_sync_publication, site) }).to eq(%i[synced synced])
+    end
+  end
 end

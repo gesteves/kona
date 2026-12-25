@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # `AtProto` had no spec of its own: each of its methods ran only through `Bluesky`. The session
-# cache, the retry after a refusal, and the lock of `new_tid` are the parts that a Bluesky example
+# cache, the retry after a refusal, and the keys of `new_tid` are the parts that a Bluesky example
 # cannot reach.
 RSpec.describe AtProto do
   subject(:service) { Bluesky.new(credentials: credentials) }
@@ -17,19 +17,20 @@ RSpec.describe AtProto do
   end
 
   describe "the TID" do
-    it "always rises, so the posts of a thread sort in the order that a person wrote them" do
-      # ⚠️ The 10 low bits are random and a caller makes several keys inside one microsecond, thus
-      # without the lock and the monotonic bump a reply sorts above its own root.
-      tids = Array.new(1000) { Bluesky.new_tid }
+    it "rises with each millisecond, so the posts of a thread sort in the order that a person wrote them" do
+      start = Time.now
+      tids = Array.new(100) { |i| Bluesky.new_tid(start + (i / 1000r)) }
 
       expect(tids).to eq(tids.sort)
-      expect(tids.uniq.length).to eq(tids.length)
+      expect(tids.map { |tid| Bluesky.tid_time(tid).iso8601(3) }.uniq.length).to eq(100)
     end
 
-    it "rises across threads" do
-      tids = 4.times.map { Thread.new { Array.new(250) { Bluesky.new_tid } } }.flat_map(&:value)
+    # ⚠️ Two drafts with the same schedule. With one key for both, the second post replaces the
+    # first one.
+    it "gives different keys for the same time" do
+      at = Time.utc(2026, 12, 28, 16)
 
-      expect(tids.uniq.length).to eq(tids.length)
+      expect(Bluesky.new_tid(at)).not_to eq(Bluesky.new_tid(at))
     end
 
     it "gives nil for 13 characters that are not a TID" do

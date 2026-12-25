@@ -20,7 +20,9 @@ module Api
     def show
       # ⚠️ Say it, and do not depend on the default of the edge for a path with no extension.
       response.headers["Cache-Control"] = "no-store"
-      render json: RelatedArticles.new.all(count: COUNT)
+      # ⚠️ `fresh`: the two caches of Articles can hold a list from before the publish that started
+      # this build, and the new entry would then have no neighbors.
+      render json: RelatedArticles.new(articles: Articles.new(fresh: true)).all(count: COUNT)
     end
   end
 end
