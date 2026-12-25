@@ -48,6 +48,20 @@ const callGetEntry = async (url: string, response: () => Response) => {
   return { result, requests: assets.requests };
 };
 
+it('logs a failure of the asset layer, which the library hides in the result', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { result } = await callGetEntry('/2024/01/01/a-race/', () => {
+    throw new Error('The assets are down');
+  });
+
+  expect(result.isError).toBe(true);
+  expect(log).toHaveBeenCalledWith(
+    'mcp: /2024/01/01/a-race/index.md failed:',
+    expect.any(Error)
+  );
+  log.mockRestore();
+});
+
 const index = () =>
   Response.json([
     {
