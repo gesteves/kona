@@ -1,7 +1,8 @@
 # Makes the index of the published posts, which the build writes as `/entries.json`. The
 # `find_entries` tool of the MCP server (src/mcp.ts) reads it. src/entry-search.ts gives its type.
 module EntryIndexHelpers
-  # Lists each published post, with the newest first.
+  # Lists each published post, with the newest first. The tags of a post include the parents of each
+  # tag, thus a search for a parent finds the posts of its children.
   # ⚠️ Do not add the drafts. The URL of a draft preview is a secret, and this file is public.
   # @return [Array<Hash>] The items: `title`, `path`, `published`, `summary`, `tags`, `sections`.
   def entries_index
@@ -11,7 +12,7 @@ module EntryIndexHelpers
         path: url_for(entry.path),
         published: published_datetime(entry).iso8601,
         summary: sanitize(entry.summary)&.squish,
-        tags: Array(entry.contentful_metadata&.tags).map { |tag| { id: tag.id, name: tag.name, path: tag.path } },
+        tags: Array(entry.contentful_metadata&.tags).flat_map { |tag| concept_chain(tag.id) }.uniq,
         sections: entry_sections(entry)
       }.compact
     end

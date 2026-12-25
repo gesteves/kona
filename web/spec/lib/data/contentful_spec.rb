@@ -448,6 +448,30 @@ RSpec.describe Contentful do
       expect(content[:events]).to eq([ { slug: 'events-1' } ])
     end
 
+    # Contentful puts an error of one field in the body and gives null for that field. The client
+    # does not count such an error in `errors`.
+    it 'stops the import when a page is null, and does not read it as the last page' do
+      null_page = double(errors: double(present?: false), data: double(to_h: { 'articles' => nil }))
+
+      expect { fetch_with([ page(Array.new(100) { |i| { 'slug' => "a#{i}" } }), null_page ]) }
+        .to raise_error(/Error fetching articles/)
+    end
+
+    it 'joins the drafts and the published entries, and keeps the published copy of an entry in both' do
+      client = double
+      draft = page([ { 'title' => 'Draft', 'sys' => { 'id' => '1' } }, { 'title' => 'Old', 'sys' => { 'id' => '2' } } ])
+      published = page([ { 'title' => 'New', 'sys' => { 'id' => '2' } } ])
+      allow(client).to receive(:query).with('drafts', any_args).and_return(draft)
+      allow(client).to receive(:query).with('published', any_args).and_return(published)
+
+      instance = importer(articles: [])
+      instance.instance_variable_set(:@client, client)
+      allow(instance).to receive(:collection_queries).and_return(articles: %w[drafts published])
+      instance.send(:get_contentful_data)
+
+      expect(instance.instance_variable_get(:@content)[:articles].map { |a| a[:title] }).to eq(%w[Draft New])
+    end
+
     it 'follows the cursor across full pages' do
       articles = fetch_with([
         page(Array.new(100) { |i| { 'slug' => "a#{i}" } }),

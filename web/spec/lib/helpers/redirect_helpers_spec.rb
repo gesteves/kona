@@ -45,6 +45,11 @@ RSpec.describe RedirectHelpers do
       OpenStruct.new(redirects: @redirects || [])
     end
 
+    # The pages of the build.
+    def sitemap
+      OpenStruct.new(resources: Array(@pages).map { |url| OpenStruct.new(url: url) })
+    end
+
     def redirect(from, to, status = 301)
       OpenStruct.new(from: from, to: to, status: status)
     end
@@ -59,7 +64,9 @@ RSpec.describe RedirectHelpers do
 
       static_rules, dynamic_rules = partitioned_redirects
 
-      expect(static_rules.map { |r| r[:from] }).to eq([ '/tagged/half-ironman', '/exact-one', '/exact-two' ])
+      expect(static_rules.map { |r| r[:from] }).to eq([
+        '/tagged/half-ironman', '/exact-one', '/exact-two', '/tagged/half-ironman/', '/exact-one/', '/exact-two/'
+      ])
       expect(dynamic_rules.map { |r| r[:from] })
         .to eq([ '/.well-known/host-meta*', '/.well-known/webfinger*', '/old-splat/*', '/with/:placeholder' ])
     end
@@ -75,6 +82,30 @@ RSpec.describe RedirectHelpers do
       static_rules, _ = partitioned_redirects
       rules = static_rules.select { |r| %w[/blog /old].include?(r[:from]) }
       expect(rules).to eq([ { from: '/old', to: '/new-one', status: 301 } ])
+    end
+
+    # A `_redirects` rule matches the path exactly, thus the other form of a link gives a 404.
+    it 'writes an exact source with a slash at its end and without one' do
+      @redirects = [ redirect('/old', '/new'), redirect('/older/', '/new') ]
+
+      expect(partitioned_redirects.first).to include(
+        { from: '/old/', to: '/new', status: 301 }, { from: '/older', to: '/new', status: 301 }
+      )
+    end
+
+    it 'keeps the rule of the author when both forms have one' do
+      @redirects = [ redirect('/old', '/one'), redirect('/old/', '/two') ]
+
+      rules = partitioned_redirects.first.select { |r| r[:from].start_with?('/old') }
+      expect(rules.map { |r| r.values_at(:from, :to) }).to eq([ %w[/old /one], %w[/old/ /two] ])
+    end
+
+    it 'adds no form for a file, a splat, or the path of a page' do
+      @pages = [ '/about/' ]
+      @redirects = [ redirect('/rss.xml', '/feed.xml'), redirect('/s/*', '/n/:splat'), redirect('/about', '/me/') ]
+
+      froms = partitioned_redirects.flatten.map { |r| r[:from] }
+      expect(froms).not_to include('/rss.xml/', '/s/*/', '/about/')
     end
 
     it 'counts the taxonomy synonym redirects as static' do

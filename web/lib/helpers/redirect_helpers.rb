@@ -32,6 +32,22 @@ module RedirectHelpers
     from.include?("*") || from.match?(/:[A-Za-z]/)
   end
 
+  # Makes a second rule for each exact source, with the slash at its end added or removed. A
+  # `_redirects` rule matches the path exactly, and a person types only one of the two forms.
+  # It ignores the source of a file, and a source that has a page at its path.
+  # @param rules [Array<Hash>] The rules, as `{ from:, to:, status: }`.
+  # @return [Array<Hash>] The new rules only.
+  def other_slash_forms(rules)
+    pages = sitemap.resources.map { |resource| normalize_menu_path(resource.url) }.to_set
+    rules.filter_map do |rule|
+      from = rule[:from]
+      next if dynamic_redirect_source?(from) || from == "/" || File.basename(from).include?(".")
+      next if pages.include?(normalize_menu_path(from))
+
+      rule.merge(from: from.end_with?("/") ? from.chomp("/") : "#{from}/")
+    end
+  end
+
   # All the redirect rules, in the order that source/redirects.erb must write them. This code is
   # outside the template, thus a spec can test it.
   #
@@ -48,6 +64,7 @@ module RedirectHelpers
       ] +
       taxonomy_synonym_redirects.map { |r| { from: r[:from], to: r[:to], status: r[:status] } } +
       data.redirects.map { |r| { from: r.from, to: r.to, status: r.status } }
+    rules += other_slash_forms(rules)
 
     # ⚠️ The _redirects file accepts only RELATIVE sources, and a `from` with an absolute URL fails
     # the deploy (code 100324). The redirects come from Contentful, thus this check is necessary.
