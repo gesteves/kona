@@ -649,6 +649,15 @@ describe StandardSite do
       expect($redis.exists?(StandardSite::FINGERPRINTS_KEY)).to be(false)
     end
 
+    it "raises when the entry has concepts and the taxonomy is not available" do
+      item = { contentfulMetadata: { concepts: [ { id: "ironman-703" } ] } }
+      allow(client).to receive(:fetch_article).and_return(item)
+      allow_any_instance_of(TaxonomyConcepts).to receive(:names).and_return({})
+
+      expect(client).not_to receive(:put_record)
+      expect { client.sync_document(entry_id) }.to raise_error(StandardSite::SyncFailed, /taxonomy/)
+    end
+
     it "skips, and does not raise, with no credentials" do
       allow(client).to receive(:connected?).and_return(false)
 

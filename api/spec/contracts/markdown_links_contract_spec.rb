@@ -53,6 +53,8 @@ RSpec.describe "MarkdownLinks Ruby ↔ JavaScript contract" do
     "Bad ref [words][nope] stays",
     "That was [wild] today",
     "Plain words with no bracket at all",
+    "Read [the page](https://x.test/Kona_(town)) today",
+    "([in](https://x.test/a_(b)_(c))) and [open](https://x.test/a_(b) stays",
     "[one](https://a.test) and [one](https://b.test)",
     "[a](https://x.test)[b](https://y.test)",
     "café [ünïcode](https://x.test) tail",

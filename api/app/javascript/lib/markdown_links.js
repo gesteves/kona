@@ -17,7 +17,7 @@
 // ⚠️ No `u` flag on any of these, as in social_mentions.js.
 
 export const DEFINITION_SOURCE = "[ ]{0,3}\\[([^\\[\\]]+)\\]:[ \\t]*(\\S+)[ \\t]*";
-export const SPAN_SOURCE = "\\[([^\\[\\]]*)\\](?:\\(([^\\s()]+)\\)|\\[([^\\[\\]]*)\\])?";
+export const SPAN_SOURCE = "\\[([^\\[\\]]*)\\](?:\\(((?:[^\\s()]|\\([^\\s()]*\\))+)\\)|\\[([^\\[\\]]*)\\])?";
 export const URL_SOURCE = "https?://[^\\s<>]+";
 
 // ⚠️ `^` and `$` with no `m` flag, thus each one anchors the whole string. Ruby uses \A and \z for

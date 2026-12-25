@@ -6,7 +6,7 @@ RSpec.describe ConnectedAppPresenter do
   let(:attrs) do
     {
       name: "Whoop",
-      description: "Syncs strain, sleep, and recovery.",
+      description: "Adds strain to your activity descriptions.",
       connected: true,
       connect_path: "/whoop/auth",
       disconnect_path: "/connected-apps/whoop"

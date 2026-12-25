@@ -198,6 +198,19 @@ RSpec.describe TrendingArticles do
       expect(articles_service).to have_received(:list).once
     end
 
+    # A list with no series holds no trend. It must not stay for the full hour.
+    it "keeps the list for a minute only when Plausible gives no series" do
+      ttls = []
+      allow($redis).to receive(:get).and_return(nil)
+      allow($redis).to receive(:setex) { |_key, ttl, _value| ttls << ttl }
+
+      service.all
+      stub_plausible(series: nil)
+      service.all
+
+      expect(ttls).to eq([ 1.hour.to_i, 1.minute.to_i ])
+    end
+
     it "recomputes when the clock rolls to a new hour" do
       store = {}
       allow($redis).to receive(:get) { |key| store[key] }

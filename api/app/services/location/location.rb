@@ -10,7 +10,7 @@ class Location
     @latitude, @longitude = self.class.override || self.class.stored
   end
 
-  # The IANA timezone id of this location. The widgets, the stats of Intervals.icu, the Whoop sync,
+  # The IANA timezone id of this location. The widgets, the stats of Intervals.icu, the Whoop webhook,
   # and the activity description all read it, thus a trip changes each one at the same time.
   # @return [String] It is never nil: with no coordinates, or when the geocode fails, it gives
   #   TimeZoneResolver.default.
