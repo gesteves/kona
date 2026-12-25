@@ -47,6 +47,9 @@ class TrendingArticles < ApplicationService
   MAX_POOL = 12
   # The cache key contains the hour, thus the list changes to a new one by itself.
   RESULT_TTL = 1.hour
+  # The time that the list stays when Plausible gave no series. Such a list holds no trend, and a
+  # short failure must not remove the trends for the full hour.
+  FALLBACK_TTL = 1.minute
 
   def initialize(articles: Articles.new, plausible: Plausible.new)
     @articles = articles
@@ -70,6 +73,7 @@ class TrendingArticles < ApplicationService
     return [] if articles.blank?
 
     series ||= @plausible.daily_visitors_by_path(days: SERIES_DAYS, today: today)
+    @series_missing = series.nil?
     warn_if_no_analytics(articles, series)
     excluded = newest_ids(articles)
     popularity = all_time_visitors
@@ -122,7 +126,7 @@ class TrendingArticles < ApplicationService
       # ⚠️ An empty list means a failure, and it also means "nothing is trending". rank() costs
       # Plausible queries. Without the negative TTL, each request does all of them during a
       # Plausible failure. `(items || [])` below already accepts the nil from a blank cache.
-      items = cached_json("trending:articles:ranked:#{ranking_version}:#{t_end.utc.iso8601}", expires_in: RESULT_TTL, empty_expires_in: 1.minute) do
+      items = cached_json("trending:articles:ranked:#{ranking_version}:#{t_end.utc.iso8601}", expires_in: -> { @series_missing ? FALLBACK_TTL : RESULT_TTL }, empty_expires_in: 1.minute) do
         rank.map { |article| payload(article) }
       end
       (items || []).map { |item| DeepOstruct.wrap(item) }

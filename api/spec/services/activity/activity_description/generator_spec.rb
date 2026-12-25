@@ -455,6 +455,28 @@ RSpec.describe ActivityDescription::Generator do
       expect(strava).to have_received(:update_activity!).with("s1", description: a_string_starting_with("🗓️ 2 hours of sweet spot"))
     end
 
+    # The second run of an activity must not delete the line of the first one.
+    it "keeps the line that Strava has when the LLM fails" do
+      allow(ErrorReporter).to receive(:report_upstream)
+      allow(ActivityDescription::Llm).to receive(:planned_summary).and_raise("overloaded")
+      allow(strava).to receive(:activity).and_return({ name: "Gibbs", description: "🗓️ An older summary\n⚡️ Avg 1 W" })
+      allow(trainer_road).to receive(:planned_workouts)
+        .and_return([ { name: "Gibbs", sport: "Cycling", description: "2x20 @ 90%" } ])
+
+      generator.generate!("i1")
+
+      expect(strava).to have_received(:update_activity!).with("s1", description: a_string_starting_with("🗓️ An older summary\n"))
+    end
+
+    it "removes the line when the activity no longer has a workout" do
+      allow(strava).to receive(:activity).and_return({ name: "Gibbs", description: "🗓️ An older summary\n⚡️ Avg 1 W" })
+      allow(trainer_road).to receive(:planned_workouts).and_return([])
+
+      generator.generate!("i1")
+
+      expect(strava).to have_received(:update_activity!) { |_, fields| expect(fields[:description]).not_to include("🗓️") }
+    end
+
     # ⚠️ Intervals.icu keeps the name of the first upload, thus a Garmin name can hide the name that
     # the Strava copy has.
     it "matches the Strava name when the Intervals.icu name differs" do

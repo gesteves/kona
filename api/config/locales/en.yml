@@ -171,7 +171,7 @@ en:
         strava: "Names and describes your activities, and powers the monthly totals widget."
         threads: "Shares posts to Threads."
         trainer_road: "Reads planned workouts from your TrainerRoad calendar."
-        whoop: "Syncs strain, sleep, and recovery to Intervals.icu, and powers the Whoop widget."
+        whoop: "Adds strain to your activity descriptions, and powers the Whoop widget."
       # ⚠️ Each of these is a COMPLETE sentence, and the code does not join one from parts. The
       # date is optional, thus there are two keys and not one key with a fragment in it.
       threads:
@@ -181,7 +181,7 @@ en:
       strava:
         consequence: "Activity descriptions and the monthly totals widget are paused until you reconnect."
       whoop:
-        consequence: "The Whoop widget and the Intervals.icu sync are paused until you reconnect."
+        consequence: "The Whoop widget and the strain in activity descriptions are paused until you reconnect."
       refresh_error:
         on_date: "%{name} rejected the last token refresh on %{date} (HTTP %{code}). %{consequence}"
         plain: "%{name} rejected the last token refresh (HTTP %{code}). %{consequence}"

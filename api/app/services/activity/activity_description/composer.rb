@@ -68,6 +68,12 @@ module ActivityDescription
       kept.join("\n").gsub(/\n{3,}/, "\n\n").strip.presence
     end
 
+    # @return [String, nil] The words of the 🗓️ line in a description, with no emoji.
+    def planned_summary(description)
+      line = description.to_s.split("\n").map { |text| text.delete(VARIATION_SELECTOR).strip }.find { |text| text.start_with?("🗓") }
+      line&.delete_prefix("🗓")&.strip.presence
+    end
+
     # Corrects an activity name that Rouvy makes: "ROUVY" becomes "Rouvy", and the code removes a
     # date at the end with its hyphen. Each other name stays the same.
     #

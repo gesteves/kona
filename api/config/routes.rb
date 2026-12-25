@@ -63,7 +63,7 @@ Rails.application.routes.draw do
     # Syncs the PDS records, the image mirror, and the static site. It needs an HMAC.
     post "contentful" => "contentful#create"
 
-    # Syncs the strain, the sleep, and the recovery to Intervals.icu. It needs an HMAC.
+    # A new Whoop workout starts the description of its activity. It needs an HMAC.
     post "whoop" => "whoop#create"
 
     # A new Strava activity starts its description. The GET answers the subscription challenge.

@@ -39,8 +39,9 @@ class ApplicationService
   # ⚠️ The cache holds a blank result only when you give `empty_expires_in`, and a caller of an
   # upstream with a rate limit must give it. `parse_json` returns nil for each non-2xx, thus
   # without it each request after a 429 asks again with no delay. Keep that TTL short.
-  # @param expires_in [ActiveSupport::Duration, Integer, nil] The TTL in seconds. Only a positive
-  #   TTL puts a value in the cache.
+  # @param expires_in [ActiveSupport::Duration, Integer, Proc, nil] The TTL in seconds. Only a
+  #   positive TTL puts a value in the cache. The code calls a Proc after the block, for a TTL that
+  #   depends on how the block made its value.
   # @param empty_expires_in [ActiveSupport::Duration, Integer, nil] The TTL for a blank result.
   #   Nil, the default, does not put a blank result in the cache.
   # @yieldreturn [Object] The new value, which must be JSON-serializable.
@@ -62,6 +63,7 @@ class ApplicationService
       return value
     end
 
+    expires_in = expires_in.call if expires_in.is_a?(Proc)
     ttl = expires_in.to_i if expires_in
     $redis.setex(key, ttl, value.to_json) if ttl&.positive?
     value

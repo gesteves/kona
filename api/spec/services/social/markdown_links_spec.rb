@@ -14,6 +14,14 @@ RSpec.describe MarkdownLinks do
         .to eq([ "Read my post today", [ [ "my post", "https://example.test/a" ] ] ])
     end
 
+    # Many Wikipedia addresses end in one.
+    it "keeps a pair of parentheses in the address" do
+      result = described_class.parse("([Kona](https://x.test/Kona_(town)))")
+
+      expect(result.text).to eq("(Kona)")
+      expect(result.links.map(&:url)).to eq([ "https://x.test/Kona_(town)" ])
+    end
+
     it "reads a reference link and takes its definition line out of the post" do
       expect(parsed("Read [my post][a] today\n\n[a]: https://example.test/a"))
         .to eq([ "Read my post today", [ [ "my post", "https://example.test/a" ] ] ])

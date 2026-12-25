@@ -131,7 +131,7 @@ module ActivityDescription
       Composer.compose(
         headline: Composer.headline(current[:description], zwift: zwift),
         zwift: (Composer.zwift_lines(current[:description]) if zwift),
-        planned: planned_summary_line(activity, sport, current[:name]),
+        planned: planned_summary_line(activity, sport, current),
         weather: weather_line(activity),
         water_temp: water_temp_line(activity, swim),
         power: Composer.power_block(activity),
@@ -219,15 +219,19 @@ module ActivityDescription
     # workout comes from TrainerRoad, or from the Intervals.icu calendar when TrainerRoad has no
     # match. An activity that is too short for the workout gets no headline. This applies to a bike
     # ride and to a run only.
+    # ⚠️ When the LLM fails, the line that Strava has stays. Without this, a second run would delete
+    # a good line.
+    # @param current [Hash] The name and the description of the Strava copy.
     # @return [String, nil]
-    def planned_summary_line(activity, sport, strava_name)
+    def planned_summary_line(activity, sport, current)
       return unless HEADLINE_SPORTS.include?(sport)
 
-      workout = trainer_road_workout(activity, sport, strava_name) || paired_workout(activity, sport)
+      workout = trainer_road_workout(activity, sport, current[:name]) || paired_workout(activity, sport)
       return if workout.nil? || workout[:description].blank?
       return unless completed?(activity, workout)
 
-      swallow("planned summary") { Llm.planned_summary(workout[:description]) }
+      swallow("planned summary") { Llm.planned_summary(workout[:description]) }.presence ||
+        Composer.planned_summary(current[:description])
     end
 
     # The one TrainerRoad workout whose name is in a name of the activity, with the same characters

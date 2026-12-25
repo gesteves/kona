@@ -29,7 +29,9 @@ class MarkdownLinks
   # One span: the words in brackets, and then an inline address or the name of a definition.
   # ⚠️ The second part is OPTIONAL, and that is the short form: `[name]` alone is a link when a
   # definition names it, and it is ordinary words when nothing does.
-  SPAN_SOURCE = "\\[([^\\[\\]]*)\\](?:\\(([^\\s()]+)\\)|\\[([^\\[\\]]*)\\])?".freeze
+  # ⚠️ An inline address can hold pairs of parentheses, as many Wikipedia addresses do. One level
+  # only: a regular expression cannot count more.
+  SPAN_SOURCE = "\\[([^\\[\\]]*)\\](?:\\(((?:[^\\s()]|\\([^\\s()]*\\))+)\\)|\\[([^\\[\\]]*)\\])?".freeze
 
   # The addresses that a link can hold. ⚠️ It keeps an ordinary sentence out of this grammar: a
   # span whose address is not http or https stays as the owner wrote it, for example

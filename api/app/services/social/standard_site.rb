@@ -144,7 +144,8 @@ class StandardSite < ApplicationService
   # @param entry_id [String] The Contentful sys.id.
   # @return [Symbol] :synced, :unchanged, :deleted, or :skipped.
   # @raise [ContentfulUnavailable] If Contentful gives no answer after the retries.
-  # @raise [SyncFailed] If the PDS opens no session or refuses the record.
+  # @raise [SyncFailed] If the PDS opens no session or refuses the record, or if the names of the
+  #   tags are not available.
   def sync_document(entry_id)
     return log_skip("document #{entry_id}", "no Bluesky credentials") unless connected?
     return log_skip("document #{entry_id}", "invalid entry id") unless eligible?(entry_id)
@@ -164,6 +165,9 @@ class StandardSite < ApplicationService
       log("entry #{entry_id} is not a publishable post; removing any document record")
       return remove_document!(document_rkey(entry_id))
     end
+
+    # ⚠️ Without the taxonomy, the record would lose its tags, and nothing would add them again.
+    raise SyncFailed, "the taxonomy is not available" if tags_unresolved?(item)
 
     publication_uri = self.class.publication_uri(@did)
     synced!(do_sync_document(post, document_rkey(entry_id), publication_uri))
@@ -585,6 +589,12 @@ class StandardSite < ApplicationService
       name = taxonomy_names[concept[:id].to_s]
       { "id" => concept[:id], "name" => name } if name.present?
     end
+  end
+
+  # @param item [Hash] A raw article item with symbol keys.
+  # @return [Boolean] True if the article has concepts and the full taxonomy is absent.
+  def tags_unresolved?(item)
+    Array(item.dig(:contentfulMetadata, :concepts)).any? && taxonomy_names.empty?
   end
 
   # Concept id => name for the full taxonomy. The app gets it one time for each sync. It is empty
