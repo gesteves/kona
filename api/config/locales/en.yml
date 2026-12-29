@@ -520,8 +520,8 @@ en:
         speed: "Speed"
       # The aspect ratio of each size of a card.
       formats:
-        post: "5:4"
-        story: "16:9"
+        post: "4:5"
+        story: "9:16"
       styles:
         dark: "Dark"
         light: "Light"
