@@ -21,6 +21,18 @@ RSpec.describe StravaActivityJob do
     expect(ActivityDescriptionJob).to have_enqueued_sidekiq_job("i2")
   end
 
+  it "adds the route job for a Zwift activity only" do
+    allow(intervals).to receive(:activities!).and_return(
+      [ { id: "i1", strava_id: "555", source: "GARMIN_CONNECT" }, { id: "i2", strava_id: "123", source: "ZWIFT" } ]
+    )
+
+    described_class.new.perform("555", event_time)
+    expect(ZwiftRouteJob.jobs).to be_empty
+
+    described_class.new.perform("123", event_time)
+    expect(ZwiftRouteJob).to have_enqueued_sidekiq_job("i2")
+  end
+
   it "raises ActivityNotSynced while Intervals.icu does not have the activity" do
     allow(intervals).to receive(:activities!).and_return([ { id: "i1", strava_id: "555" } ])
 

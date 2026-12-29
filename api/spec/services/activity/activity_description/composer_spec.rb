@@ -188,4 +188,22 @@ RSpec.describe ActivityDescription::Composer do
         .to eq("Felt good today\n\n🗺️ Waisted 8 in Watopia\n🎉 Leveled up today\n⚡️ Avg 200 W")
     end
   end
+
+  describe ".zwift_route" do
+    it "gets the route and the world from the map line, at any place in the description" do
+      expect(described_class.zwift_route("Felt good\r\n\r\n🗺️ Waisted 8 in Watopia\r\n🔥 9.7 Whoop Strain"))
+        .to eq(route: "Waisted 8", world: "Watopia")
+      expect(described_class.zwift_route("🗺 Sacré Trois! in Paris")).to eq(route: "Sacré Trois!", world: "Paris")
+    end
+
+    it "puts each \" in \" before the last one in the route" do
+      expect(described_class.zwift_route("🗺️ Three Laps in Reverse in New York")).to eq(route: "Three Laps in Reverse", world: "New York")
+    end
+
+    it "is nil with no complete map line" do
+      [ nil, "", "Rode in Watopia", "🗺️ Volcano Circuit", "🎉 Leveled up in Watopia" ].each do |description|
+        expect(described_class.zwift_route(description)).to be_nil, description.inspect
+      end
+    end
+  end
 end

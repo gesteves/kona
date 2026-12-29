@@ -23,6 +23,10 @@ module ActivityDescription
     # publish their emoji. Thus a line that the owner starts with an emoji also moves.
     ZWIFT_LINE = /\A\p{Extended_Pictographic}/
 
+    # The line of Zwift with the route and the world, with no U+FE0F. ⚠️ The first group is greedy,
+    # because the name of a route can also contain " in ". The world is after the last one.
+    ZWIFT_MAP_LINE = /\A🗺\s*(?<route>\S.*) in (?<world>\S.*)\z/
+
     # Rouvy gives each upload the name "ROUVY - <route> - <YYYY-MM-DD>".
     ROUVY_PREFIX = /\AROUVY\b/
     ROUVY_TRAILING_DATE = /\s*[-–—]\s*\d{4}-\d{2}-\d{2}\z/
@@ -151,6 +155,13 @@ module ActivityDescription
     #   there is none.
     def zwift_lines(description)
       description.to_s.split("\n").map(&:strip).select { |line| zwift_line?(line) }.join("\n").presence
+    end
+
+    # @return [Hash, nil] The { route:, world: } of the 🗺️ line in a description, or nil with no such
+    #   line.
+    def zwift_route(description)
+      match = description.to_s.split("\n").lazy.filter_map { |line| line.delete(VARIATION_SELECTOR).strip.match(ZWIFT_MAP_LINE) }.first
+      match && { route: match[:route].strip, world: match[:world].strip }
     end
 
     # ⚠️ A stat line also starts with an emoji. Without the stat_line? check, each run of the

@@ -106,6 +106,18 @@ class Intervals < ApplicationService
     activity
   end
 
+  # Updates part of one activity. Only the given fields change. The key of a custom field is its
+  # CamelCase code.
+  # @raise [ApplicationService::HttpError] If it fails. A 422 means that a custom field is absent.
+  def update_activity!(activity_id, fields)
+    put_json!(
+      "#{INTERVALS_ICU_API_URL}/activity/#{activity_id}",
+      body: fields.to_json,
+      headers: { "Content-Type" => "application/json" },
+      basic_auth: auth
+    )
+  end
+
   # Gets the activity streams by type. The code makes the query string itself, because
   # Intervals.icu needs more than one plain `types` parameter, and HTTParty would write `types[]`.
   # @param types [Array<String>] The stream types to get.
