@@ -29,6 +29,7 @@ on:
       - 'web/source/partials/_upcoming_races.html.erb'
       - 'web/source/partials/article/_full.html.erb'
       - 'web/data/srcsets.yml'
+      - 'web/source/stylesheets/base/_props.scss'
       - 'web/lib/helpers/site_helpers.rb'
       - 'web/lib/helpers/article_helpers.rb'
   pull_request:
@@ -41,6 +42,7 @@ on:
       - 'web/source/partials/_upcoming_races.html.erb'
       - 'web/source/partials/article/_full.html.erb'
       - 'web/data/srcsets.yml'
+      - 'web/source/stylesheets/base/_props.scss'
       - 'web/lib/helpers/site_helpers.rb'
       - 'web/lib/helpers/article_helpers.rb'
 

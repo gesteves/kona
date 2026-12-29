@@ -1,0 +1,96 @@
+# The settings of one share card: the values of the form on top of the default values of the activity.
+#
+# ⚠️ Each value goes into an SVG or into the URL of a request, and it comes from a form. Thus this
+# class changes each one into a safe type, and nothing downstream reads the raw form.
+class ShareCardSettings
+  # The position of the map, for each format: one map is tall and the other is wide, thus one position
+  # is not correct for the two.
+  VIEWS = %w[story post].index_with { |format| %w[zoom x y].index_with { |name| "#{format}_#{name}" } }.freeze
+
+  DEFAULTS = {
+    "dark_mode" => false,
+    "show_map" => true,
+    "hide_first" => 0.0,
+    "hide_last" => 0.0,
+    "map_style" => StaticMap::DEFAULT_STYLE_URL,
+    "route_color" => "#bf0222",
+    "route_width" => 8.0,
+    **VIEWS.values.flat_map(&:values).index_with(0.0)
+  }.freeze
+
+  # The settings that are a list of keys. A form sends each one as an array.
+  LISTS = %w[stats charts].freeze
+
+  KEYS = (%w[title subtitle] + DEFAULTS.keys + LISTS).freeze
+
+  MAX_TEXT_LENGTH = 200
+  # The most meters or feet to hide at each end.
+  MAX_HIDDEN = 500_000.0
+  # Each step of 1 shows two times more detail, or two times more map. At 0, the route fits the map.
+  ZOOM = (-2.0..2.0)
+  # The pixels of the card that the map can move, at zoom 0.
+  MOVE = (-3000.0..3000.0)
+  ROUTE_WIDTH = (2.0..24.0)
+
+  # @param data [Hash] The card data of ShareCardData.
+  # @param given [Hash] The stored settings or the values of the form. Each other key is ignored.
+  def initialize(data, given = {})
+    @data = data
+    @defaults = DEFAULTS.merge(
+      data.slice("title", "subtitle"),
+      "stats" => ShareCardStats.defaults(data["stats"], sport: data["sport"], workout: data["workout"]),
+      "charts" => ShareCardCharts.defaults(data["charts"])
+    )
+    @given = given.to_h.stringify_keys.slice(*KEYS).compact
+  end
+
+  def [](key) = to_h.fetch(key)
+
+  # @return [Hash] Each setting, with a safe value.
+  def to_h
+    @to_h ||= {
+      "title" => text("title").presence || @defaults["title"],
+      "subtitle" => text("subtitle"),
+      "dark_mode" => boolean("dark_mode"),
+      "show_map" => boolean("show_map"),
+      "hide_first" => number("hide_first", 0.0..MAX_HIDDEN),
+      "hide_last" => number("hide_last", 0.0..MAX_HIDDEN),
+      "map_style" => StaticMap::STYLE_PRESETS.key?(value("map_style")) ? value("map_style") : DEFAULTS["map_style"],
+      "route_color" => value("route_color").to_s.match?(/\A#\h{6}\z/) ? value("route_color").downcase : DEFAULTS["route_color"],
+      "route_width" => number("route_width", ROUTE_WIDTH),
+      "stats" => list("stats", ShareCardStats::KEYS & @data["stats"].keys, ShareCardStats::COUNT),
+      "charts" => list("charts", @data["charts"].pluck("kind"), ShareCardCharts::COUNT)
+    }.merge(*VIEWS.values.map { |view| { view["zoom"] => number(view["zoom"], ZOOM), view["x"] => number(view["x"], MOVE), view["y"] => number(view["y"], MOVE) } })
+  end
+
+  # @return [Hash] The settings that one format uses. Thus a move of the Story map does not make the
+  #   Post again.
+  def for_format(format) = to_h.except(*VIEWS.except(format).values.flat_map(&:values))
+
+  # @return [Hash] The zoom, x, and y of the map of one format, with symbol keys.
+  def view(format) = VIEWS.fetch(format).to_h { |name, key| [ name.to_sym, self[key] ] }
+
+  # The settings that the owner changed. The store keeps these only, thus a better default, for
+  # example a Zwift route that arrives later, still gets to the card.
+  # @return [Hash]
+  def changes
+    to_h.reject { |key, value| value == @defaults[key] }
+  end
+
+  private
+
+  def value(key) = @given.fetch(key, @defaults[key])
+
+  def text(key) = value(key).to_s.scrub.squish.first(MAX_TEXT_LENGTH)
+
+  def boolean(key) = ActiveModel::Type::Boolean.new.cast(value(key)) || false
+
+  # @param allowed [Array<String>] The keys that the activity has data for, in their order on the card.
+  # @return [Array<String>] It can be empty: the owner can turn each one off.
+  def list(key, allowed, max) = (allowed & Array(value(key)).map(&:to_s)).first(max)
+
+  def number(key, range)
+    number = Float(value(key), exception: false)
+    number&.finite? ? number.clamp(range) : @defaults[key]
+  end
+end

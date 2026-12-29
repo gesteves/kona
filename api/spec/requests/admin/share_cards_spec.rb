@@ -1,0 +1,310 @@
+require "rails_helper"
+
+RSpec.describe "Admin share cards", type: :request do
+  include_context "the admin UI"
+
+  let(:store) { ShareCardStore.new }
+
+  def words(key, **options) = ERB::Util.html_escape(I18n.t("admin.share_cards.#{key}", **options))
+
+  it "needs the owner" do
+    %w[/share-cards /share-cards/activities /share-cards/i1].each do |path|
+      get path
+      expect(response).to redirect_to("/signin")
+    end
+  end
+
+  context "with the owner signed in" do
+    before { sign_in_as(email: owner_email) }
+
+    # ⚠️ An upstream failure must not take the page down, thus only the frame reads Intervals.icu.
+    it "renders the index with no upstream request" do
+      expect(Intervals).not_to receive(:new)
+      get "/share-cards", params: { before: "2026-12-01" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('src="/share-cards/activities?before=2026-12-01"')
+    end
+
+    describe "GET /share-cards/activities" do
+      let(:activities) do
+        [ { id: "i1", type: "Ride", name: "Zwift - TrainerRoad: Boarstone +1", start_date_local: "2026-11-20T10:00:00", moving_time: 7248 },
+          { id: "i2", type: "WeightTraining", name: "Gym", start_date_local: "2026-11-21T10:00:00" },
+          { id: "3", type: "Run", name: "Hidden", _note: "STRAVA", start_date_local: "2026-11-22T10:00:00" } ]
+      end
+      let(:intervals) { instance_double(Intervals, activities!: activities) }
+
+      before { allow(Intervals).to receive(:new).and_return(intervals) }
+
+      it "lists the activities that a card supports" do
+        get "/share-cards/activities", params: { before: "2026-12-01" }
+
+        expect(intervals).to have_received(:activities!).with(oldest: Date.new(2026, 11, 18), newest: Date.new(2026, 12, 1))
+        expect(response.body).to include("TrainerRoad: Boarstone +1", "Friday, November 20, 2026", 'href="/share-cards/i1"', 'href="/share-cards?before=2026-11-17"')
+        expect(response.body).not_to include("Zwift - ", "Gym", "Hidden")
+      end
+
+      it "says so when there are none, and when Intervals.icu fails" do
+        allow(intervals).to receive(:activities!).and_return([])
+        get "/share-cards/activities"
+        expect(response.body).to include(words("activities.empty"))
+
+        allow(intervals).to receive(:activities!).and_raise(SocketError)
+        get "/share-cards/activities"
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(words("activities.failed"), '<turbo-frame id="share-card-activities"')
+      end
+    end
+
+    describe "the search" do
+      let(:ride) { { id: "i1", type: "Ride", name: "Escape from Alcatraz – Bike", start_date_local: "2026-06-07T08:00:00", moving_time: 3600 } }
+      let(:intervals) { instance_double(Intervals, search_activities!: [ ride ]) }
+
+      before { allow(Intervals).to receive(:new).and_return(intervals) }
+
+      it "gives the text to the frame and keeps it in the field" do
+        get "/share-cards", params: { q: " alcatraz " }
+
+        expect(response.body).to include('src="/share-cards/activities?q=alcatraz"', 'value="alcatraz"')
+      end
+
+      it "finds activities by title" do
+        get "/share-cards/activities", params: { q: "alcatraz" }
+
+        expect(intervals).to have_received(:search_activities!).with("alcatraz")
+        expect(response.body).to include("Escape from Alcatraz – Bike", words("activities.recent"))
+        expect(response.body).not_to include(words("activities.older"))
+      end
+
+      it "finds one activity by its id, with the i and without it" do
+        allow(intervals).to receive(:search_activities!).and_return([])
+        allow(intervals).to receive(:activity!).with("i1").and_return(ride)
+        allow(intervals).to receive(:activity!).with("1").and_raise(ApplicationService::HttpError.new(404, "", "Intervals.icu"))
+
+        %w[i1 I1 1].each do |id|
+          get "/share-cards/activities", params: { q: id }
+          expect(response.body.scan('href="/share-cards/i1"').size).to eq(1)
+        end
+      end
+
+      it "finds one activity by its Intervals.icu URL, and does not search the titles" do
+        allow(intervals).to receive(:activity!).with("i1").and_return(ride)
+
+        %w[https://intervals.icu/activities/i1 intervals.icu/activities/i1/data?tab=1].each do |url|
+          get "/share-cards/activities", params: { q: url }
+          expect(response.body).to include('href="/share-cards/i1"')
+        end
+        expect(intervals).not_to have_received(:search_activities!)
+      end
+
+      it "says so when nothing matches" do
+        allow(intervals).to receive(:search_activities!).and_return([])
+        get "/share-cards/activities", params: { q: "<b>" }
+
+        expect(response.body).to include(ERB::Util.html_escape(I18n.t("admin.share_cards.activities.no_match", search: "<b>")))
+      end
+    end
+
+    describe "GET /share-cards/:id" do
+      it "starts the job one time, and waits for it" do
+        2.times { get "/share-cards/i1" }
+
+        expect(ShareCardJob.jobs.size).to eq(1)
+        expect(response.body).to include(words("show.preparing"), 'data-job-status-url-value="/share-cards/i1/status"')
+      end
+
+      it "shows the cause of a failure, and a way to try again" do
+        store.failed("i1", "not_found")
+        get "/share-cards/i1"
+
+        expect(response.body).to include(words("errors.not_found"), 'action="/share-cards/i1/reload"')
+      end
+
+      it "renders the form and the two images" do
+        store.ready("i1", share_card_data)
+        store.save_settings("i1", { "hide_first" => 150.0 })
+        get "/share-cards/i1"
+
+        expect(response.body).to include('src="/share-cards/i1/preview/story"', 'src="/share-cards/i1/preview/post"', 'href="/share-cards/i1/download/story"',
+                                         'value="Boarstone +1"', 'value="150"', words("show.hide_first", unit: "m"), words("show.dark_mode"), words("stats.limit"),
+                                         'name="settings[stats][]" value="power"', 'name="settings[charts][]" value="heart_rate"',
+                                         'data-card-map-url-value="/share-cards/i1/map/post"', 'form="share-card-settings" name="settings[post_zoom]" value="0.0"')
+        expect(response.body).not_to match(/<button|<wa-icon/)
+      end
+
+      it "shows only the controls that the activity can use" do
+        store.ready("i1", share_card_data("sport" => "Swimming", "route" => [], "world" => nil))
+        get "/share-cards/i1"
+        expect(response.body).not_to include("settings[show_map]", "settings[story_x]", words("charts.limit"), words("show.rewrite"))
+
+        stub_env("ANTHROPIC_API_KEY" => "sk-test")
+        store.ready("i1", share_card_data("planned" => "2x20", "world" => nil))
+        get "/share-cards/i1"
+        expect(response.body).to include("settings[map_style]", words("show.rewrite"))
+      end
+
+      it "gives a 404 for an id that is not one of Intervals.icu" do
+        get "/share-cards/nope"
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    it "gives the status of the job" do
+      store.claim("i1")
+      get "/share-cards/i1/status"
+
+      expect(response.parsed_body).to eq("i1" => "processing")
+    end
+
+    it "gets a ready activity again, and keeps the edits of the owner" do
+      store.ready("i1", share_card_data)
+      store.save_settings("i1", { "title" => "Mine" })
+      get "/share-cards/i1"
+      expect(response.body).to include(words("show.refresh"), 'action="/share-cards/i1/reload"')
+
+      post "/share-cards/i1/reload"
+      get "/share-cards/i1"
+      expect(ShareCardJob.jobs.size).to eq(1)
+      expect(store.settings("i1")).to eq("title" => "Mine")
+    end
+
+    it "gets the activity again after a failure" do
+      store.failed("i1", "unavailable")
+      post "/share-cards/i1/reload"
+
+      expect(response).to redirect_to("/share-cards/i1")
+      expect(store.activity("i1")).to eq({})
+    end
+
+    it "saves only the settings that changed, from a POST with _method=patch" do
+      store.ready("i1", share_card_data)
+      post "/share-cards/i1", params: { _method: "patch", settings: { title: "Mine", show_map: "1", stats: [ "", "time" ], other: "x" } }
+
+      expect(response).to have_http_status(:no_content)
+      expect(store.settings("i1")).to eq("title" => "Mine", "stats" => %w[time])
+    end
+
+    describe "POST /share-cards/:id/summary" do
+      before { store.ready("i1", share_card_data("planned" => "2x20 @ 90%")) }
+
+      it "replaces the subtitle, and the edit of the owner goes away" do
+        store.save_settings("i1", { "subtitle" => "Old", "title" => "Mine" })
+        allow(ActivityDescription::Llm).to receive(:planned_summary).and_return("2×20-min at 90% FTP")
+        post "/share-cards/i1/summary"
+
+        # ⚠️ Without these limits, the call can last longer than the rack-timeout.
+        expect(ActivityDescription::Llm).to have_received(:planned_summary).with("2x20 @ 90%", limits: { timeout: 15, max_retries: 0 })
+        expect(response.parsed_body).to eq("summary" => "2×20-min at 90% FTP")
+        expect(store.data("i1")["subtitle"]).to eq("2×20-min at 90% FTP")
+        expect(store.settings("i1")).to eq("title" => "Mine")
+      end
+
+      it "says so when Claude fails" do
+        allow(ActivityDescription::Llm).to receive(:planned_summary).and_raise("overloaded")
+        post "/share-cards/i1/summary"
+
+        expect(response).to have_http_status(:bad_gateway)
+        expect(response.parsed_body).to eq("error" => I18n.t("admin.share_cards.summary.failed"))
+      end
+    end
+
+    describe "the images" do
+      before do
+        store.ready("i1", share_card_data)
+        stub_const("Admin::ShareCardsController::RENDER_WAIT", 0.2)
+        stub_const("Admin::ShareCardsController::RENDER_CHECK", 0.01)
+      end
+
+      # Does the work of the worker at once.
+      def answer_with
+        allow(ShareCardRenderJob).to receive(:perform_async) { |_, _, _, key| yield key }
+      end
+
+      it "gives the PNG that the worker makes" do
+        answer_with { |key| store.save_image(key, "png") }
+        get "/share-cards/i1/preview/story", params: { settings: { title: "Mine" } }
+
+        expect(ShareCardRenderJob).to have_received(:perform_async).with("i1", "story", hash_including("title" => "Mine"), anything, "story", "card")
+        expect(response.body).to eq("png")
+        expect(response.headers.slice("content-type", "cache-control")).to eq("content-type" => "image/png", "cache-control" => "no-store")
+      end
+
+      # ⚠️ Each wait holds one of the three Puma threads.
+      it "stops the wait when a later edit asks for a different image" do
+        stub_const("Admin::ShareCardsController::RENDER_WAIT", 60)
+        answer_with { |_| store.want_image("i1", "story", "later") }
+        get "/share-cards/i1/preview/story"
+
+        expect(response).to have_http_status(:gateway_timeout)
+      end
+
+      it "ends the older wait also when the new image is ready" do
+        answer_with { |key| store.save_image(key, "png") }
+        2.times { get "/share-cards/i1/preview/story" }
+        key = store.image_key(share_card_data, ShareCardSettings.new(share_card_data).for_format("story"), "story")
+        store.want_image("i1", "story", "older")
+        get "/share-cards/i1/preview/story"
+
+        expect(store.image_wanted?("i1", "story", key)).to be(true)
+        expect(ShareCardRenderJob).to have_received(:perform_async).once
+      end
+
+      it "gives the map that the page moves, and does not stop the image of the card" do
+        answer_with { |key| store.save_image(key, "jpeg") }
+        store.want_image("i1", "story", "card")
+        get "/share-cards/i1/map/story", params: { settings: { story_x: "20" } }
+
+        expect(ShareCardRenderJob).to have_received(:perform_async).with("i1", "story", hash_including("story_x" => 20.0), anything, "story-map", "map")
+        expect([ response.body, response.media_type ]).to eq([ "jpeg", "image/jpeg" ])
+        expect(store.image_wanted?("i1", "story", "card")).to be(true)
+      end
+
+      it "does not make the Post again after a move of the Story map" do
+        answer_with { |key| store.save_image(key, "png") }
+        [ "0", "20" ].each { |x| get "/share-cards/i1/preview/post", params: { settings: { story_x: x } } }
+
+        expect(ShareCardRenderJob).to have_received(:perform_async).once
+      end
+
+      it "names the download after the title" do
+        answer_with { |key| store.save_image(key, "png") }
+        get "/share-cards/i1/download/post"
+
+        expect(response.headers["content-disposition"]).to include('attachment; filename="boarstone-1-post.png"')
+      end
+
+      it "starts a social post with the card and its alt text" do
+        png = Vips::Image.black(108, 135, bands: 3).copy(interpretation: :srgb).pngsave_buffer
+        answer_with { |key| store.save_image(key, png) }
+        post "/share-cards/i1/post/post?settings[title]=Mine"
+
+        id = response.location[/photo=(\h{32})\z/, 1]
+        expect(response).to redirect_to("/social?photo=#{id}")
+        expect(SocialPhotos.new.fetch(id)).to include(width: 108, height: 135, image: start_with("\xFF\xD8".b))
+        expect(SocialPhotos.new.alt(id)).to start_with("Mine")
+      end
+
+      it "goes back to the card with a message when there is no image for the post" do
+        answer_with { |key| store.fail_image(key) }
+        post "/share-cards/i1/post/story"
+
+        expect(response).to redirect_to("/share-cards/i1")
+        expect(flash[:alert]).to eq(I18n.t("admin.share_cards.show.render_failed"))
+      end
+
+      it "gives an error when the render fails, when no worker answers, and when the data is gone" do
+        answer_with { |key| store.fail_image(key) }
+        get "/share-cards/i1/preview/story"
+        expect(response).to have_http_status(:bad_gateway)
+
+        answer_with { |_| nil }
+        get "/share-cards/i1/preview/post"
+        expect(response).to have_http_status(:gateway_timeout)
+
+        store.forget("i1")
+        get "/share-cards/i1/preview/story"
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+end

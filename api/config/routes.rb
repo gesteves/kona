@@ -228,6 +228,24 @@ Rails.application.routes.draw do
       delete "course-maps/:id"          => "course_maps#destroy"
       get    "course-maps/:id/preview"  => "course_maps#preview",  as: :course_map_preview
       get    "course-maps/:id/download" => "course_maps#download", as: :course_map_download
+
+      # The share cards: one activity of Intervals.icu as an image for social media. The id is the
+      # one of Intervals.icu, for example "i228238799".
+      # ⚠️ `share-cards/activities` is the frame of the index, thus an upstream failure is not in the
+      # path of the page.
+      get "share-cards"            => "share_cards#index",      as: :share_cards
+      get "share-cards/activities" => "share_cards#activities", as: :share_card_activities
+      scope "share-cards/:id", constraints: { id: /i?\d+/ } do
+        get   "/"                => "share_cards#show",     as: :share_card
+        patch "/"                => "share_cards#update"
+        get   "status"           => "share_cards#status",   as: :share_card_status
+        post  "reload"           => "share_cards#reload",   as: :share_card_reload
+        post  "summary"          => "share_cards#summary",  as: :share_card_summary
+        get   "preview/:format_name"  => "share_cards#preview",  as: :share_card_preview,  constraints: { format_name: /story|post/ }
+        get   "map/:format_name"      => "share_cards#map",      as: :share_card_map,      constraints: { format_name: /story|post/ }
+        post  "post/:format_name"     => "share_cards#compose",  as: :share_card_compose,  constraints: { format_name: /story|post/ }
+        get   "download/:format_name" => "share_cards#download", as: :share_card_download, constraints: { format_name: /story|post/ }
+      end
     end
   end
 

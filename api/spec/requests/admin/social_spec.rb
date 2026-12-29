@@ -61,6 +61,16 @@ RSpec.describe "Admin social media", type: :request do
         expect(response.headers["Cache-Control"]).to include("no-store")
       end
 
+      it "starts the draft with the photo of the query string, and ignores one that is gone" do
+        id = SocialPhotos.new.store(image: "jpeg", width: 1, height: 1, alt: "Card for “Long Run”")
+        get "/social", params: { photo: id }
+        expect(response.body).to include(%(name="posts[][photos][]" value="#{id}"), 'value="Card for “Long Run”"')
+
+        get "/social", params: { photo: "0" * 32 }
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include("0" * 32)
+      end
+
       # ⚠️ The link field is CLOSED on a first load, and the button of the toolbar opens it. The
       # field still renders, thus it is in the form and `social-post` needs no template for it.
       it "hides the link field and offers the button that opens it" do

@@ -7,8 +7,7 @@ module ActivityDescription
   # wrote there. Each line comes from Intervals.icu, TrainerRoad, WeatherKit, or Whoop, and no
   # Strava data goes to the LLM.
   class Generator
-    # The start of each log line of this generator, for a grep.
-    LOG_PREFIX = "Description:"
+    include Isolation
 
     # The activity types that can get a description: a swim, a bike ride, a run, or a ski of each
     # type. ActivityMatcher puts a nordic, an alpine, and a backcountry ski in "Skiing".
@@ -20,11 +19,6 @@ module ActivityDescription
     # The sports that can get the 🌡️ heat line. The CORE sensor is not accurate in water, and heat
     # adaptation has no effect on a ski.
     HEAT_SPORTS = %w[Cycling Running].freeze
-
-    # The most that a planned workout can be longer than the activity, and the code still counts
-    # the workout as complete. The cooldown at the end is optional, thus a ride that stops in it is
-    # still the full workout.
-    WORKOUT_COMPLETION_BUFFER_MINUTES = 5
 
     # Removes a second quick trigger for one activity. Without this, the code would use two times
     # the LLM tokens and two runs would race at the final PUT. The TTL limits the time that a
@@ -148,7 +142,7 @@ module ActivityDescription
     # running race, whose name does not come from TrainerRoad.
     # @return [RaceLeg::Leg, nil] Nil on each other day, and when a source fails.
     def find_race_leg(activity)
-      date = activity_date(activity)
+      date = ActivityMatcher.local_date(activity)
       return if date.nil?
 
       swallow("race name") do
@@ -226,78 +220,13 @@ module ActivityDescription
     def planned_summary_line(activity, sport, current)
       return unless HEADLINE_SPORTS.include?(sport)
 
-      workout = trainer_road_workout(activity, sport, current[:name]) || paired_workout(activity, sport)
+      planned = PlannedWorkout.new(intervals: @intervals, trainer_road: -> { trainer_road })
+      workout = planned.find(activity, names: [ current[:name], activity[:name] ])
       return if workout.nil? || workout[:description].blank?
-      return unless completed?(activity, workout)
+      return unless planned.completed?(activity, workout)
 
       swallow("planned summary") { Llm.planned_summary(workout[:description]) }.presence ||
         Composer.planned_summary(current[:description])
-    end
-
-    # The one TrainerRoad workout whose name is in a name of the activity, with the same characters
-    # and the same case.
-    # ⚠️ It reads the Strava name and the Intervals.icu name. Intervals.icu keeps the name of the
-    # first upload that it gets, thus the two names can be different.
-    # @return [Hash, nil] Nil with no match, and with more than one match.
-    def trainer_road_workout(activity, sport, strava_name)
-      names = [ strava_name, activity[:name] ].compact_blank.uniq
-      return if names.empty?
-
-      matches = planned_workouts_for(activity).select do |workout|
-        workout[:sport].present? &&
-          ActivityMatcher.compatible_types?(sport, workout[:sport]) &&
-          workout[:name].present? &&
-          names.any? { |name| name.include?(workout[:name]) }
-      end
-      return matches.first if matches.one?
-
-      if matches.empty?
-        log_info("no TR planned workout name appears in activity names #{names.inspect}")
-      else
-        log_warn("ambiguous TR name match for activity names #{names.inspect}: #{matches.map { |m| m[:name] }.join(', ')} — refusing to pick")
-      end
-      nil
-    end
-
-    # The workout of the Intervals.icu calendar that Intervals.icu paired with the activity.
-    # ⚠️ It does not compare the names. A planned run has a general name, for example "Long Run", and
-    # Garmin gives an outdoor run the name of its location.
-    # @return [Hash, nil] Nil with no pair, with a pair of a different sport, and when the fetch
-    #   fails.
-    def paired_workout(activity, sport)
-      event_id = activity[:paired_event_id]
-      if event_id.blank?
-        log_info("activity #{activity[:id]} has no paired Intervals.icu workout")
-        return
-      end
-
-      workout = swallow("Intervals.icu planned workout") { @intervals.planned_workout(event_id) }
-      workout if workout && ActivityMatcher.compatible_types?(sport, workout[:sport])
-    end
-
-    # Tells if the activity is long enough to be the full planned workout. An activity that is
-    # longer is fine: the athlete continued after the workout ended. It gives true when either
-    # duration is absent, thus a workout with no duration keeps its headline.
-    def completed?(activity, workout)
-      planned_minutes = workout[:duration_minutes]
-      actual_seconds = activity[:moving_time] || activity[:elapsed_time]
-      return true if planned_minutes.nil? || actual_seconds.nil?
-      return true if actual_seconds >= (planned_minutes - WORKOUT_COMPLETION_BUFFER_MINUTES) * 60
-
-      log_info("activity #{activity[:id]} is #{(actual_seconds / 60.0).round} min against the #{planned_minutes} min workout #{workout[:name].inspect} — no headline")
-      false
-    end
-
-    # @return [Array<Hash>] The planned workouts for the local date of the activity. It is empty
-    #   when there is no feed in the configuration or when the fetch fails. Thus a calendar with a
-    #   problem removes only this line.
-    def planned_workouts_for(activity)
-      swallow("TrainerRoad planned workouts", fallback: []) do
-        date = activity_date(activity)
-        next [] if date.nil?
-
-        trainer_road.planned_workouts(date) || []
-      end
     end
 
     def trainer_road
@@ -345,7 +274,7 @@ module ActivityDescription
     def heat_line(activity, sport)
       return unless HEAT_SPORTS.include?(sport)
 
-      date = activity_date(activity)
+      date = ActivityMatcher.local_date(activity)
       score = date && @intervals.wellness(date)&.dig(:CoreHeatAdaptationScore)
 
       Composer.heat_block(heat_adaptation_score: score)
@@ -364,36 +293,6 @@ module ActivityDescription
       sorted = values.sort
       middle = sorted.length / 2
       sorted.length.odd? ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2.0
-    end
-
-    # The local calendar date of the activity. start_date_local is already in the time of the
-    # athlete.
-    #
-    # ⚠️ This accepts nil, on purpose. heat_line calls this outside `swallow`. Thus a raise for an
-    # activity with no start_date_local would stop the full run, at each retry of the job.
-    # @return [Date, nil]
-    def activity_date(activity)
-      local = activity[:start_date_local]
-      return if local.blank?
-
-      Date.parse(local[0, 10])
-    rescue ArgumentError, TypeError
-      nil
-    end
-
-    # Runs a step that can fail, and it catches each failure. Thus one source with a problem
-    # removes only its own line, and not the full description.
-    # ⚠️ It is not UpstreamIsolation#safely: it writes its log line with LOG_PREFIX, thus a search
-    # of the log for one run finds each step that failed.
-    # @param label [String] The name of the step, for the log line and for Bugsnag.
-    # @param fallback [Object] The value to return when the block raises: nil for a line that goes
-    #   away, or [] for a collection.
-    def swallow(label, fallback: nil)
-      yield
-    rescue StandardError => e
-      log_warn("#{label} failed: #{e.message}")
-      ErrorReporter.report_upstream(e, service: "ActivityDescription", context: label)
-      fallback
     end
 
     # Runs the block when no other run holds the lock of this activity.
@@ -419,14 +318,6 @@ module ActivityDescription
       ensure
         $redis.del(key) if $redis.get(key) == token
       end
-    end
-
-    def log_info(message)
-      Rails.logger.info("#{LOG_PREFIX} #{message}")
-    end
-
-    def log_warn(message)
-      Rails.logger.warn("#{LOG_PREFIX} #{message}")
     end
   end
 end

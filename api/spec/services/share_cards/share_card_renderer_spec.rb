@@ -1,0 +1,181 @@
+require "rails_helper"
+
+RSpec.describe ShareCardRenderer do
+  let(:svgs) { [] }
+
+  before do
+    stub_env("SITE_URL" => "https://www.blog.test")
+    allow(ShareCardMap).to receive(:build) do |frame:, route:, **|
+      image = Vips::Image.black(frame.image_width, frame.image_height, bands: 3).copy(interpretation: :srgb)
+      ShareCardMap::Result.new(image: image, points: route.map { |_, _, meters| [ 100 + meters / 100, 100.0 ] }, credit: "© Zwift")
+    end
+    allow(Vips::Image).to receive(:svgload_buffer).and_wrap_original { |original, svg| svgs << svg; original.call(svg) }
+  end
+
+  def render(changes = {}, settings = {}, format: "story")
+    data = share_card_data(changes)
+    png = described_class.new(data: data, settings: ShareCardSettings.new(data, settings), format: format).render
+    Vips::Image.new_from_buffer(png, "")
+  end
+
+  # @return [Array<String>] Each text of the last card.
+  def texts = Nokogiri::XML(svgs.last).css("text").map(&:text)
+
+  it "renders each format at its size" do
+    expect(render.size).to eq([ 1080, 1920 ])
+    expect(render(format: "post").size).to eq([ 1080, 1350 ])
+  end
+
+  it "shows the texts, the stats, and the domain of the site" do
+    render
+
+    expect(texts).to include("SATURDAY, DECEMBER 26, 2026", "Boarstone +1", "Tempus Fugit in Watopia", "2:00:48", "212W", "IF", "TSS",
+                             "POWER (W)", "HEART RATE (BPM)", "© Zwift", "BLOG.TEST")
+  end
+
+  it "keeps the map at one height, with a long title and with a short one" do
+    render
+    render({ "title" => "Ironman 70.3 World Championship course recon with friends" })
+
+    expect(ShareCardMap).to have_received(:build).with(hash_including(frame: having_attributes(height: 828))).twice
+  end
+
+  it "gives the space of the charts to the map when both are off" do
+    render({}, { "charts" => [] })
+
+    expect(ShareCardMap).to have_received(:build).with(hash_including(frame: having_attributes(height: be > 828)))
+    expect(texts).not_to include("POWER (W)")
+  end
+
+  it "shows only the stats and the charts that the owner selected" do
+    render({}, { "stats" => %w[distance], "charts" => %w[heart_rate] })
+
+    expect(texts).to include("72.4km", "HEART RATE (BPM)")
+    expect(texts).not_to include("TIME", "POWER (W)")
+    expect(render({}, { "stats" => [], "charts" => [] }).size).to eq([ 1080, 1920 ])
+  end
+
+  it "makes four wide stats smaller, thus none is on another" do
+    stats = { "time" => [ "12:00:48", nil ], "distance" => [ "272.4", "km" ], "climbing" => [ "12,402", "m" ], "calories" => [ "11,563", "kcal" ] }
+    render({ "stats" => stats }, { "stats" => stats.keys })
+
+    sizes = Nokogiri::XML(svgs.last).css("text.heading").map { |text| text["font-size"].to_i }.last(4)
+    expect(sizes.uniq).to match([ be_between(48, 65) ])
+  end
+
+  # ⚠️ After a zoom, a part of the route is outside the map, and it would go across the text.
+  it "clips the route to the map" do
+    render
+
+    expect(svgs.last).to include('<clipPath id="map"><rect width="1080" height="828"/></clipPath><g clip-path="url(#map)"><polyline')
+  end
+
+  it "gives the map of each format its own position" do
+    settings = { "story_x" => 40, "post_zoom" => 1 }
+    render({}, settings)
+    render({}, settings, format: "post")
+
+    expect(ShareCardMap).to have_received(:build).with(hash_including(frame: having_attributes(height: 828, x: 40.0, zoom: 0.0)))
+    expect(ShareCardMap).to have_received(:build).with(hash_including(frame: having_attributes(height: 300, x: 0.0, zoom: 1.0)))
+  end
+
+  # ⚠️ The page gets the height of the map from this size, and Mapbox gives 2560px at the most.
+  it "gives the map only, with the bleed" do
+    map = lambda do |changes, settings|
+      data = share_card_data(changes)
+      described_class.new(data: data, settings: ShareCardSettings.new(data, settings), format: "story").render_map
+    end
+
+    expect(Vips::Image.new_from_buffer(map.call({}, {}), "").size).to eq([ 2160, 1828 ])
+    expect(Vips::Image.new_from_buffer(map.call({ "subtitle" => "" }, { "stats" => [], "charts" => [] }), "").height).to be <= 2560
+    expect(map.call({ "route" => [] }, {})).to be_nil
+  end
+
+  # ⚠️ This is the privacy control.
+  it "gives the map no hidden part, and draws the two dots at the ends of the part that shows" do
+    render({}, { "hide_first" => 2500, "hide_last" => 1500 })
+
+    expect(ShareCardMap).to have_received(:build) { |route:, **| expect(route.map(&:last)).to all(be_between(2500, 8500)) }
+    centers = Nokogiri::XML(svgs.last).css("circle").map { |circle| circle["cx"].to_f }.uniq
+    expect(centers).to eq([ 125.0, 185.0 ])
+  end
+
+  it "measures the hidden part in feet for an athlete with imperial units" do
+    render({ "unit" => "imperial" }, { "hide_first" => 1000 })
+
+    expect(ShareCardMap).to have_received(:build) { |route:, **| expect(route.first.last).to be_within(0.1).of(304.8) }
+  end
+
+  it "renders a card with no map when all of the route is hidden, and when there is no GPS data" do
+    expect(render({}, { "hide_first" => 100_000 }).size).to eq([ 1080, 1920 ])
+    expect(render({ "route" => [], "world" => nil }).size).to eq([ 1080, 1920 ])
+    expect(ShareCardMap).not_to have_received(:build)
+  end
+
+  it "renders an activity with almost no data" do
+    empty = { "stats" => { "time" => [ "5:00", nil ] }, "charts" => [], "route" => [], "subtitle" => "", "date" => nil, "duration" => 0 }
+
+    expect(render(empty, format: "post").size).to eq([ 1080, 1350 ])
+    expect(render(empty.merge("stats" => {})).size).to eq([ 1080, 1920 ])
+  end
+
+  # ⚠️ The title comes from a form, and an SVG that is not correct gives no card.
+  it "escapes the text, and removes the emoji that the fonts do not have" do
+    render({}, { "title" => %(Fun <b>& "games" 🏃 today) })
+
+    expect(texts).to include(%(Fun <b>& "games" today))
+  end
+
+  # ⚠️ The logo of the card is the logo of the admin header, with its color replaced.
+  it "draws the logo in black" do
+    render
+
+    expect(svgs.last).to include('fill="#000000"')
+    expect(svgs.last).not_to include("#020a0a")
+  end
+
+  it "uses the colors of the site in the dark mode, and keeps the marks of the map" do
+    light = render
+    light_dots = Nokogiri::XML(svgs.last).css("circle").map { |circle| circle["fill"] }
+    dark = render({}, { "dark_mode" => "1" })
+
+    expect([ light, dark ].map { |card| card.getpoint(5, 1910) }).to eq([ [ 255, 255, 255 ], [ 0, 0, 0 ] ])
+    expect(svgs.last).to include('stop-color="#EEF5FC"', "fill: #ADADAD", 'stroke="#CBE2F6"', 'stroke="#BF0222"')
+    ShareCardTheme::LIGHT.to_h.slice(:text, :secondary).each_value { |color| expect(svgs.last).not_to include(%(fill="#{color}")) }
+    expect(Nokogiri::XML(svgs.last).css("circle").map { |circle| circle["fill"] }).to eq(light_dots)
+  end
+
+  # ⚠️ The site and the cards must not have different colors.
+  it "has only colors of the site" do
+    site = Rails.root.join("../web/source/stylesheets/base/_props.scss").read.scan(/#\h{6}\b|#\h{3}\b/).map(&:upcase) + %w[#FFFFFF #000000 #666666]
+    colors = [ ShareCardTheme::LIGHT, ShareCardTheme::DARK ].flat_map { |theme| theme.to_h.except(:fill).values.flatten }
+    expect(colors - site).to be_empty
+  end
+
+  describe ShareCardText do
+    it "makes a long title smaller, then puts it on two lines, then cuts it" do
+      expect(described_class.fit_title("Boarstone +1", 936)).to eq([ 108, [ "Boarstone +1" ] ])
+      expect(described_class.fit_title("Escape from Alcatraz – Swim", 936)).to match([ be_between(66, 107), [ "Escape from Alcatraz – Swim" ] ])
+
+      size, lines = described_class.fit_title("Ironman 70.3 World Championship course recon with some very good friends", 936)
+      expect([ size, lines.size ]).to eq([ 66, 2 ])
+      expect(lines.last).to end_with("…")
+      expect(lines.map { |line| described_class.width(line, 66, described_class::TITLE_FONT) }).to all(be <= 936)
+    end
+
+    it "cuts a long subtitle between two words" do
+      cut = described_class.truncate("2 hours of endurance " * 8, 33, described_class::SUBTITLE_FONT, 936)
+
+      expect(cut).to match(/ (?:2|hours|of|endurance)…\z/)
+      expect(described_class.width(cut, 33, described_class::SUBTITLE_FONT)).to be <= 936
+    end
+
+    it "cuts one very long word" do
+      expect(described_class.fit_title("a" * 200, 936).last).to match([ /\Aa+…\z/ ])
+    end
+
+    it "gives no width for an empty text" do
+      expect(described_class.width("🏃", 33, described_class::SUBTITLE_FONT)).to eq(0)
+    end
+  end
+end

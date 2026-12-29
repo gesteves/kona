@@ -1,0 +1,22 @@
+<%# A group of switches with a maximum, for the stats or for the charts. When the maximum is on, the
+    choice-limit controller turns the other switches off.
+    ⚠️ The blank hidden field sends an empty list. Without it, a group with nothing on sends nothing,
+    and the server uses the default. %>
+<% chosen = card.setting(name) %>
+<% if keys.any? %>
+  <wa-details summary="<%= t("admin.share_cards.#{name}.heading") %>" open>
+    <div class="wa-stack wa-gap-s" data-controller="choice-limit" data-choice-limit-max-value="<%= max %>"
+         data-action="change->choice-limit#update">
+      <% if keys.size > max %>
+        <p class="wa-caption-s"><%= t("admin.share_cards.#{name}.limit") %></p>
+      <% end %>
+      <input type="hidden" name="settings[<%= name %>][]" value="">
+      <% keys.each do |key| %>
+        <wa-switch name="settings[<%= name %>][]" value="<%= key %>" data-choice-limit-target="choice"
+                   <%= "checked" if chosen.include?(key) %> <%= "disabled" if chosen.size >= max && chosen.exclude?(key) %>>
+          <%= t("admin.share_cards.#{name}.#{key}") %>
+        </wa-switch>
+      <% end %>
+    </div>
+  </wa-details>
+<% end %>

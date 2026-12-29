@@ -90,6 +90,19 @@ module ActivityMatcher
     nil
   end
 
+  # The local calendar date of an activity. start_date_local is already in the time of the athlete.
+  # ⚠️ This accepts an activity with no date, on purpose. A raise would stop a full description run.
+  # @param icu_activity [Hash] The raw Intervals.icu activity.
+  # @return [Date, nil]
+  def local_date(icu_activity)
+    local = icu_activity[:start_date_local]
+    return if local.blank?
+
+    Date.parse(local[0, 10])
+  rescue ArgumentError, TypeError
+    nil
+  end
+
   # The Intervals.icu API cannot give an import from Strava only, because of the API terms of
   # Strava. domestique marked such an import as not available and did not use it in a match.
   def strava_only?(icu_activity)

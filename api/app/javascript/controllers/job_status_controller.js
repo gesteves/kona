@@ -1,13 +1,11 @@
 import { Controller } from "@hotwired/stimulus";
 import { visit } from "@hotwired/turbo";
 
-const INTERVAL = 5000;
-
 /**
  * Gets a list again while a background job still works on one of its rows.
  *
- * The Course maps page and the media uploader both use it: Mapbox and Contentful each publish
- * asynchronously, and the origin can send nothing to the page. Thus the page asks. It reads a
+ * The Course maps page, the media uploader, and the Share cards page use it. Mapbox and Contentful
+ * each publish asynchronously, and the origin can send nothing to the page. Thus the page asks. It reads a
  * status-only endpoint, and it renders again only when a status changes.
  *
  * A row carries `data-job-status-id` and `data-job-status-state`, and the endpoint answers
@@ -16,7 +14,7 @@ const INTERVAL = 5000;
  * it. A row with another word gets no check, and it stays as it is until a reload.
  */
 export default class extends Controller {
-  static values = { url: String };
+  static values = { url: String, interval: { type: Number, default: 5000 } };
 
   connect() {
     this.poll();
@@ -37,7 +35,7 @@ export default class extends Controller {
     this.stop();
     if (!this.element.isConnected || !this.pendingIds().length) return;
 
-    this.timer = setTimeout(() => this.check(), INTERVAL);
+    this.timer = setTimeout(() => this.check(), this.intervalValue);
   }
 
   async check() {

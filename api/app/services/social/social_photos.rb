@@ -51,10 +51,15 @@ class SocialPhotos
 
   # Keeps one prepared photo.
   # @param image [String] The JPEG bytes.
+  # @param alt [String, nil] The alt text of a photo that another page of the admin made. The form of
+  #   the composer holds the alt text of each other photo.
   # @return [String] The id.
-  def store(image:, width:, height:)
-    write_new(DRAFT_TTL, "image" => image, "width" => width.to_i, "height" => height.to_i)
+  def store(image:, width:, height:, alt: nil)
+    write_new(DRAFT_TTL, { "image" => image, "width" => width.to_i, "height" => height.to_i, "alt" => alt }.compact)
   end
+
+  # @return [String] The alt text that `store` got. It is empty for a photo with none.
+  def alt(id) = self.class.id?(id) ? $redis.hget(key_for(id), "alt").to_s : ""
 
   # @return [Hash, nil] `{ image:, width:, height: }`, or nil when the photo is absent.
   def fetch(id)

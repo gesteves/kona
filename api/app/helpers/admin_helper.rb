@@ -38,6 +38,7 @@ module AdminHelper
       { key: "tools", label: t("admin.nav.groups.tools"), items: [
         { label: t("admin.pages.contentful_uploads"), path: contentful_uploads_path, icon: %w[classic light images] },
         { label: t("admin.pages.course_maps"),        path: course_maps_path,        icon: %w[classic light map] },
+        { label: t("admin.pages.share_cards"),        path: share_cards_path,        icon: %w[classic light image] },
         { label: t("admin.pages.social"),             path: social_path,             icon: %w[classic light paper-plane] }
       ] },
       { key: "messages", label: t("admin.nav.groups.messages"), items: [

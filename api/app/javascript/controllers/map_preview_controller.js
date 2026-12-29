@@ -4,14 +4,15 @@ import { csrfHeader } from "../lib/csrf";
 const DEBOUNCE = 400;
 
 /**
- * Makes the map preview agree with the settings form.
+ * Makes the preview images agree with the settings form, on the Course maps page and on the Share
+ * cards page.
  *
  * ⚠️ This changes the src of the image and does not submit the form. A submit is a Turbo visit,
  * which replaces the body. Thus the field that you edit would lose the focus at each keystroke,
  * and a slider would stop during a move. The form stays a true GET form, thus the path with no
  * JavaScript still works.
  *
- * Mapbox bills each new render as one Static Images request, and that is the purpose of the wait.
+ * Mapbox bills each new map as one Static Images request, and that is the purpose of the wait.
  */
 export default class extends Controller {
   static targets = ["form", "image", "download"];
@@ -46,9 +47,11 @@ export default class extends Controller {
     this.imageTargets.forEach((img) => {
       img.src = this.withQuery(img.src, query);
     });
-    if (this.hasDownloadTarget) {
-      this.downloadTarget.href = this.withQuery(this.downloadTarget.href, query);
-    }
+    this.downloadTargets.forEach((link) => {
+      link.href = this.withQuery(link.href, query);
+    });
+    // The Share cards page shows a spinner from this event to the load of each image.
+    this.dispatch("render", { detail: { query } });
     this.save(query);
   }
 

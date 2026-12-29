@@ -18,8 +18,11 @@ module Admin
     #
     # ⚠️ The page renders with no account connected, and each row is then disabled. It is a draft
     # screen, thus it must be available to look at and to change before an account exists.
+    #
+    # `?photo=<id>` starts the draft with a photo that is in SocialPhotos, and its alt text. The Share
+    # cards page links here with it.
     def show
-      @social = presenter
+      @social = presenter(posts: posts_with_photo(params[:photo]))
     end
 
     # POST /social
@@ -166,6 +169,12 @@ module Admin
     # gives.
     def presenter(**overrides)
       SocialPresenter.new(networks: social_networks, alt_text: AltText.configured?, **overrides)
+    end
+
+    # @return [Array<Hash>, nil] One post with that photo, or nil when the photo is gone.
+    def posts_with_photo(id)
+      photos = SocialPhotos.new
+      [ { photos: [ { id: id, alt: photos.alt(id) } ] } ] if photos.exists?(id)
     end
 
     # Gives each photo of the draft a TTL that outlasts the post and its retries.
