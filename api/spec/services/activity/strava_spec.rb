@@ -147,11 +147,11 @@ RSpec.describe Strava do
   end
 
   describe "#activity" do
-    it "gives the name and the description only" do
+    it "gives the name, the description, and the local start only" do
       connect!
-      allow(HTTParty).to receive(:get).and_return(http_response({ name: "Ride", description: "Hello", distance: 1000 }))
+      allow(HTTParty).to receive(:get).and_return(http_response({ name: "Ride", description: "Hello", start_date_local: "2026-07-09T06:30:00Z", distance: 1000 }))
 
-      expect(described_class.new.activity("123")).to eq(name: "Ride", description: "Hello")
+      expect(described_class.new.activity("123")).to eq(name: "Ride", description: "Hello", start_date_local: "2026-07-09T06:30:00Z")
     end
   end
 

@@ -1,11 +1,12 @@
 module Webhooks
-  # Takes the Strava webhook events. Each activity event deletes the cached monthly totals, and a new
-  # activity also starts the description of that activity.
+  # Takes the Strava webhook events. Each activity event deletes the cached monthly totals. A new
+  # activity also starts the description of that activity, and a changed activity starts the copy of
+  # its name to Intervals.icu.
   #
   # ⚠️ Strava does not sign an event. Thus the code accepts only the events of our subscription and
-  # of the connected athlete, and it uses only the id and the time of the event: the job reads each
-  # other value from Intervals.icu. A forged event can then only start the description of one of our
-  # own activities again. The ids of `ours?` are not secrets, thus `accept?` also limits the jobs.
+  # of the connected athlete, and it uses only the id and the time of the event: the jobs read each
+  # other value from Intervals.icu and Strava. A forged event can then only start a job for one of our
+  # own activities again. The ids of `ours?` are not secrets, thus the code also limits the jobs.
   #
   # ⚠️ Strava waits 2 seconds for the answer, thus this only adds a job to the queue.
   # @see https://developers.strava.com/docs/webhooks/
@@ -17,6 +18,10 @@ module Webhooks
     # The most new activities in one hour. Each one can retry for 24 hours, thus with no limit a
     # sender of forged events could fill Redis and the queue.
     MAX_NEW_PER_HOUR = 30
+
+    # The most changed activities in one hour. Each one uses a Strava read, and Strava permits 1,000
+    # reads each day.
+    MAX_UPDATED_PER_HOUR = 30
 
     # How long the code remembers the id of a new activity, thus each activity starts one job only.
     SEEN_TTL = 1.day
@@ -44,19 +49,34 @@ module Webhooks
       # also makes an update event, but a delete of a cache key cannot loop.
       Strava.expire_stats(event["owner_id"]) if event["object_type"] == "activity"
 
-      # ⚠️ A `create` only. Our own PUT of the name and the description makes an `update` event, and
-      # a handler of that event would loop. An `athlete` event is ignored too: a forged
-      # deauthorization would remove the connection, and a true one shows on the Connected apps
-      # card at the next token refresh.
-      if event["object_type"] == "activity" && event["aspect_type"] == "create" && accept?(event["object_id"])
-        Rails.logger.info("Strava webhook: new activity #{event['object_id']}")
-        StravaActivityJob.perform_in(INTERVALS_DELAY, event["object_id"].to_s, event["event_time"])
-      end
+      # An `athlete` event is ignored: a forged deauthorization would remove the connection, and a
+      # true one shows on the Connected apps card at the next token refresh.
+      handle_activity(event) if event["object_type"] == "activity"
 
       head :ok
     end
 
     private
+
+    # Adds the job of a new or a changed activity to the queue.
+    # ⚠️ Our own PUT to Strava makes an `update` event. Thus an `update` must never start a job that
+    # writes to Strava, because that job would loop.
+    # @param event [Hash] An activity event.
+    def handle_activity(event)
+      id = event["object_id"]
+      case event["aspect_type"]
+      when "create"
+        return unless accept?(id)
+
+        Rails.logger.info("Strava webhook: new activity #{id}")
+        StravaActivityJob.perform_in(INTERVALS_DELAY, id.to_s, event["event_time"])
+      when "update"
+        return unless below_limit?("updated", MAX_UPDATED_PER_HOUR, id)
+
+        Rails.logger.info("Strava webhook: changed activity #{id}")
+        IntervalsNameJob.perform_in(IntervalsNameJob::DELAY, id.to_s)
+      end
+    end
 
     # @return [Hash, nil] The event, or nil for a body that is not JSON or that has the wrong shape.
     def parse_event
@@ -75,17 +95,25 @@ module Webhooks
     # @param activity_id [Integer] The Strava id of a new activity.
     # @return [Boolean] True for the first event of an activity, below the limit of the hour.
     def accept?(activity_id)
-      hour = "strava:new_activities:#{Time.now.to_i / 1.hour.to_i}"
+      below_limit?("new", MAX_NEW_PER_HOUR, activity_id) &&
+        $redis.set("strava:new_activity:#{activity_id}", "1", nx: true, ex: SEEN_TTL.to_i)
+    end
+
+    # Counts one event of this hour.
+    # @param kind [String] "new" or "updated". Each kind has its own count.
+    # @param max [Integer] The most events of that kind in one hour.
+    # @param activity_id [Integer] The Strava id, for the log.
+    # @return [Boolean] True when the count is not above the limit.
+    def below_limit?(kind, max, activity_id)
+      hour = "strava:#{kind}_activities:#{Time.now.to_i / 1.hour.to_i}"
       count, = $redis.multi do |tx|
         tx.incr(hour)
         tx.expire(hour, 1.hour.to_i)
       end
-      if count > MAX_NEW_PER_HOUR
-        Rails.logger.warn("Strava webhook: too many new activities in one hour, ignored #{activity_id}")
-        return false
-      end
+      return true if count <= max
 
-      $redis.set("strava:new_activity:#{activity_id}", "1", nx: true, ex: SEEN_TTL.to_i)
+      Rails.logger.warn("Strava webhook: too many #{kind} activities in one hour, ignored #{activity_id}")
+      false
     end
 
     # @return [Boolean] True for an event of our subscription and of the connected athlete.

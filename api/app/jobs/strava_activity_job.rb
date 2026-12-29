@@ -1,5 +1,5 @@
-# Finds the Intervals.icu activity of a new Strava activity, then adds its description job, and the
-# route job for a Zwift activity.
+# Finds the Intervals.icu activity of a new Strava activity, then adds its description job, the job
+# that copies its name to Intervals.icu, and the route job for a Zwift activity.
 #
 # Strava sends the webhook before Intervals.icu has the activity, or before Intervals.icu knows its
 # Strava id. Thus a miss raises, and the job tries again with the usual waits of Sidekiq, which
@@ -24,6 +24,8 @@ class StravaActivityJob < ApplicationJob
     raise ActivityNotSynced, "Intervals.icu has no activity with Strava id #{strava_id} yet" if activity.nil?
 
     ActivityDescriptionJob.perform_async(activity[:id])
+    # ⚠️ A new activity makes no update event, thus the webhook does not add this job for it.
+    IntervalsNameJob.perform_async(strava_id.to_s)
     ZwiftRouteJob.perform_async(activity[:id]) if ActivityDescription::Generator.zwift?(activity)
   end
 end

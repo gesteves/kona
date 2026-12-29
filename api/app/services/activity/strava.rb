@@ -4,8 +4,9 @@ require "uri"
 # description of an activity, and gives the monthly totals of the activity-stats widget.
 #
 # ⚠️ This integration WRITES to Strava. It reads the name and the description of an activity, to
-# keep the words that the owner wrote there. It also reads the activities of the last month, and
-# only their sums go to the public totals widget. No Strava data goes to an LLM.
+# keep the words that the owner wrote there and to copy the name to Intervals.icu. It also reads the
+# activities of the last month, and only their sums go to the public totals widget. No Strava data
+# goes to an LLM.
 # @see https://developers.strava.com/docs/authentication/
 class Strava < ApplicationService
   AUTHORIZE_URL = "https://www.strava.com/oauth/authorize".freeze
@@ -185,13 +186,13 @@ class Strava < ApplicationService
     StravaCredentials.clear
   end
 
-  # The name and the description of one activity. The code reads no other field.
+  # The name, the description, and the local start of one activity. The code reads no other field.
   # @param id [String, Integer] The Strava activity id.
-  # @return [Hash] `{ name:, description: }`.
+  # @return [Hash] `{ name:, description:, start_date_local: }`.
   # @raise [StandardError] On a failure, thus the job does the work again.
   def activity(id)
     body = get_json!("#{API_URL}/activities/#{id}", headers: auth_headers, timeout: REQUEST_TIMEOUT)
-    { name: body[:name], description: body[:description] }
+    body.slice(:name, :description, :start_date_local)
   end
 
   # Updates the given fields of one activity. Each other field stays the same.
