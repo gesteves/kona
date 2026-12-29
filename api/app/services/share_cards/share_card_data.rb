@@ -1,8 +1,8 @@
 # The data of a share card, from one Intervals.icu activity: the default title and subtitle, the stats,
 # the charts, and the route. ShareCardJob makes it one time, and each render then reads it from Redis.
 #
-# ⚠️ It reads nothing from Strava. The Zwift route comes from the custom fields that ZwiftRouteJob
-# writes to Intervals.icu.
+# ⚠️ It reads nothing from Strava. The Zwift route comes from the Location custom field that
+# ZwiftRouteJob writes to Intervals.icu.
 class ShareCardData
   include UpstreamIsolation
 
@@ -86,11 +86,11 @@ class ShareCardData
   # @return [String, nil]
   def subtitle(activity, title:, zwift:, world:, route:)
     if zwift
-      name, place = activity.values_at(:ZwiftRoute, :ZwiftWorld).map(&:presence)
-      line = "#{name} in #{place}" if name && place
+      line = activity[:Location].presence
       return line if line && !title.include?(line)
 
-      place = world&.name || place
+      # The name of a route can also contain " in ", thus the world is after the last one.
+      place = world&.name || line&.rpartition(" in ")&.last
       return place && "#{place}, Zwift"
     end
     return if route.empty?
