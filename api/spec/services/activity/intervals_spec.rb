@@ -156,6 +156,20 @@ RSpec.describe Intervals do
     end
   end
 
+  describe "#update_activity!" do
+    it "PUTs only the given fields with basic auth" do
+      response = instance_double(HTTParty::Response, success?: true, code: 200, body: "{}", request: nil)
+      allow(HTTParty).to receive(:put).and_return(response)
+
+      service.update_activity!("i1", ZwiftRoute: "Tempus Fugit")
+
+      expect(HTTParty).to have_received(:put).with(
+        %r{/api/v1/activity/i1\z},
+        hash_including(body: { ZwiftRoute: "Tempus Fugit" }.to_json, basic_auth: hash_including(username: "API_KEY"))
+      )
+    end
+  end
+
   describe "location sync reads and writes" do
     let(:ok) { instance_double(HTTParty::Response, success?: true, code: 200, body: "{}", request: nil) }
 
