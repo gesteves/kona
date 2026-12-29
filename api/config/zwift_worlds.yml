@@ -1,0 +1,51 @@
+# The worlds of Zwift, for the maps of the share cards: the name, the map image, and its bounds, as the
+# latitude and the longitude of the northwest corner and of the southeast corner. The values come from
+# the `zwift-data` npm package. A new world needs an entry here, or its activities get no map.
+- name: "Watopia"
+  image: "https://cdn.zwift.com/static/images/maps/MiniMap_Watopia_2.png"
+  northwest: [-11.62597, 166.87747]
+  southeast: [-11.74087, 167.03255]
+- name: "Richmond"
+  image: "https://cdn.zwift.com/static/images/maps/MiniMap_Richmond.png"
+  northwest: [37.5774, -77.48954]
+  southeast: [37.5014, -77.394]
+- name: "London"
+  image: "https://cdn.zwift.com/static/images/maps/MiniMap_London.png"
+  northwest: [51.5362, -0.1776]
+  southeast: [51.4601, -0.0555]
+- name: "New York"
+  image: "https://cdn.zwift.com/static/images/maps/MiniMap_NewYork_2.png"
+  northwest: [40.817257, -74.022655]
+  southeast: [40.587913, -73.922165]
+- name: "Innsbruck"
+  image: "https://cdn.zwift.com/static/images/maps/MiniMap_Innsbruck.png"
+  northwest: [47.2947, 11.3501]
+  southeast: [47.2055, 11.4822]
+- name: "Bologna"
+  image: "https://cdn.zwift.com/static/images/maps/MiniMap_Bologna.png"
+  northwest: [44.5308037, 11.26261748]
+  southeast: [44.45463821, 11.36991729102076]
+- name: "Yorkshire"
+  image: "https://cdn.zwift.com/static/images/maps/MiniMap_Yorkshire.png"
+  northwest: [54.0254, -1.632]
+  southeast: [53.9491, -1.5022]
+- name: "Crit City"
+  image: "https://cdn.zwift.com/static/images/maps/MiniMap_CritCity.png"
+  northwest: [-10.3657, 165.7824]
+  southeast: [-10.4038, 165.8207]
+- name: "Makuri Islands"
+  image: "https://cdn.zwift.com/static/images/maps/MiniMap_Japan.png"
+  northwest: [-10.73746, 165.76591]
+  southeast: [-10.85234, 165.88222]
+- name: "France"
+  image: "https://cdn.zwift.com/static/images/maps/MiniMap_France.png"
+  northwest: [-21.64155, 166.1384]
+  southeast: [-21.7564, 166.26125]
+- name: "Paris"
+  image: "https://cdn.zwift.com/static/images/maps/MiniMap_Champs.png"
+  northwest: [48.9058, 2.2561]
+  southeast: [48.82945, 2.3722]
+- name: "Scotland"
+  image: "https://cdn.zwift.com/static/images/maps/MiniMap_Scotland.png"
+  northwest: [55.67595, -5.2802]
+  southeast: [55.61845, -5.17798]

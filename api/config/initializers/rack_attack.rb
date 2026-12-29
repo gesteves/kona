@@ -27,7 +27,7 @@ Rack::Attack.cache.store =
 # to Propshaft and Rails does not draw it as a route, thus it needs an entry here.
 # ActionDispatch::Static and Propshaft::Server are above this middleware, thus an asset request
 # must not come here at all. This entry stops a throttle on one that does.
-RACK_ATTACK_KNOWN_PREFIXES = %w[/up /api /widgets /webhooks /whoop /sidekiq /signin /signout /auth /connected-apps /spam /location /republish /course-maps /social /contentful /assets].freeze
+RACK_ATTACK_KNOWN_PREFIXES = %w[/up /api /widgets /webhooks /whoop /sidekiq /signin /signout /auth /connected-apps /spam /location /republish /course-maps /share-cards /social /contentful /assets].freeze
 RACK_ATTACK_KNOWN_ROUTE = lambda do |path|
   path == "/" || RACK_ATTACK_KNOWN_PREFIXES.any? { |prefix| path == prefix || path.start_with?("#{prefix}/") }
 end

@@ -1,0 +1,157 @@
+// The two images of the Share cards page. The page uses the `map-editor` block for its columns.
+
+.share-cards {
+  align-items: start;
+  display: grid;
+  gap: var(--wa-space-l);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  // At this width, the full Story and its button are in a usual window.
+  max-inline-size: 52rem;
+
+  @media (width < 40rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.share-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wa-space-m);
+
+  &__frame {
+    display: grid;
+
+    // The image, the spinner, and the error are in one place.
+    > * {
+      grid-area: 1 / 1;
+    }
+  }
+
+  // The card is white, thus without the border you cannot see where it ends.
+  &__image {
+    background-color: var(--wa-color-surface-raised);
+    block-size: auto;
+    border: 1px solid var(--wa-color-surface-border);
+    display: block;
+    inline-size: 100%;
+    transition: opacity var(--wa-transition-normal);
+  }
+
+  // It is on the map of the image, inside the border.
+  &__map {
+    align-self: start;
+    margin: 1px;
+    overflow: hidden;
+    position: relative;
+
+    // The heights are the ones of ShareCardRenderer::FORMATS. With no chart, the map is higher, and the
+    // controller then sets its height.
+    &--story {
+      aspect-ratio: 1080 / 828;
+    }
+
+    &--post {
+      aspect-ratio: 1080 / 300;
+    }
+  }
+
+  &[data-map-off] &__map {
+    display: none;
+  }
+
+  &__layer {
+    inset: 0;
+    position: absolute;
+
+    img {
+      max-inline-size: none;
+      position: absolute;
+    }
+  }
+
+  &__handle {
+    cursor: grab;
+    inset: 0;
+    position: absolute;
+
+    // ⚠️ On a touch screen, the first tap selects the map, and only then a finger moves it. Without
+    // this, you could not scroll the page past the card.
+    &:focus {
+      touch-action: none;
+    }
+
+    &:focus-visible {
+      outline: var(--wa-focus-ring);
+      outline-offset: calc(-1 * var(--wa-focus-ring-width));
+    }
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &__loading,
+  &__failed {
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    text-align: center;
+  }
+
+  &__loading {
+    display: flex;
+    font-size: var(--wa-font-size-2xl);
+    // The map below it stays available.
+    pointer-events: none;
+    // An image that the server has already is here before this, thus it shows no spinner.
+    animation: share-card-wait 0.3s step-end;
+  }
+
+  &:not([data-state="loading"]) &__loading,
+  &:not([data-state="failed"]) &__failed {
+    display: none;
+  }
+
+  // The last image stays below the spinner, thus an edit does not make the page flash.
+  &[data-state="loading"] &__image {
+    opacity: 0.4;
+    transition-delay: 0.3s;
+  }
+
+  &__compose {
+    inline-size: 100%;
+  }
+
+  // A browser draws its own broken image and the alt text, and the message replaces both.
+  &[data-state="failed"] &__image {
+    opacity: 0;
+  }
+}
+
+@keyframes share-card-wait {
+  from {
+    visibility: hidden;
+  }
+}
+
+// The search field and its button on one line.
+.share-card-search {
+  align-items: end;
+  display: grid;
+  gap: var(--wa-space-s);
+  grid-template-columns: minmax(0, 1fr) auto;
+  max-inline-size: 32rem;
+}
+
+// The switch above the groups of settings.
+.share-card-mode {
+  margin-block-end: var(--wa-space-m);
+}
+
+// Two short fields on one line.
+.share-card-pair {
+  align-items: end;
+  display: grid;
+  gap: var(--wa-space-s);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

@@ -1,0 +1,56 @@
+<turbo-frame id="share-card-activities" target="_top">
+  <div class="wa-stack wa-gap-l">
+    <% if @activities.empty? %>
+      <wa-callout variant="neutral">
+        <%= slotted_icon_svg("classic", "light", "image", slot: "icon") %>
+        <%= @search ? t(".no_match", search: @search) : t(".empty") %>
+      </wa-callout>
+    <% else %>
+      <%# ⚠️ No prefetch: a visit starts the job of a card, and a pointer on a link must not. %>
+      <ul class="admin-card-list plain-list wa-grid wa-gap-m" data-turbo-prefetch="false">
+        <% @activities.each do |activity| %>
+          <li>
+            <wa-card class="admin-card">
+              <div class="wa-stack wa-gap-m">
+                <div class="wa-stack wa-gap-2xs">
+                  <p class="wa-caption-s"><%= activity.date %></p>
+                  <h2 class="admin-card__title wa-heading-m"><%= activity.title %></h2>
+                  <p class="admin-card__summary wa-cluster wa-gap-xs">
+                    <%= raw icon_svg("classic", "light", activity.icon) %>
+                    <%= activity.summary %>
+                  </p>
+                </div>
+
+                <div class="wa-cluster wa-gap-s">
+                  <wa-button href="<%= activity.path %>" appearance="outlined" variant="neutral">
+                    <%= slotted_icon_svg("classic", "light", "image") %>
+                    <%= t(".open") %>
+                    <span class="wa-visually-hidden"><%= activity.title %></span>
+                  </wa-button>
+                </div>
+              </div>
+            </wa-card>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <div class="wa-cluster wa-gap-s">
+      <% if @newer_path %>
+        <wa-button href="<%= @newer_path %>" appearance="outlined" variant="neutral">
+          <%= slotted_icon_svg("classic", "light", "arrow-left") %>
+          <%= t(".newer") %>
+        </wa-button>
+      <% end %>
+      <% if @older_path %>
+        <wa-button href="<%= @older_path %>" appearance="outlined" variant="neutral">
+          <%= slotted_icon_svg("classic", "light", "arrow-right", slot: "end") %>
+          <%= t(".older") %>
+        </wa-button>
+      <% end %>
+      <% if @search %>
+        <wa-button href="<%= share_cards_path %>" appearance="outlined" variant="neutral"><%= t(".recent") %></wa-button>
+      <% end %>
+    </div>
+  </div>
+</turbo-frame>

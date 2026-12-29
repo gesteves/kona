@@ -212,4 +212,15 @@ RSpec.describe Intervals do
       )
     end
   end
+
+  describe "#search_activities!" do
+    # ⚠️ The search of Intervals.icu is approximate.
+    it "keeps only the activities whose name has each word" do
+      names = [ "Escape from Alcatraz – Run", "Zwift - TrainerRoad: Lachat", "Sacré Trois! in Paris" ]
+      allow(HTTParty).to receive(:get).and_return(http_response(names.map { |name| { name: name } }))
+
+      expect(described_class.new.search_activities!("run ALCATRAZ").pluck(:name)).to eq(names.first(1))
+      expect(described_class.new.search_activities!("sacre").pluck(:name)).to eq(names.last(1))
+    end
+  end
 end

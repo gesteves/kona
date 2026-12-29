@@ -35,6 +35,17 @@ class Intervals < ApplicationService
     :celsius
   end
 
+  # The distance unit that the athlete prefers, for the share cards. The cache holds it for an hour.
+  # @return [Symbol] :metric or :imperial. It is :metric on an error.
+  def distance_unit
+    preference = safely("Intervals.icu", context: "distance_unit") do
+      cached_json("intervals.icu:distance_unit:#{@athlete_id}", expires_in: 1.hour) do
+        { unit: athlete_profile[:measurement_preference] == "feet" ? "imperial" : "metric" }
+      end
+    end
+    (preference&.dig(:unit) || "metric").to_sym
+  end
+
   # Gets the raw activity list for a date range, and the range includes both dates. No cache
   # holds it, because the caller compares it with a workout that just ended.
   # @raise [ApplicationService::HttpError] If it fails, thus the job runs again.
@@ -44,6 +55,28 @@ class Intervals < ApplicationService
       query: { oldest: oldest.to_s, newest: newest.to_s },
       basic_auth: auth
     )
+  end
+
+  # The most activities to read from one search.
+  SEARCH_LIMIT = 200
+
+  # Finds the activities whose name has each word of a text, in each order and in each case.
+  #
+  # ⚠️ The search of Intervals.icu is approximate, for example "alcatraz" also finds "Lachat". Thus
+  # this reads many results and keeps the exact ones.
+  # @param text [String]
+  # @return [Array<Hash>] A summary of each activity: the id, the name, the type, the date, and the
+  #   times.
+  # @raise [ApplicationService::HttpError] If it fails.
+  def search_activities!(text)
+    words = searchable(text).split
+    return [] if words.empty?
+
+    get_json!(
+      "#{INTERVALS_ICU_API_URL}/athlete/#{@athlete_id}/activities/search",
+      query: { q: text, limit: SEARCH_LIMIT },
+      basic_auth: auth
+    ).select { |activity| words.all? { |word| searchable(activity[:name]).include?(word) } }
   end
 
   # The A, B, and C races of the calendar on a date. The cache holds them for 5 minutes, and an
@@ -223,6 +256,9 @@ class Intervals < ApplicationService
   end
 
   private
+
+  # @return [String] A text with no case and no accents, to compare.
+  def searchable(text) = I18n.transliterate(text.to_s).downcase
 
   # The HTTP Basic credentials: the user name is the text "API_KEY", and the password is the key.
   def auth

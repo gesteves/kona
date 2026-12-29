@@ -47,12 +47,14 @@ module AnthropicStructuredOutput
   # Makes an Anthropic call with a structured output. An answer that ends with `end_turn` is
   # correct JSON that agrees with the schema. Thus a caller does not need a check for plain text.
   # @param schema [Hash] The JSON schema that the response must agree with.
+  # @param limits [Hash] A `timeout:` and a `max_retries:` in place of those of the module, for a
+  #   call that one caller makes in a request.
   # @return [Hash] The parsed output, with symbol keys.
   # @raise [Refusal] If the model declined the request.
   # @raise [IncompleteAnswer] If the answer stopped before its end.
-  def structured_call(system:, user:, schema:)
+  def structured_call(system:, user:, schema:, limits: {})
     message = create_message(system: system, content: user,
-                             output_config: { format: { type: :json_schema, schema: schema } })
+                             output_config: { format: { type: :json_schema, schema: schema } }, limits: limits)
     raise Refusal, "#{model} declined the request" if message.stop_reason == :refusal
     # ⚠️ Do not parse such an answer. The abuse check would read a missing key as "not abusive".
     raise IncompleteAnswer, "#{model} stopped with #{message.stop_reason}" unless message.stop_reason == :end_turn
@@ -82,15 +84,16 @@ module AnthropicStructuredOutput
   # ⚠️ Do not add a `thinking` parameter. Most of the current models give a 400 when it turns the
   # thinking off. The low effort keeps the thinking short, and these short tasks need no more.
   # @param output_config [Hash] The structured output, or an empty hash for plain text.
+  # @param limits [Hash] Refer to #structured_call.
   # @return [Anthropic::Models::Message]
-  def create_message(system:, content:, output_config: {})
+  def create_message(system:, content:, output_config: {}, limits: {})
     anthropic_client.messages.create(
       model: model,
       max_tokens: self::MAX_TOKENS + THINKING_TOKENS,
       output_config: { effort: :low, **output_config },
       system_: system,
       messages: [ { role: "user", content: content } ],
-      request_options: { timeout: self::TIMEOUT_SECONDS, max_retries: max_retries }
+      request_options: { timeout: self::TIMEOUT_SECONDS, max_retries: max_retries, **limits }
     )
   end
 

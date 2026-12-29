@@ -32,12 +32,13 @@ module ActivityDescription
 
     # Makes a one-sentence summary of a planned-workout description, with no period at the end. The
     # composer renders it as the 🗓️ line.
+    # @param limits [Hash] Refer to AnthropicStructuredOutput#structured_call.
     # @return [String, nil] Nil when there is no configuration, when the input is blank, when the
     #   model refuses because the description has too little content, and when the summary fails
     #   the checks of #valid_planned_summary.
     # @raise [StandardError] On a transport failure. The generator catches the error for each call,
     #   thus only this line goes away.
-    def planned_summary(planned_description)
+    def planned_summary(planned_description, limits: {})
       return if planned_description.blank? || !configured?
 
       parsed = structured_call(
@@ -48,7 +49,8 @@ module ActivityDescription
           properties: { planned_summary: { type: %w[string null] } },
           required: [ "planned_summary" ],
           additionalProperties: false
-        }
+        },
+        limits: limits
       )
       valid_planned_summary(parsed[:planned_summary])
     end

@@ -1,0 +1,19 @@
+<%= render "layouts/page_header", title: t("admin.pages.share_cards"), lead: t(".lead") %>
+
+<%= form_with url: share_cards_path, method: :get, class: "share-card-search", role: "search" do %>
+  <wa-input type="search" name="q" label="<%= t(".search_label") %>" value="<%= @search %>" with-clear autocomplete="off"
+            maxlength="<%= Admin::ShareCardsController::MAX_SEARCH_LENGTH %>">
+  </wa-input>
+  <wa-button type="submit" appearance="outlined" variant="neutral">
+    <%= slotted_icon_svg("classic", "light", "magnifying-glass") %>
+    <%= t(".search") %>
+  </wa-button>
+<% end %>
+
+<%# ⚠️ `target="_top"`: each link in the frame opens a full page, thus the back button works. %>
+<turbo-frame id="share-card-activities" src="<%= @activities_path %>" target="_top">
+  <p class="wa-cluster wa-gap-xs">
+    <wa-spinner></wa-spinner>
+    <%= @search ? t(".searching") : t(".loading") %>
+  </p>
+</turbo-frame>

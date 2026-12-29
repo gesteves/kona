@@ -34,6 +34,14 @@ RSpec.describe SocialPhotos do
     expect(store.exists?("0" * 32)).to be(false)
   end
 
+  it "keeps an alt text, and gives an empty one for a photo with none" do
+    with_alt = store.store(image: jpeg, width: 1, height: 1, alt: "A card")
+
+    expect(store.alt(with_alt)).to eq("A card")
+    expect(store.alt(id)).to eq("")
+    expect(store.alt("nope")).to eq("")
+  end
+
   it "keeps a photo for longer" do
     store.keep([ id, "nope" ], 90_000)
 

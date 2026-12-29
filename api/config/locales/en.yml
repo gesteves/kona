@@ -31,6 +31,7 @@ en:
       home: "Home"
       location: "Location"
       mastodon: "Mastodon"
+      share_cards: "Share cards"
       sidekiq: "Sidekiq"
       sign_in: "Sign in"
       social: "Social media"
@@ -433,6 +434,98 @@ en:
         too_many: "Upload at most %{count} files at a time."
         unreadable: "%{file}: %{error}"
         uploading: "Uploading %{files} to Mapbox."
+
+    share_cards:
+      index:
+        lead: "Turn a ride, run, or swim into an image for social media."
+        loading: "Loading your activities…"
+        search: "Search"
+        search_label: "Title, Intervals.icu ID, or URL"
+        searching: "Searching your activities…"
+      # The list of the activities, which loads in a frame.
+      activities:
+        empty: "No rides, runs, or swims in these two weeks."
+        failed: "Couldn't load your activities from Intervals.icu."
+        newer: "Newer"
+        no_match: "No rides, runs, or swims match “%{search}”."
+        older: "Older"
+        open: "Make card"
+        recent: "Show recent activities"
+        retry: "Try again"
+        summary: "%{sport}, %{duration}"
+      sports:
+        cycling: "Ride"
+        running: "Run"
+        swimming: "Swim"
+      show:
+        back: "← Share cards"
+        dark_mode: "Dark mode"
+        hide_first: "Hide first (%{unit})"
+        hide_hint: "Hidden parts stay off the map. Stats and charts still cover the whole activity."
+        hide_last: "Hide last (%{unit})"
+        map: "Map"
+        map_style: "Map style"
+        no_worker_html: "No Sidekiq worker is running, so this card won't load. Run %{command} to start one."
+        preparing: "Getting this activity from Intervals.icu…"
+        refresh: "Refresh activity"
+        render_failed: "Couldn't make this image."
+        retry: "Try again"
+        reset_maps: "Reset maps"
+        rewrite: "Rewrite summary"
+        compose: "Use in a social post"
+        route_color: "Route color"
+        route_width: "Route width"
+        show_map: "Show map"
+        subtitle: "Subtitle"
+        text: "Text"
+        title: "Title"
+      # The switches that select what a card shows. `limit` is the hint of a group with more switches
+      # than a card can show.
+      stats:
+        heading: "Stats"
+        limit: "Choose up to four."
+        cadence: "Average cadence"
+        calories: "Calories"
+        climbing: "Climbing"
+        distance: "Distance"
+        heart_rate: "Average heart rate"
+        intensity: "Intensity factor (IF)"
+        load: "Training load (TSS)"
+        normalized_power: "Normalized power (NP)"
+        pace: "Average pace"
+        power: "Average power"
+        speed: "Average speed"
+        time: "Time"
+      charts:
+        heading: "Charts"
+        limit: "Choose up to two."
+        cadence: "Cadence"
+        elevation: "Elevation"
+        heart_rate: "Heart rate"
+        pace: "Pace"
+        power: "Power"
+        # The pace of a pool swim, with one bar for each set.
+        sets: "Pace"
+        speed: "Speed"
+      # ⚠️ Story and Post are the names that Instagram gives to the two sizes.
+      formats:
+        post:
+          alt: "Post card for %{title}"
+          download: "Download Post"
+          move: "Post map. Use the arrow keys to move it, and + and - to zoom."
+          rendering: "Making the Post…"
+        story:
+          alt: "Story card for %{title}"
+          download: "Download Story"
+          move: "Story map. Use the arrow keys to move it, and + and - to zoom."
+          rendering: "Making the Story…"
+      # The cause of a card with no data, from ShareCardStore#failed.
+      errors:
+        not_found: "Intervals.icu doesn't have this activity."
+        unavailable: "Couldn't get this activity from Intervals.icu."
+        unsupported: "Share cards only work with rides, runs, and swims."
+      summary:
+        failed: "Couldn't write a new summary. Try again in a moment."
 
     social:
       show:
