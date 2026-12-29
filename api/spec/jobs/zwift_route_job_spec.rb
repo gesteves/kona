@@ -15,14 +15,15 @@ RSpec.describe ZwiftRouteJob do
     described_class.new.perform("i1")
 
     expect(strava).to have_received(:activity).with("123")
-    expect(intervals).to have_received(:update_activity!).with("i1", { ZwiftRoute: "Tempus Fugit", ZwiftWorld: "Watopia" })
+    expect(intervals).to have_received(:update_activity!).with("i1", { Location: "Tempus Fugit in Watopia" })
   end
 
-  it "writes nothing when the fields already have the values" do
-    activity.merge!(ZwiftRoute: "Tempus Fugit", ZwiftWorld: "Watopia")
+  it "does not replace a Location that is there, and does not read Strava" do
+    activity[:Location] = "Home"
 
     described_class.new.perform("i1")
 
+    expect(strava).not_to have_received(:activity)
     expect(intervals).not_to have_received(:update_activity!)
   end
 
@@ -41,6 +42,7 @@ RSpec.describe ZwiftRouteJob do
     end
 
     expect(strava).not_to have_received(:activity)
+    expect(intervals).not_to have_received(:update_activity!)
   end
 
   it "does nothing when Strava is not connected" do
@@ -52,7 +54,7 @@ RSpec.describe ZwiftRouteJob do
     expect(intervals).not_to have_received(:update_activity!)
   end
 
-  it "fails permanently when Intervals.icu does not have the custom fields" do
+  it "fails permanently when Intervals.icu does not have the custom field" do
     allow(intervals).to receive(:update_activity!).and_raise(ApplicationService::HttpError.new(422, "", "url"))
 
     expect { described_class.new.perform("i1") }.to raise_error(PermanentError, /i1/)

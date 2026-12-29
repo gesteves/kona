@@ -1,6 +1,6 @@
 namespace :zwift do
-  desc "Adds a job for each Zwift activity of the past 30 days, which fills in its ZwiftRoute and " \
-       "ZwiftWorld fields in Intervals.icu from its Strava description."
+  desc "Adds a job for each Zwift activity of the past 30 days, which fills in an empty " \
+       "Location field in Intervals.icu from its Strava description."
   task backfill: :environment do
     today = Time.current.in_time_zone(Location.new.time_zone).to_date
     activities = Intervals.new.activities!(oldest: today - 30, newest: today).select do |activity|

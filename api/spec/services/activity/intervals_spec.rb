@@ -161,11 +161,11 @@ RSpec.describe Intervals do
       response = instance_double(HTTParty::Response, success?: true, code: 200, body: "{}", request: nil)
       allow(HTTParty).to receive(:put).and_return(response)
 
-      service.update_activity!("i1", ZwiftRoute: "Tempus Fugit")
+      service.update_activity!("i1", Location: "Tempus Fugit in Watopia")
 
       expect(HTTParty).to have_received(:put).with(
         %r{/api/v1/activity/i1\z},
-        hash_including(body: { ZwiftRoute: "Tempus Fugit" }.to_json, basic_auth: hash_including(username: "API_KEY"))
+        hash_including(body: { Location: "Tempus Fugit in Watopia" }.to_json, basic_auth: hash_including(username: "API_KEY"))
       )
     end
   end

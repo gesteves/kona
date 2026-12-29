@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe ShareCardData do
   let(:activity) do
     { id: "i1", type: "VirtualRide", source: "ZWIFT", name: "Zwift - TrainerRoad: Boarstone +1", start_date_local: "2026-12-26T10:00:00",
-      moving_time: 7200, elapsed_time: 7200, distance: 70_000, ZwiftRoute: "Tempus Fugit", ZwiftWorld: "Watopia" }
+      moving_time: 7200, elapsed_time: 7200, distance: 70_000, Location: "Tempus Fugit in Watopia" }
   end
   let(:streams) do
     [ { type: "time", data: [ 0, 60, 120 ] }, { type: "watts", data: [ 200, 210, 220 ] },
@@ -34,12 +34,19 @@ RSpec.describe ShareCardData do
     activity[:name] = "Zwift - Tempus Fugit in Watopia"
     expect(build["subtitle"]).to eq("Watopia, Zwift")
 
-    activity.merge!(name: "Ride", ZwiftRoute: nil, ZwiftWorld: nil)
+    activity.merge!(name: "Ride", Location: nil)
     expect(build["subtitle"]).to eq("Watopia, Zwift")
   end
 
+  it "gets the world from the Location when no map has the coordinates" do
+    activity.merge!(name: "Zwift - Three Laps in Reverse in Atlantis", Location: "Three Laps in Reverse in Atlantis")
+    latitudes.map!(&:abs)
+
+    expect(build).to include("subtitle" => "Atlantis, Zwift", "world" => nil)
+  end
+
   context "with an outdoor ride" do
-    before { activity.merge!(type: "Ride", source: "GARMIN_CONNECT", name: "Morning Ride", ZwiftRoute: nil, ZwiftWorld: nil) }
+    before { activity.merge!(type: "Ride", source: "GARMIN_CONNECT", name: "Morning Ride", Location: nil) }
 
     it "uses the location of the start" do
       stub_location("Richland, Washington")
