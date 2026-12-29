@@ -458,24 +458,35 @@ en:
         running: "Run"
         swimming: "Swim"
       show:
+        alt: "Card for %{title}"
+        appearance: "Appearance"
         back: "← Share cards"
-        dark_mode: "Dark mode"
+        download: "Download image"
+        format: "Aspect ratio"
         hide_first: "Hide first (%{unit})"
         hide_hint: "Hidden parts stay off the map. Stats and charts still cover the whole activity."
         hide_last: "Hide last (%{unit})"
         map: "Map"
         map_style: "Map style"
         no_worker_html: "No Sidekiq worker is running, so this card won't load. Run %{command} to start one."
+        move_map: "Map. Use the arrow keys to move it, and + and - to zoom."
         preparing: "Getting this activity from Intervals.icu…"
-        refresh: "Refresh activity"
         render_failed: "Couldn't make this image."
+        rendering: "Making the image…"
         retry: "Try again"
-        reset_maps: "Reset maps"
+        reset: "Reset activity"
+        # The confirmation of the reset.
+        reset_cancel: "Cancel"
+        reset_text: "This gets the activity from Intervals.icu again and undoes all your changes to this card."
+        reset_title: "Reset this activity?"
+        # ⚠️ It resets the map of each aspect ratio, but the page shows one.
+        reset_map: "Reset map"
         rewrite: "Rewrite summary"
         compose: "Use in a social post"
         route_color: "Route color"
         route_width: "Route width"
         show_map: "Show map"
+        style: "Style"
         subtitle: "Subtitle"
         text: "Text"
         title: "Title"
@@ -507,18 +518,13 @@ en:
         # The pace of a pool swim, with one bar for each set.
         sets: "Pace"
         speed: "Speed"
-      # ⚠️ Story and Post are the names that Instagram gives to the two sizes.
+      # The aspect ratio of each size of a card.
       formats:
-        post:
-          alt: "Post card for %{title}"
-          download: "Download Post"
-          move: "Post map. Use the arrow keys to move it, and + and - to zoom."
-          rendering: "Making the Post…"
-        story:
-          alt: "Story card for %{title}"
-          download: "Download Story"
-          move: "Story map. Use the arrow keys to move it, and + and - to zoom."
-          rendering: "Making the Story…"
+        post: "4:5"
+        story: "9:16"
+      styles:
+        dark: "Dark"
+        light: "Light"
       # The cause of a card with no data, from ShareCardStore#failed.
       errors:
         not_found: "Intervals.icu doesn't have this activity."

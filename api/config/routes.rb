@@ -240,6 +240,7 @@ Rails.application.routes.draw do
         patch "/"                => "share_cards#update"
         get   "status"           => "share_cards#status",   as: :share_card_status
         post  "reload"           => "share_cards#reload",   as: :share_card_reload
+        post  "reset"            => "share_cards#reset",    as: :share_card_reset
         post  "summary"          => "share_cards#summary",  as: :share_card_summary
         get   "preview/:format_name"  => "share_cards#preview",  as: :share_card_preview,  constraints: { format_name: /story|post/ }
         get   "map/:format_name"      => "share_cards#map",      as: :share_card_map,      constraints: { format_name: /story|post/ }

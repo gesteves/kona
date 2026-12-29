@@ -1,22 +1,16 @@
-// The two images of the Share cards page. The page uses the `map-editor` block for its columns.
-
-.share-cards {
-  align-items: start;
-  display: grid;
-  gap: var(--wa-space-l);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  // At this width, the full Story and its button are in a usual window.
-  max-inline-size: 52rem;
-
-  @media (width < 40rem) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+// The image of the Share cards page. The page uses the `map-editor` block for its columns.
 
 .share-card {
   display: flex;
   flex-direction: column;
   gap: var(--wa-space-m);
+  // At this width, the full 9:16 card and its button are in a usual window.
+  max-inline-size: 26rem;
+
+  // The `display` above beats the attribute.
+  &[hidden] {
+    display: none;
+  }
 
   &__frame {
     display: grid;
@@ -141,11 +135,6 @@
   gap: var(--wa-space-s);
   grid-template-columns: minmax(0, 1fr) auto;
   max-inline-size: 32rem;
-}
-
-// The switch above the groups of settings.
-.share-card-mode {
-  margin-block-end: var(--wa-space-m);
 }
 
 // Two short fields on one line.

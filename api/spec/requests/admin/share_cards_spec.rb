@@ -126,10 +126,20 @@ RSpec.describe "Admin share cards", type: :request do
         get "/share-cards/i1"
 
         expect(response.body).to include('src="/share-cards/i1/preview/story"', 'src="/share-cards/i1/preview/post"', 'href="/share-cards/i1/download/story"',
-                                         'value="Boarstone +1"', 'value="150"', words("show.hide_first", unit: "m"), words("show.dark_mode"), words("stats.limit"),
+                                         'value="Boarstone +1"', 'value="150"', words("show.hide_first", unit: "m"), words("show.appearance"), words("stats.limit"),
                                          'name="settings[stats][]" value="power"', 'name="settings[charts][]" value="heart_rate"',
                                          'data-card-map-url-value="/share-cards/i1/map/post"', 'form="share-card-settings" name="settings[post_zoom]" value="0.0"')
         expect(response.body).not_to match(/<button|<wa-icon/)
+      end
+
+      it "shows the card of the aspect ratio of the owner, and gets no image for the other" do
+        store.ready("i1", share_card_data)
+        store.save_settings("i1", { "format" => "post" })
+        get "/share-cards/i1"
+
+        cards = Nokogiri::HTML(response.body).css(".share-card")
+        expect(cards.to_h { |card| [ card["data-format"], card.key?("hidden") ] }).to eq("story" => true, "post" => false)
+        expect(cards.css("img.share-card__image").map { |image| image["loading"] }).to all(eq("lazy"))
       end
 
       it "shows only the controls that the activity can use" do
@@ -156,24 +166,28 @@ RSpec.describe "Admin share cards", type: :request do
       expect(response.parsed_body).to eq("i1" => "processing")
     end
 
-    it "gets a ready activity again, and keeps the edits of the owner" do
+    it "gets a ready activity again after a confirmation, and removes the changes of the owner" do
       store.ready("i1", share_card_data)
       store.save_settings("i1", { "title" => "Mine" })
+      store.save_summary("i1", "Old")
       get "/share-cards/i1"
-      expect(response.body).to include(words("show.refresh"), 'action="/share-cards/i1/reload"')
+      expect(response.body).to include(words("show.reset"), words("show.reset_text"), 'data-dialog="open share-card-reset"', 'action="/share-cards/i1/reset"')
 
-      post "/share-cards/i1/reload"
+      post "/share-cards/i1/reset"
+      expect(response).to redirect_to("/share-cards/i1")
       get "/share-cards/i1"
       expect(ShareCardJob.jobs.size).to eq(1)
-      expect(store.settings("i1")).to eq("title" => "Mine")
+      expect([ store.settings("i1"), store.summary("i1") ]).to eq([ {}, nil ])
     end
 
-    it "gets the activity again after a failure" do
+    it "gets the activity again after a failure, and keeps the changes of the owner" do
+      store.save_settings("i1", { "title" => "Mine" })
       store.failed("i1", "unavailable")
       post "/share-cards/i1/reload"
 
       expect(response).to redirect_to("/share-cards/i1")
       expect(store.activity("i1")).to eq({})
+      expect(store.settings("i1")).to eq("title" => "Mine")
     end
 
     it "saves only the settings that changed, from a POST with _method=patch" do

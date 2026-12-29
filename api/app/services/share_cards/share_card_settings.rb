@@ -8,20 +8,24 @@ class ShareCardSettings
   VIEWS = %w[story post].index_with { |format| %w[zoom x y].index_with { |name| "#{format}_#{name}" } }.freeze
 
   DEFAULTS = {
-    "dark_mode" => false,
+    "style" => "light",
+    "format" => "story",
     "show_map" => true,
     "hide_first" => 0.0,
     "hide_last" => 0.0,
-    "map_style" => StaticMap::DEFAULT_STYLE_URL,
     "route_color" => "#bf0222",
     "route_width" => 8.0,
     **VIEWS.values.flat_map(&:values).index_with(0.0)
   }.freeze
 
+  # Each style of a card, and the style of the map that goes with it until the owner selects a different
+  # one.
+  STYLES = { "light" => StaticMap::DEFAULT_STYLE_URL, "dark" => "mapbox://styles/mapbox/dark-v11" }.freeze
+
   # The settings that are a list of keys. A form sends each one as an array.
   LISTS = %w[stats charts].freeze
 
-  KEYS = (%w[title subtitle] + DEFAULTS.keys + LISTS).freeze
+  KEYS = (%w[title subtitle map_style] + DEFAULTS.keys + LISTS).freeze
 
   MAX_TEXT_LENGTH = 200
   # The most meters or feet to hide at each end.
@@ -42,6 +46,7 @@ class ShareCardSettings
       "charts" => ShareCardCharts.defaults(data["charts"])
     )
     @given = given.to_h.stringify_keys.slice(*KEYS).compact
+    @defaults["map_style"] = STYLES.fetch(choice("style", STYLES))
   end
 
   def [](key) = to_h.fetch(key)
@@ -51,11 +56,12 @@ class ShareCardSettings
     @to_h ||= {
       "title" => text("title").presence || @defaults["title"],
       "subtitle" => text("subtitle"),
-      "dark_mode" => boolean("dark_mode"),
+      "style" => choice("style", STYLES),
+      "format" => choice("format", VIEWS),
       "show_map" => boolean("show_map"),
       "hide_first" => number("hide_first", 0.0..MAX_HIDDEN),
       "hide_last" => number("hide_last", 0.0..MAX_HIDDEN),
-      "map_style" => StaticMap::STYLE_PRESETS.key?(value("map_style")) ? value("map_style") : DEFAULTS["map_style"],
+      "map_style" => choice("map_style", StaticMap::STYLE_PRESETS),
       "route_color" => value("route_color").to_s.match?(/\A#\h{6}\z/) ? value("route_color").downcase : DEFAULTS["route_color"],
       "route_width" => number("route_width", ROUTE_WIDTH),
       "stats" => list("stats", ShareCardStats::KEYS & @data["stats"].keys, ShareCardStats::COUNT),
@@ -65,7 +71,7 @@ class ShareCardSettings
 
   # @return [Hash] The settings that one format uses. Thus a move of the Story map does not make the
   #   Post again.
-  def for_format(format) = to_h.except(*VIEWS.except(format).values.flat_map(&:values))
+  def for_format(format) = to_h.except("format", *VIEWS.except(format).values.flat_map(&:values))
 
   # @return [Hash] The zoom, x, and y of the map of one format, with symbol keys.
   def view(format) = VIEWS.fetch(format).to_h { |name, key| [ name.to_sym, self[key] ] }
@@ -82,6 +88,9 @@ class ShareCardSettings
   def value(key) = @given.fetch(key, @defaults[key])
 
   def text(key) = value(key).to_s.scrub.squish.first(MAX_TEXT_LENGTH)
+
+  # @param allowed [Hash] The values that are correct, as keys.
+  def choice(key, allowed) = allowed.key?(value(key)) ? value(key) : @defaults[key]
 
   def boolean(key) = ActiveModel::Type::Boolean.new.cast(value(key)) || false
 

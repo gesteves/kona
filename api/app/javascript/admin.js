@@ -34,6 +34,8 @@ import "@web.awesome.me/webawesome-pro/dist/components/relative-time/relative-ti
 import "@web.awesome.me/webawesome-pro/dist/components/file-input/file-input.js";
 import "@web.awesome.me/webawesome-pro/dist/components/input/input.js";
 import "@web.awesome.me/webawesome-pro/dist/components/number-input/number-input.js";
+import "@web.awesome.me/webawesome-pro/dist/components/radio-group/radio-group.js";
+import "@web.awesome.me/webawesome-pro/dist/components/radio/radio.js";
 import "@web.awesome.me/webawesome-pro/dist/components/slider/slider.js";
 import "@web.awesome.me/webawesome-pro/dist/components/color-picker/color-picker.js";
 import "@web.awesome.me/webawesome-pro/dist/components/select/select.js";

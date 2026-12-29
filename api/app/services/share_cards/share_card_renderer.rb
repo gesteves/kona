@@ -57,7 +57,7 @@ class ShareCardRenderer
     @settings = settings
     @format = FORMATS.fetch(format)
     @view = settings.view(format)
-    @theme = ShareCardTheme.for(settings["dark_mode"])
+    @theme = ShareCardTheme.for(settings["style"])
   end
 
   # @return [String] The bytes of the PNG.
