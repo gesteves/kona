@@ -15,6 +15,15 @@ RSpec.describe ShareCardSettings do
     expect(changes).to eq("title" => "My ride", "hide_first" => 150.0, "charts" => %w[power])
   end
 
+  it "selects the dark map with the dark style, until the owner selects a different one" do
+    dark = "mapbox://styles/mapbox/dark-v11"
+
+    expect(settings("style" => "dark").to_h).to include("map_style" => dark, "format" => "story")
+    expect(settings("style" => "dark", "map_style" => dark).changes).to eq("style" => "dark")
+    expect(settings("style" => "dark", "map_style" => StaticMap::DEFAULT_STYLE_URL).changes).to eq("style" => "dark", "map_style" => StaticMap::DEFAULT_STYLE_URL)
+    expect(settings("style" => "x", "format" => "../x").changes).to eq({})
+  end
+
   it "keeps the position of the map apart for each format" do
     given = settings("story_x" => "12.5", "story_zoom" => "0.5")
 

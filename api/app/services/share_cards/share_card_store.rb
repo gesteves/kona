@@ -42,6 +42,9 @@ class ShareCardStore
   # Removes the data of an activity, thus the next visit gets it again. The settings stay.
   def forget(id) = $redis.del(key("activity", id))
 
+  # Removes the data, the settings, and the workout summary, thus the card starts again.
+  def reset(id) = $redis.del(key("activity", id), key("settings", id))
+
   # @return [Hash] The settings that the owner changed.
   def settings(id) = read_json(key("settings", id))["settings"] || {}
 

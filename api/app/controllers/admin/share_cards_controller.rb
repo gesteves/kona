@@ -72,10 +72,17 @@ module Admin
 
     # POST /share-cards/:id/reload
     #
-    # Gets the activity again, after a failure or when it changed. The settings of the owner and the
-    # workout summary stay.
+    # Gets the activity again after a failure. The settings of the owner and the workout summary stay.
     def reload
       store.forget(id)
+      redirect_to share_card_path(id), status: :see_other
+    end
+
+    # POST /share-cards/:id/reset
+    #
+    # Gets the activity again and removes the changes of the owner. The page asks for a confirmation.
+    def reset
+      store.reset(id)
       redirect_to share_card_path(id), status: :see_other
     end
 

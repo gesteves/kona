@@ -3,19 +3,21 @@ import { csrfHeader } from "../lib/csrf";
 import { toast } from "../lib/toast";
 
 /**
- * Shows the state of the two images on the Share cards page, and gets a new workout summary.
+ * Shows one size of the card on the Share cards page and the state of its image, and gets a new workout
+ * summary.
  *
  * The map-preview controller is on the same element. It changes the image URLs after an edit, and it
  * sends `map-preview:render` at that moment.
  */
 export default class extends Controller {
-  static targets = ["preview", "image", "subtitle", "rewrite", "compose"];
+  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle"];
   static values = { summaryUrl: String };
 
   /** Reads the state of each image, because one can load before this controller starts. */
   connect() {
     this.imageTargets.forEach((image) => {
-      if (image.complete) this.setState(image, image.naturalWidth ? "ready" : "failed");
+      // The browser did not ask for the image of a hidden card.
+      if (image.complete && !image.closest("[hidden]")) this.setState(image, image.naturalWidth ? "ready" : "failed");
     });
   }
 
@@ -37,6 +39,25 @@ export default class extends Controller {
     this.composeTargets.forEach((form) => {
       form.action = `${new URL(form.action).pathname}?${query}`;
     });
+  }
+
+  /** @param {Event} event The `change` of the aspect ratio. */
+  selectFormat(event) {
+    this.previewTargets.forEach((preview) => {
+      preview.hidden = preview.dataset.format !== event.currentTarget.value;
+    });
+  }
+
+  /**
+   * Gives the map the style that goes with the style of the card. The map-preview controller reads the
+   * form after a wait, thus it gets the two changes together.
+   * @param {Event} event The `change` of the style.
+   */
+  selectStyle(event) {
+    if (!this.hasMapStyleTarget) return;
+
+    const group = event.currentTarget;
+    this.mapStyleTarget.value = group.querySelector(`[value="${group.value}"]`).dataset.mapStyle;
   }
 
   /** @param {Event} event The `load` of an image. */

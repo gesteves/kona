@@ -1,27 +1,30 @@
 <%# One size of the card: its image and its download button. `data-state` is "loading", "ready", or
     "failed", and _share-card.scss shows the part for that state.
     ⚠️ Only the share-card controller moves the state from "loading", thus the image shows in each
-    state: a page with no JavaScript must also show the card. %>
+    state: a page with no JavaScript must also show the card.
+    ⚠️ The page has each format, and shows one. `loading="lazy"` is what stops the browser from getting
+    the image of a hidden one, thus the worker does not render a card that nobody sees. %>
 <% size = ShareCardRenderer::FORMATS.fetch(format) %>
-<div class="share-card" data-share-card-target="preview" data-state="loading"
+<div class="share-card" data-share-card-target="preview" data-state="loading" data-format="<%= format %>"
+     <%= "hidden" unless card.setting("format") == format %>
      data-controller="card-map" data-card-map-url-value="<%= share_card_map_path(card.id, format) %>"
      data-card-map-top-value="<%= size.clear_top %>"
      data-card-map-bleed-x-value="<%= ShareCardRenderer::BLEED_X %>" data-card-map-bleed-y-value="<%= ShareCardRenderer::BLEED_Y %>"
      data-action="share-card:reset@window->card-map#reset"
      <%= "data-map-off" unless card.map? && card.setting("show_map") %>>
   <div class="share-card__frame">
-    <img class="share-card__image" data-map-preview-target="image" data-share-card-target="image" data-card-map-target="card"
+    <img class="share-card__image" loading="lazy" data-map-preview-target="image" data-share-card-target="image" data-card-map-target="card"
          data-action="load->share-card#loaded error->share-card#failed load->card-map#settled error->card-map#settled"
          src="<%= share_card_preview_path(card.id, format, query) %>"
          width="<%= ShareCardRenderer::WIDTH %>" height="<%= size.height %>"
-         alt="<%= t("admin.share_cards.formats.#{format}.alt", title: card.setting("title")) %>">
+         alt="<%= t("admin.share_cards.show.alt", title: card.setting("title")) %>">
 
     <% if card.map? %>
       <%# The map that moves while the owner drags, above the map of the image. The controller puts the
           picture in the layer, and takes it away when the new image is there. %>
       <div class="share-card__map share-card__map--<%= format %>" data-card-map-target="map">
         <div class="share-card__layer" data-card-map-target="layer" hidden></div>
-        <div class="share-card__handle" tabindex="0" role="group" aria-label="<%= t("admin.share_cards.formats.#{format}.move") %>"
+        <div class="share-card__handle" tabindex="0" role="group" aria-label="<%= t("admin.share_cards.show.move_map") %>"
              data-card-map-target="handle"
              data-action="pointerenter->card-map#prepare focus->card-map#prepare pointerdown->card-map#grab pointermove->card-map#drag
                           pointerup->card-map#drop pointercancel->card-map#drop keydown->card-map#key wheel->card-map#wheel:!passive"></div>
@@ -33,7 +36,7 @@
 
     <p class="share-card__loading">
       <wa-spinner></wa-spinner>
-      <span class="wa-visually-hidden"><%= t("admin.share_cards.formats.#{format}.rendering") %></span>
+      <span class="wa-visually-hidden"><%= t("admin.share_cards.show.rendering") %></span>
     </p>
 
     <div class="share-card__failed wa-stack wa-gap-m" role="alert">
@@ -48,7 +51,7 @@
   <wa-button data-map-preview-target="download" href="<%= share_card_download_path(card.id, format, query) %>" download
              variant="brand" appearance="accent">
     <%= slotted_icon_svg("classic", "light", "arrow-down-to-bracket") %>
-    <%= t("admin.share_cards.formats.#{format}.download") %>
+    <%= t("admin.share_cards.show.download") %>
   </wa-button>
 
   <%= form_with url: share_card_compose_path(card.id, format, query), method: :post, data: { share_card_target: "compose" } do %>

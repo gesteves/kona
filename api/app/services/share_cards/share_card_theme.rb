@@ -8,9 +8,9 @@
 # @!attribute accent [String] The color of the heart rate. The site keeps its red in the dark mode.
 # @!attribute fill [Float] The opacity of the area below a line.
 ShareCardTheme = Data.define(:background, :text, :secondary, :heading, :logo, :line, :accent, :fill, :grid, :baseline) do
-  # @param dark [Boolean]
+  # @param style [String] A key of ShareCardSettings::STYLES.
   # @return [ShareCardTheme]
-  def self.for(dark) = dark ? self::DARK : self::LIGHT
+  def self.for(style) = style == "dark" ? self::DARK : self::LIGHT
 
   # @return [Array<Integer>] The red, green, and blue of the background.
   def background_rgb = background.delete("#").scan(/../).map(&:hex)

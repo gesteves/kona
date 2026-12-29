@@ -137,7 +137,7 @@ RSpec.describe ShareCardRenderer do
   it "uses the colors of the site in the dark mode, and keeps the marks of the map" do
     light = render
     light_dots = Nokogiri::XML(svgs.last).css("circle").map { |circle| circle["fill"] }
-    dark = render({}, { "dark_mode" => "1" })
+    dark = render({}, { "style" => "dark" })
 
     expect([ light, dark ].map { |card| card.getpoint(5, 1910) }).to eq([ [ 255, 255, 255 ], [ 0, 0, 0 ] ])
     expect(svgs.last).to include('stop-color="#EEF5FC"', "fill: #ADADAD", 'stroke="#CBE2F6"', 'stroke="#BF0222"')
