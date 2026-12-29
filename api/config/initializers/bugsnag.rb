@@ -24,8 +24,8 @@ Bugsnag.configure do |config|
   # tab. The report still goes out.
   config.add_on_error(->(report) { ContactJobArgsFilter.call(report) })
 
-  # Removes each "not synced yet" miss of StravaActivityJob. A miss is the normal wait for
-  # Intervals.icu, and the job logs the last one. ⚠️ This is a string, because the job class does not
-  # load before this file.
+  # Removes each "not synced yet" miss of StravaActivityJob and IntervalsActivityJob. A miss is the
+  # normal wait for Intervals.icu, and StravaActivityJob logs the last one. ⚠️ This is a string,
+  # because the job class does not load before this file.
   config.discard_classes << "StravaActivityJob::ActivityNotSynced"
 end

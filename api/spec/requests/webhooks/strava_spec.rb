@@ -96,12 +96,30 @@ RSpec.describe "Strava webhook", type: :request do
       expect($redis.get(Strava.stats_key(42))).to eq("{}")
     end
 
-    # ⚠️ Our own PUT of the name and the description makes an update event. A handler would loop.
-    it "ignores an update" do
+    # ⚠️ Our own PUT to Strava makes an update event, thus a job that writes to Strava would loop.
+    it "adds only the copy to Intervals.icu for an update" do
       post_event(event(aspect_type: "update", updates: { title: "New name" }))
 
       expect(response).to have_http_status(:ok)
+      expect(IntervalsActivityJob).to have_enqueued_sidekiq_job("123").in(30.seconds)
       expect(StravaActivityJob.jobs).to be_empty
+    end
+
+    it "adds a job for each update of one activity, up to the limit of the hour" do
+      stub_const("Webhooks::StravaController::MAX_UPDATED_PER_HOUR", 2)
+
+      freeze_time { 3.times { post_event(event(aspect_type: "update")) } }
+
+      expect(response).to have_http_status(:ok)
+      expect(IntervalsActivityJob.jobs.size).to eq(2)
+    end
+
+    it "adds no copy job for a new or a deleted activity, or for an athlete event" do
+      post_event(event)
+      post_event(event(aspect_type: "delete"))
+      post_event(event(object_type: "athlete", object_id: 42, aspect_type: "update"))
+
+      expect(IntervalsActivityJob.jobs).to be_empty
     end
 
     # ⚠️ Strava does not sign an event, thus a forged deauthorization must not remove the connection.

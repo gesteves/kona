@@ -113,6 +113,8 @@ module ActivityDescription
       end
 
       @strava.update_activity!(strava_id, **fields)
+      # ⚠️ Strava documents no webhook event for a change of the description alone.
+      IntervalsActivityJob.perform_in(IntervalsActivityJob::DELAY, strava_id.to_s)
       log_info("activity #{activity_id} (Strava #{strava_id}): updated #{fields.keys.join(', ')}")
     end
 
