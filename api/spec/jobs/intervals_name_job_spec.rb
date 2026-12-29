@@ -1,8 +1,8 @@
 require "rails_helper"
 
-RSpec.describe IntervalsActivityJob do
-  let(:source) { { name: "New name", description: "New text", start_date_local: "2026-07-09T06:30:00Z" } }
-  let(:activity) { { id: "i2", strava_id: "123", name: "Old name", description: "Old text" } }
+RSpec.describe IntervalsNameJob do
+  let(:source) { { name: "Morning Run", description: "New text", start_date_local: "2026-07-09T06:30:00Z" } }
+  let(:activity) { { id: "i2", strava_id: "123", name: "Teton County Running", description: "Old text" } }
   let(:strava) { instance_double(Strava, connected?: true, activity: source) }
   let(:intervals) { instance_double(Intervals, activities!: [ { id: "i1", strava_id: "555" }, activity ], update_activity!: nil) }
 
@@ -11,36 +11,27 @@ RSpec.describe IntervalsActivityJob do
     allow(Intervals).to receive(:new).and_return(intervals)
   end
 
-  it "copies the name and the description, and looks near the date of the activity" do
+  it "copies the name only, and looks near the date of the activity" do
     described_class.new.perform("123")
 
     expect(intervals).to have_received(:activities!).with(oldest: Date.new(2026, 7, 8), newest: Date.new(2026, 7, 10))
-    expect(intervals).to have_received(:update_activity!).with("i2", { name: "New name", description: "New text" })
+    expect(intervals).to have_received(:update_activity!).with("i2", { name: "Morning Run" })
   end
 
-  it "writes only the field that is different" do
-    activity[:name] = "New name"
-
-    described_class.new.perform("123")
-
-    expect(intervals).to have_received(:update_activity!).with("i2", { description: "New text" })
-  end
-
-  it "writes nothing when the two are the same, and a nil description is the same as an empty one" do
-    source[:description] = nil
-    activity.merge!(name: "New name", description: nil)
+  it "writes nothing when the name is the same, whatever the description" do
+    activity[:name] = "Morning Run"
 
     described_class.new.perform("123")
 
     expect(intervals).not_to have_received(:update_activity!)
   end
 
-  it "deletes a description that the owner deleted in Strava, and never the name" do
-    source.merge!(name: "", description: nil)
+  it "writes nothing for a blank name" do
+    source[:name] = ""
 
     described_class.new.perform("123")
 
-    expect(intervals).to have_received(:update_activity!).with("i2", { description: "" })
+    expect(intervals).not_to have_received(:update_activity!)
   end
 
   it "raises ActivityNotSynced while Intervals.icu does not have the activity" do

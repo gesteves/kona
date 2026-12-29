@@ -4,7 +4,7 @@ require "uri"
 # description of an activity, and gives the monthly totals of the activity-stats widget.
 #
 # ⚠️ This integration WRITES to Strava. It reads the name and the description of an activity, to
-# keep the words that the owner wrote there and to copy both to Intervals.icu. It also reads the
+# keep the words that the owner wrote there and to copy the name to Intervals.icu. It also reads the
 # activities of the last month, and only their sums go to the public totals widget. No Strava data
 # goes to an LLM.
 # @see https://developers.strava.com/docs/authentication/

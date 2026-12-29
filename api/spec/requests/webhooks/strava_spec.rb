@@ -101,7 +101,7 @@ RSpec.describe "Strava webhook", type: :request do
       post_event(event(aspect_type: "update", updates: { title: "New name" }))
 
       expect(response).to have_http_status(:ok)
-      expect(IntervalsActivityJob).to have_enqueued_sidekiq_job("123").in(30.seconds)
+      expect(IntervalsNameJob).to have_enqueued_sidekiq_job("123").in(30.seconds)
       expect(StravaActivityJob.jobs).to be_empty
     end
 
@@ -111,7 +111,7 @@ RSpec.describe "Strava webhook", type: :request do
       freeze_time { 3.times { post_event(event(aspect_type: "update")) } }
 
       expect(response).to have_http_status(:ok)
-      expect(IntervalsActivityJob.jobs.size).to eq(2)
+      expect(IntervalsNameJob.jobs.size).to eq(2)
     end
 
     it "adds no copy job for a new or a deleted activity, or for an athlete event" do
@@ -119,7 +119,7 @@ RSpec.describe "Strava webhook", type: :request do
       post_event(event(aspect_type: "delete"))
       post_event(event(object_type: "athlete", object_id: 42, aspect_type: "update"))
 
-      expect(IntervalsActivityJob.jobs).to be_empty
+      expect(IntervalsNameJob.jobs).to be_empty
     end
 
     # ⚠️ Strava does not sign an event, thus a forged deauthorization must not remove the connection.

@@ -142,13 +142,6 @@ RSpec.describe ActivityDescription::Generator do
       )
     end
 
-    # Strava documents no webhook event for a change of the description alone.
-    it "adds the copy to Intervals.icu after the write" do
-      generator.generate!("i1")
-
-      expect(IntervalsActivityJob).to have_enqueued_sidekiq_job("s1").in(30.seconds)
-    end
-
     # ⚠️ The second run of an activity often makes the same text. Strava must not get it again.
     it "does not write a description that Strava already has, whatever its line ends" do
       allow(strava).to receive(:activity).and_return({ name: "Morning Ride", description: "⚡️ Avg 200 W\r\n" })
@@ -156,7 +149,6 @@ RSpec.describe ActivityDescription::Generator do
       generator.generate!("i1")
 
       expect(strava).not_to have_received(:update_activity!)
-      expect(IntervalsActivityJob.jobs).to be_empty
     end
 
     it "skips the write when there's nothing to change" do

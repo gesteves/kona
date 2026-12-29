@@ -10,7 +10,7 @@ RSpec.describe StravaActivityJob do
     allow_any_instance_of(Location).to receive(:time_zone).and_return("America/Denver")
   end
 
-  it "finds the Intervals.icu activity by its Strava id and adds its description job" do
+  it "finds the Intervals.icu activity by its Strava id and adds its description job and its name job" do
     allow(intervals).to receive(:activities!).and_return(
       [ { id: "i1", strava_id: "555" }, { id: "i2", strava_id: "123" } ]
     )
@@ -19,6 +19,7 @@ RSpec.describe StravaActivityJob do
 
     expect(intervals).to have_received(:activities!).with(oldest: Date.new(2026, 7, 7), newest: Date.new(2026, 7, 10))
     expect(ActivityDescriptionJob).to have_enqueued_sidekiq_job("i2")
+    expect(IntervalsNameJob).to have_enqueued_sidekiq_job("123")
   end
 
   it "adds the route job for a Zwift activity only" do

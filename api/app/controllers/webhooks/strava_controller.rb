@@ -1,7 +1,7 @@
 module Webhooks
   # Takes the Strava webhook events. Each activity event deletes the cached monthly totals. A new
   # activity also starts the description of that activity, and a changed activity starts the copy of
-  # its name and its description to Intervals.icu.
+  # its name to Intervals.icu.
   #
   # ⚠️ Strava does not sign an event. Thus the code accepts only the events of our subscription and
   # of the connected athlete, and it uses only the id and the time of the event: the jobs read each
@@ -74,7 +74,7 @@ module Webhooks
         return unless below_limit?("updated", MAX_UPDATED_PER_HOUR, id)
 
         Rails.logger.info("Strava webhook: changed activity #{id}")
-        IntervalsActivityJob.perform_in(IntervalsActivityJob::DELAY, id.to_s)
+        IntervalsNameJob.perform_in(IntervalsNameJob::DELAY, id.to_s)
       end
     end
 
