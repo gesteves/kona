@@ -1,8 +1,8 @@
 # The data of a share card, from one Intervals.icu activity: the default title and subtitle, the stats,
 # the charts, and the route. ShareCardJob makes it one time, and each render then reads it from Redis.
 #
-# ⚠️ It reads nothing from Strava. The Zwift route comes from the Location custom field that
-# ZwiftRouteJob writes to Intervals.icu.
+# ⚠️ It reads nothing from Strava. The location comes from the Location custom field of
+# Intervals.icu, where ZwiftRouteJob writes the Zwift route.
 class ShareCardData
   include UpstreamIsolation
 
@@ -49,7 +49,8 @@ class ShareCardData
     unit = @intervals.distance_unit
     streams = Array(@intervals.activity_streams(activity_id, types: STREAMS))
     series = streams.to_h { |stream| [ stream[:type], stream[:data] ] }
-    zwift = ActivityDescription::Generator.zwift?(activity)
+    # A Zwift file that came through a different service has a different source.
+    zwift = ActivityDescription::Generator.zwift?(activity) || ShareCardSubtitle.app(activity) == "Zwift"
     route = ShareCardRoute.build(streams)
     world = ZwiftWorld.at(*route.first.first(2)) if zwift && route.any?
     planned = @planned_workout.find(activity)
@@ -61,7 +62,7 @@ class ShareCardData
       "unit" => unit.to_s,
       "date" => ActivityMatcher.local_date(activity)&.iso8601,
       "title" => title,
-      "subtitle" => subtitle(activity, title: title, zwift: zwift, world: world, route: route).to_s,
+      "subtitle" => ShareCardSubtitle.build(activity, location: location(activity, title: title, zwift: zwift, world: world, route: route)),
       "workout" => workout?(activity, sport, planned),
       "planned" => (planned[:description].presence if planned && @planned_workout.completed?(activity, planned)),
       "stats" => ShareCardStats.build(activity, sport: sport, unit: unit),
@@ -81,18 +82,14 @@ class ShareCardData
     sport == "Cycling" && !activity[:race] && (planned.present? || activity[:name].to_s.include?("TrainerRoad"))
   end
 
-  # The subtitle for an activity with no workout summary: the Zwift route, the Zwift world, or the
-  # location of the start.
+  # The Location field of the activity. Without it, the Zwift world or the place of the start.
   # @return [String, nil]
-  def subtitle(activity, title:, zwift:, world:, route:)
-    if zwift
-      line = activity[:Location].presence
-      return line if line && !title.include?(line)
-
-      # The name of a route can also contain " in ", thus the world is after the last one.
-      place = world&.name || line&.rpartition(" in ")&.last
-      return place && "#{place}, Zwift"
-    end
+  def location(activity, title:, zwift:, world:, route:)
+    line = activity[:Location].presence
+    # When the title already has the Zwift route, the world alone is sufficient. The name of a route
+    # can also contain " in ", thus the world is after the last one.
+    return world&.name || line&.rpartition(" in ")&.last if zwift && (line.nil? || title.include?(line))
+    return line if line
     return if route.empty?
 
     label = safely("Google Maps", context: "share card location") { LocationContext.new(*route.first.first(2)).label }

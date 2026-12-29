@@ -24,7 +24,7 @@ RSpec.describe ShareCardData do
   it "gives the data of a Zwift workout, and it survives JSON" do
     data = build
 
-    expect(data).to include("title" => "TrainerRoad: Boarstone +1", "subtitle" => "Tempus Fugit in Watopia", "world" => "Watopia",
+    expect(data).to include("title" => "TrainerRoad: Boarstone +1", "subtitle" => "Indoor Ride · Zwift · Tempus Fugit in Watopia", "world" => "Watopia",
                             "workout" => true, "date" => "2026-12-26", "duration" => 120)
     expect(data["route"].size).to eq(3)
     expect(JSON.parse(data.to_json)).to eq(data)
@@ -32,17 +32,22 @@ RSpec.describe ShareCardData do
 
   it "uses the world when the title already has the route, or when there is no route" do
     activity[:name] = "Zwift - Tempus Fugit in Watopia"
-    expect(build["subtitle"]).to eq("Watopia, Zwift")
+    expect(build["subtitle"]).to eq("Indoor Ride · Zwift · Watopia")
 
     activity.merge!(name: "Ride", Location: nil)
-    expect(build["subtitle"]).to eq("Watopia, Zwift")
+    expect(build["subtitle"]).to eq("Indoor Ride · Zwift · Watopia")
   end
 
   it "gets the world from the Location when no map has the coordinates" do
     activity.merge!(name: "Zwift - Three Laps in Reverse in Atlantis", Location: "Three Laps in Reverse in Atlantis")
     latitudes.map!(&:abs)
 
-    expect(build).to include("subtitle" => "Atlantis, Zwift", "world" => nil)
+    expect(build).to include("subtitle" => "Indoor Ride · Zwift · Atlantis", "world" => nil)
+  end
+
+  it "knows a Zwift activity that came through a different service" do
+    activity.merge!(source: "DROPBOX", device_name: "ZWIFT", Location: nil)
+    expect(build).to include("subtitle" => "Indoor Ride · Zwift · Watopia", "world" => "Watopia")
   end
 
   context "with an outdoor ride" do
@@ -50,15 +55,21 @@ RSpec.describe ShareCardData do
 
     it "uses the location of the start" do
       stub_location("Richland, Washington")
-      expect(build).to include("subtitle" => "Richland, Washington", "world" => nil, "workout" => false)
+      expect(build).to include("subtitle" => "Ride · Richland, Washington", "world" => nil, "workout" => false)
     end
 
-    it "has no subtitle when the location is not known, or when Google Maps fails" do
+    it "uses the Location field before Google Maps" do
+      expect(LocationContext).not_to receive(:new)
+      activity[:Location] = "Portland, Oregon"
+      expect(build["subtitle"]).to eq("Ride · Portland, Oregon")
+    end
+
+    it "has only the sport when the location is not known, or when Google Maps fails" do
       stub_location(LocationContext::DEFAULT_LABEL)
-      expect(build["subtitle"]).to eq("")
+      expect(build["subtitle"]).to eq("Ride")
 
       allow(LocationContext).to receive(:new).and_raise(SocketError)
-      expect(build["subtitle"]).to eq("")
+      expect(build["subtitle"]).to eq("Ride")
     end
   end
 
