@@ -30,6 +30,7 @@ RSpec.describe ShareCardSettings do
 
     expect(given["stats"]).to eq(keys)
     expect(given.for_format("stats")).to eq("format" => "stats", "style" => "dark", "stats" => keys)
+    expect(given.for_format("stats_row")).to eq("format" => "stats_row", "style" => "dark", "stats" => keys)
     expect(given.for_format("post")["stats"]).to eq(keys.first(4))
     expect(settings("format" => "stats")["stats"]).to eq(settings["stats"])
   end
@@ -41,6 +42,13 @@ RSpec.describe ShareCardSettings do
     expect(given.view("post")).to eq(zoom: 0.0, x: 0.0, y: 0.0)
     expect(given.for_format("post")).to eq(settings.for_format("post"))
     expect(given.for_format("story")).to include("story_x" => 12.5, "title" => "Boarstone +1")
+  end
+
+  it "does not make the square card again after a change of the map, because it has no map" do
+    given = settings("hide_first" => "150", "route_color" => "#123456", "wide_x" => "9", "post_x" => "9")
+
+    expect(given.for_format("square")).to eq(settings.for_format("square"))
+    expect(given.for_format("square")).to include("title" => "Boarstone +1", "show_map" => false)
   end
 
   it "lets the owner remove the subtitle, but not the title" do

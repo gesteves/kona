@@ -3,10 +3,9 @@
 # ⚠️ Each value goes into an SVG or into the URL of a request, and it comes from a form. Thus this
 # class changes each one into a safe type, and nothing downstream reads the raw form.
 class ShareCardSettings
-  # The position of the map, for each format: one map is tall and the other is wide, thus one position
-  # is not correct for the two.
-  # The "stats" format has no map.
-  VIEWS = %w[story post].index_with { |format| %w[zoom x y].index_with { |name| "#{format}_#{name}" } }.freeze
+  # The position of the map, for each format: each map has a different shape, thus one position is not
+  # correct for all of them. The "square" format and the stats formats have no map.
+  VIEWS = %w[story post wide].index_with { |format| %w[zoom x y].index_with { |name| "#{format}_#{name}" } }.freeze
 
   DEFAULTS = {
     "style" => "light",
@@ -23,11 +22,14 @@ class ShareCardSettings
   # one.
   STYLES = { "light" => StaticMap::DEFAULT_STYLE_URL, "dark" => "mapbox://styles/mapbox/dark-v11" }.freeze
 
-  # The format that shows the logo and the stats only, on a transparent background.
-  STATS_FORMAT = "stats"
+  # The formats that show the logo and the stats only, on a transparent background: in a column, and in a row.
+  STATS_FORMATS = %w[stats stats_row].freeze
 
-  # The settings that change an image of that format.
+  # The settings that change an image of those formats.
   STATS_FORMAT_KEYS = %w[format style stats].freeze
+
+  # The settings of the map that all the formats with a map use.
+  MAP_KEYS = %w[hide_first hide_last map_style route_color route_width].freeze
 
   # The settings that are a list of keys. A form sends each one as an array.
   LISTS = %w[stats charts].freeze
@@ -76,16 +78,17 @@ class ShareCardSettings
     }.merge(*VIEWS.values.map { |view| { view["zoom"] => number(view["zoom"], ZOOM), view["x"] => number(view["x"], MOVE), view["y"] => number(view["y"], MOVE) } })
   end
 
-  # @return [Boolean] True for the format that shows the logo and the stats only.
-  def stats_only? = choice("format", ShareCardRenderer::FORMATS) == STATS_FORMAT
+  # @return [Boolean] True for a format that shows the logo and the stats only.
+  def stats_only? = STATS_FORMATS.include?(choice("format", ShareCardRenderer::FORMATS))
 
   # @return [Hash] The settings that one format uses. Thus a move of the Story map does not make the
   #   Post again. ⚠️ The maximum of stats comes from this format, and not from the one that the page shows.
   def for_format(format)
     settings = self.class.new(@data, @given.merge("format" => format)).to_h
-    return settings.slice(*STATS_FORMAT_KEYS) if format == STATS_FORMAT
+    return settings.slice(*STATS_FORMAT_KEYS) if STATS_FORMATS.include?(format)
 
-    settings.except(*VIEWS.except(format).values.flat_map(&:values))
+    settings = settings.except(*VIEWS.except(format).values.flat_map(&:values))
+    VIEWS.key?(format) ? settings : settings.except(*MAP_KEYS).merge("show_map" => false)
   end
 
   # @return [Hash] The zoom, x, and y of the map of one format, with symbol keys.

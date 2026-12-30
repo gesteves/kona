@@ -13,8 +13,8 @@ ShareCardTheme = Data.define(:background, :text, :secondary, :heading, :logo, :l
   # @return [ShareCardTheme]
   def self.for(style) = style == "dark" ? self::DARK : self::LIGHT
 
-  # The one color of the "stats" format, which the owner puts on a photo or on a video. The dark style
-  # has black text, for a light photo. That format has no chart.
+  # The one color of the stats formats, which the owner puts on a photo or on a video. The dark style
+  # has black text, for a light photo. Those formats have no chart.
   # @param style [String] A key of ShareCardSettings::STYLES.
   # @return [ShareCardTheme]
   def self.transparent(style)

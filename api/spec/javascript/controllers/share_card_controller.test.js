@@ -74,13 +74,15 @@ describe("share-card", () => {
     expect([...document.querySelectorAll("[data-format]")].map((preview) => preview.dataset.style)).toEqual(["dark", "dark"]);
   });
 
-  it("shows only the controls that the stats format uses", () => {
-    document.querySelector("textarea").insertAdjacentHTML("afterend", '<p data-share-card-target="cardOnly"></p><p data-share-card-target="limit"></p>');
+  it("shows only the controls that the format uses", () => {
+    document.querySelector("textarea").insertAdjacentHTML("afterend", '<p data-share-card-target="formatOnly" data-formats="story post"></p><p data-share-card-target="limit"></p>');
     const [text, limit] = document.querySelectorAll("p");
     const state = () => [text.hidden, limit.dataset.choiceLimitUnlimitedValue];
 
-    controller.selectFormat({ currentTarget: { value: "stats" } });
-    expect(state()).toEqual([true, "true"]);
+    for (const value of ["stats", "stats_row"]) {
+      controller.selectFormat({ currentTarget: { value } });
+      expect(state()).toEqual([true, "true"]);
+    }
     controller.selectFormat({ currentTarget: { value: "post" } });
     expect(state()).toEqual([false, "false"]);
   });

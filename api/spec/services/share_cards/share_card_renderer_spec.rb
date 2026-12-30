@@ -24,6 +24,38 @@ RSpec.describe ShareCardRenderer do
   it "renders each format at its size" do
     expect(render.size).to eq([ 1080, 1920 ])
     expect(render(format: "post").size).to eq([ 1080, 1350 ])
+    expect(render(format: "square").size).to eq([ 1080, 1080 ])
+    expect(render(format: "wide").size).to eq([ 2160, 1080 ])
+  end
+
+  it "has no map on the square format" do
+    data = share_card_data
+    card = described_class.new(data: data, settings: ShareCardSettings.new(data), format: "square")
+    card.render
+
+    expect(texts).to include("Boarstone +1", "2:00:48", "POWER (W)", "BLOG.TEST")
+    expect(card.render_map).to be_nil
+    expect(ShareCardMap).not_to have_received(:build)
+  end
+
+  describe "the wide format" do
+    # @return [Array<Integer>] The horizontal position of each text at the left of its column.
+    def lefts = Nokogiri::XML(svgs.last).css("text:not([text-anchor])").map { |text| text["x"].to_i }
+
+    it "puts the map at the left of the text, also with no chart" do
+      [ {}, { "charts" => [] } ].each do |settings|
+        render({}, settings, format: "wide")
+        expect(lefts.min).to be_between(1140, 1152)
+      end
+
+      expect(ShareCardMap).to have_received(:build).with(hash_including(frame: having_attributes(width: 1080, height: 1080))).twice
+      expect(texts).to include("© Zwift")
+    end
+
+    it "gives the full width to the text when there is no map" do
+      expect(render({ "route" => [] }, {}, format: "wide").size).to eq([ 2160, 1080 ])
+      expect(lefts.min).to be_between(60, 72)
+    end
   end
 
   it "shows the texts, the stats, and the domain of the site" do
@@ -176,11 +208,27 @@ RSpec.describe ShareCardRenderer do
     end
 
     it "shows the logo with no stat, and has no map to move" do
-      data = share_card_data
-      card = described_class.new(data: data, settings: ShareCardSettings.new(data, "format" => "stats", "stats" => []), format: "stats")
+      { "stats" => [ 1080, 1920 ], "stats_row" => [ 1920, 1080 ] }.each do |format, size|
+        data = share_card_data
+        card = described_class.new(data: data, settings: ShareCardSettings.new(data, "format" => format, "stats" => []), format: format)
 
-      expect(Vips::Image.new_from_buffer(card.render, "").size).to eq([ 1080, 1920 ])
-      expect(card.render_map).to be_nil
+        expect(Vips::Image.new_from_buffer(card.render, "").size).to eq(size)
+        expect(card.render_map).to be_nil
+      end
+    end
+
+    it "puts the stats in one row in the horizontal format, in the card also when there are many" do
+      all = ShareCardStats::KEYS.index_with { [ "12:34:56", nil ] }
+      [ %w[time distance climbing power], ShareCardStats::KEYS ].each do |keys|
+        card = render({ "stats" => all }, { "format" => "stats_row", "stats" => keys }, format: "stats_row")
+        values = Nokogiri::XML(svgs.last).css("text.heading")
+        left, _, width, = card.extract_band(3).find_trim(background: [ 0 ])
+
+        expect(values.map { |text| text["y"] }.uniq.size).to eq(1)
+        expect(values.map { |text| text["x"].to_i }.each_cons(2)).to all(satisfy { |a, b| a < b })
+        expect(left).to be >= 70
+        expect(left + width / 2).to be_within(6).of(960)
+      end
     end
   end
 

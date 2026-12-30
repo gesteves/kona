@@ -1,8 +1,8 @@
 import { Controller } from "@hotwired/stimulus";
 import { PointerGrip } from "../lib/pointer_grip";
 
-// The width of a card, in its own pixels. A move is in these pixels, at zoom 0.
-const CARD_WIDTH = 1080;
+// The width of a map, in the pixels of the card. A move is in these pixels, at zoom 0.
+const MAP_WIDTH = 1080;
 
 const ZOOM_STEP = 0.05;
 const MAX_ZOOM = 2;
@@ -47,7 +47,7 @@ export default class extends Controller {
 
   /** The number of screen pixels for one pixel of the card. */
   get scale() {
-    return this.mapTarget.clientWidth / CARD_WIDTH;
+    return this.mapTarget.clientWidth / MAP_WIDTH;
   }
 
   /**
@@ -78,7 +78,7 @@ export default class extends Controller {
     if (!loaded) return;
     this.layer = request;
     this.layerTarget.replaceChildren(request.image);
-    this.mapTarget.style.aspectRatio = `${CARD_WIDTH} / ${this.mapHeight}`;
+    this.mapTarget.style.aspectRatio = `${MAP_WIDTH} / ${this.mapHeight}`;
     this.draw();
   }
 
@@ -240,7 +240,7 @@ export default class extends Controller {
   /** The point of the map that the zoom keeps in place, in pixels of the card. */
   get anchor() {
     const height = this.layer ? this.mapHeight : this.mapTarget.clientHeight / this.scale;
-    return [CARD_WIDTH / 2, (height + this.topValue) / 2];
+    return [MAP_WIDTH / 2, (height + this.topValue) / 2];
   }
 
   get form() {

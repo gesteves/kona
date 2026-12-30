@@ -7,6 +7,15 @@
   // At this width, the full 9:16 card and its button are in a usual window.
   max-inline-size: 26rem;
 
+  // The same scale as the other cards, because these two are wider.
+  &[data-format="stats_row"] {
+    max-inline-size: 46rem;
+  }
+
+  &[data-format="wide"] {
+    max-inline-size: 52rem;
+  }
+
   // The `display` above beats the attribute.
   &[hidden] {
     display: none;
@@ -31,12 +40,12 @@
     transition: opacity var(--wa-transition-normal);
   }
 
-  // The stats format is transparent, thus its text needs a background with the opposite color here.
-  &[data-format="stats"] &__image {
+  // The stats formats are transparent, thus their text needs a background with the opposite color here.
+  &[data-format^="stats"] &__image {
     background: repeating-conic-gradient(#4a4a4a 0% 25%, #5a5a5a 0% 50%) 0 0 / 1.5rem 1.5rem;
   }
 
-  &[data-format="stats"][data-style="dark"] &__image {
+  &[data-format^="stats"][data-style="dark"] &__image {
     background-image: repeating-conic-gradient(#d6d6d6 0% 25%, #ebebeb 0% 50%);
   }
 
@@ -55,6 +64,12 @@
 
     &--post {
       aspect-ratio: 1080 / 300;
+    }
+
+    // The left half of the card, inside its border.
+    &--wide {
+      aspect-ratio: 1;
+      inline-size: calc((100% - 2px) / 2);
     }
   }
 

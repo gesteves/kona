@@ -19,7 +19,7 @@
     <img class="share-card__image" loading="lazy" data-map-preview-target="image" data-share-card-target="image" data-card-map-target="card"
          data-action="load->share-card#loaded error->share-card#failed load->card-map#settled error->card-map#settled"
          src="<%= share_card_preview_path(card.id, format, query) %>"
-         width="<%= ShareCardRenderer::WIDTH %>" height="<%= size.height %>"
+         width="<%= size.width %>" height="<%= size.height %>"
          alt="<%= t("admin.share_cards.show.alt", title: card.setting("title")) %>">
 
     <% if card.map? && views %>
@@ -83,7 +83,7 @@
   <% end %>
 
   <%# A social post takes a JPEG, which has no transparency. %>
-  <% if views %>
+  <% if ShareCardSettings::STATS_FORMATS.exclude?(format) %>
     <%= form_with url: share_card_compose_path(card.id, format, query), method: :post, data: { share_card_target: "compose" } do %>
       <wa-button class="share-card__compose" type="submit" appearance="outlined" variant="neutral">
         <%= slotted_icon_svg("classic", "light", "pen-to-square") %>

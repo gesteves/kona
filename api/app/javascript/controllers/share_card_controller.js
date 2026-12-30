@@ -10,7 +10,7 @@ import { toast } from "../lib/toast";
  * sends `map-preview:render` at that moment.
  */
 export default class extends Controller {
-  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle", "cardOnly", "limit", "share", "story"];
+  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle", "formatOnly", "limit", "share", "story"];
   static values = { summaryUrl: String };
 
   /** Reads the state of each image, because one can load before this controller starts. */
@@ -51,12 +51,12 @@ export default class extends Controller {
    */
   selectFormat(event) {
     const format = event.currentTarget.value;
-    const statsOnly = format === "stats";
+    const statsOnly = format.startsWith("stats");
     this.previewTargets.forEach((preview) => {
       preview.hidden = preview.dataset.format !== format;
     });
-    this.cardOnlyTargets.forEach((details) => {
-      details.hidden = statsOnly;
+    this.formatOnlyTargets.forEach((details) => {
+      details.hidden = !details.dataset.formats.split(" ").includes(format);
     });
     this.limitTargets.forEach((stats) => {
       stats.dataset.choiceLimitUnlimitedValue = statsOnly;
@@ -125,7 +125,7 @@ export default class extends Controller {
     }
   }
 
-  /** Puts the two maps back to their first position. Each card-map controller listens for this. */
+  /** Puts each map back to their first position. Each card-map controller listens for this. */
   resetMaps() {
     this.dispatch("reset");
   }

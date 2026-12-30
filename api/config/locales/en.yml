@@ -543,8 +543,11 @@ en:
         speed: "Speed"
       formats:
         post: "4:5"
-        stats: "Stats"
+        square: "1:1"
+        stats: "Stats (vertical)"
+        stats_row: "Stats (horizontal)"
         story: "9:16"
+        wide: "2:1"
       styles:
         dark: "Dark"
         light: "Light"

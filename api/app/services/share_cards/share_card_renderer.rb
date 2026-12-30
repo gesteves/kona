@@ -6,19 +6,34 @@ require "vips"
 #
 # The vertical space has two values only, from a baseline to the top of the next capitals: GAP in a
 # group, and SECTION between two groups. The map has one height on each card of a format, and the charts
-# take the space that the text leaves.
+# take the space that the text leaves. The map is above the text, or at its left on the "wide" format.
 class ShareCardRenderer
+  # The width of a map, and of each card with no map at its left.
+  WIDTH = 1080
+
   # A size of a card.
+  # @!attribute width [Integer] A card that is wider than WIDTH has its map at the left of the text.
   # @!attribute map_height [Integer] The height of the map, which does not change with the activity.
   # @!attribute clear_top [Integer] The pixels at the top that the controls of Instagram cover.
   # @!attribute map_padding [Integer] The pixels between the route and the edges of the map.
-  Format = Data.define(:height, :map_height, :clear_top, :map_padding)
+  Format = Data.define(:width, :height, :map_height, :clear_top, :map_padding) do
+    def initialize(width: WIDTH, map_height: 0, clear_top: 0, map_padding: 0, **) = super
+
+    # @return [Boolean] True when the map is at the left of the text.
+    def side_map? = width > WIDTH
+  end
 
   FORMATS = {
     "story" => Format.new(height: 1920, map_height: 828, clear_top: 250, map_padding: 70),
-    "post" => Format.new(height: 1350, map_height: 300, clear_top: 0, map_padding: 48),
+    "post" => Format.new(height: 1350, map_height: 300, map_padding: 48),
+    # With no map.
+    "square" => Format.new(height: 1080),
+    # The map is a square, and the text at its right has the layout of the "square" format.
+    "wide" => Format.new(width: 2160, height: 1080, map_height: 1080, map_padding: 70),
     # The size of a Story, with no map.
-    ShareCardSettings::STATS_FORMAT => Format.new(height: 1920, map_height: 0, clear_top: 250, map_padding: 0)
+    "stats" => Format.new(height: 1920, clear_top: 250),
+    # The stats in one row, for a horizontal photo or video.
+    "stats_row" => Format.new(width: 1920, height: 1080)
   }.freeze
 
   # The map around the frame that #render_map adds, thus the owner can move the map and still see it.
@@ -26,11 +41,9 @@ class ShareCardRenderer
   BLEED_X = 540
   BLEED_Y = 500
 
-  WIDTH = 1080
   MARGIN = 72
   GAP = 28
   SECTION = 56
-  CONTENT_WIDTH = WIDTH - 2 * MARGIN
 
   # The dots at the start and at the finish of the route.
   DOT_RADIUS = 16
@@ -38,8 +51,10 @@ class ShareCardRenderer
   DOT_DARK = "#061523".freeze
   DOT_START = "#9DD665".freeze
 
-  # The scale of the "stats" format, when its stats fit at that size.
+  # The scale of the two stats formats, when the stats fit at that size.
   STATS_SCALE = 1.75
+  # The space between two stats in a row, before the scale.
+  STATS_SPACE = 72
 
   # The logo of the admin header. The view box gives its aspect ratio.
   LOGO_FILE = Rails.root.join("app/views/layouts/_logo.html.erb")
@@ -67,8 +82,9 @@ class ShareCardRenderer
     @data = data
     @settings = settings
     @format = FORMATS.fetch(format)
-    @stats_only = format == ShareCardSettings::STATS_FORMAT
-    @view = settings.view(format) unless @stats_only
+    @stats_row = format == "stats_row"
+    @stats_only = ShareCardSettings::STATS_FORMATS.include?(format)
+    @view = settings.view(format) if ShareCardSettings::VIEWS.key?(format)
     @theme = @stats_only ? ShareCardTheme.transparent(settings["style"]) : ShareCardTheme.for(settings["style"])
   end
 
@@ -79,9 +95,9 @@ class ShareCardRenderer
 
     measure
     map = draw_map
-    svg = document([ map && route_svg(map, WIDTH, @top), map&.credit && credit_svg(map.credit), text_svg, stats_svg, charts_svg, footer_svg ].compact.join)
+    svg = document([ map && route_svg(map, WIDTH, @map_height), map&.credit && credit_svg(map.credit), text_svg, stats_svg, charts_svg, footer_svg ].compact.join)
 
-    canvas = Vips::Image.black(WIDTH, @format.height, bands: 3).linear([ 1 ] * 3, @theme.background_rgb).cast(:uchar).copy(interpretation: :srgb)
+    canvas = Vips::Image.black(@format.width, @format.height, bands: 3).linear([ 1 ] * 3, @theme.background_rgb).cast(:uchar).copy(interpretation: :srgb)
     canvas = canvas.insert(map.image, 0, 0) if map
     card = canvas.composite(Vips::Image.svgload_buffer(svg), :over).flatten(background: @theme.background_rgb)
     card = map.with_labels(card) if map
@@ -92,8 +108,6 @@ class ShareCardRenderer
   # @return [String, nil] The bytes of a JPEG, or nil for a card with no map.
   # @raise [ShareCardMap::Error] When the map is not available.
   def render_map
-    return if @stats_only
-
     measure
     map = draw_map(bleed_x: BLEED_X, bleed_y: BLEED_Y) or return
 
@@ -108,26 +122,70 @@ class ShareCardRenderer
   # The logo and the stats below it, in the center of a transparent card.
   # @return [String] The bytes of the PNG.
   def render_stats
-    label = Text.capitals(Text::STAT_LABEL, Text::MONO)
-    value = Text.capitals(Text::STAT)
-    y = LOGO_HEIGHT
-    stats = @settings["stats"].map do |key|
-      label_y = y + SECTION + label
-      y = label_y + GAP + value
-      %(<text y="#{label_y}" text-anchor="middle" class="label" style="font-size:#{Text::STAT_LABEL}px">#{stat_label(key).upcase}</text>) +
-        %(<text y="#{y}" text-anchor="middle" class="heading" font-size="#{Text::STAT}">#{@data["stats"][key].compact.join(' ')}</text>)
-    end
+    stats, width, height = @stats_row ? stats_row : stats_column
 
     # Many stats get smaller together, and stay between the controls of Instagram.
-    scale = [ (@format.height - 2.0 * [ @format.clear_top, MARGIN ].max) / y, STATS_SCALE ].min.round(4)
-    svg = %(<g transform="translate(#{WIDTH / 2} #{((@format.height - y * scale) / 2).round}) scale(#{scale})">#{logo_svg(-LOGO_WIDTH / 2, 0)}#{stats.join}</g>)
+    scale = [ (@format.height - 2.0 * [ @format.clear_top, MARGIN ].max) / height, (@format.width - 2.0 * MARGIN) / width, STATS_SCALE ].min.round(4)
+    svg = %(<g transform="translate(#{@format.width / 2} #{((@format.height - height * scale) / 2).round}) scale(#{scale})">#{logo_svg(-LOGO_WIDTH / 2, 0)}#{stats}</g>)
     Vips::Image.svgload_buffer(document(svg)).pngsave_buffer(strip: true)
   end
 
-  # Decides each height and each vertical position of the card.
+  # The stats, one below the other. The horizontal center of the card is at 0, and the logo ends at LOGO_HEIGHT.
+  # @return [Array(String, Integer, Integer)] The SVG, and the width and the height with the logo.
+  def stats_column
+    y = LOGO_HEIGHT
+    stats = @settings["stats"].map do |key|
+      stat, y = centered_stat(key, 0, y + SECTION)
+      stat
+    end
+    [ stats.join, [ LOGO_WIDTH, *centered_widths ].max, y ]
+  end
+
+  # The same as #stats_column, with the stats in one row.
+  # @return [Array(String, Integer, Integer)]
+  def stats_row
+    widths = centered_widths
+    width = widths.sum + STATS_SPACE * [ widths.size - 1, 0 ].max
+    x = -width / 2.0
+    y = LOGO_HEIGHT
+    stats = @settings["stats"].zip(widths).map do |key, stat_width|
+      stat, y = centered_stat(key, (x + stat_width / 2.0).round, LOGO_HEIGHT + STATS_SPACE)
+      x += stat_width + STATS_SPACE
+      stat
+    end
+    [ stats.join, [ LOGO_WIDTH, width ].max, y ]
+  end
+
+  # One stat with its label above it.
+  # @param x [Integer] The center of the stat.
+  # @param y [Integer] The top of the label.
+  # @return [Array(String, Integer)] The SVG, and the bottom of the value.
+  def centered_stat(key, x, y)
+    label_y = y + Text.capitals(Text::STAT_LABEL, Text::MONO)
+    value_y = label_y + GAP + Text.capitals(Text::STAT)
+    svg = %(<text x="#{x}" y="#{label_y}" text-anchor="middle" class="label" style="font-size:#{Text::STAT_LABEL}px">#{stat_label(key).upcase}</text>) +
+      %(<text x="#{x}" y="#{value_y}" text-anchor="middle" class="heading" font-size="#{Text::STAT}">#{stat_text(key)}</text>)
+    [ svg, value_y ]
+  end
+
+  # @return [Array<Integer>] The width of each stat of #centered_stat.
+  def centered_widths
+    @settings["stats"].map do |key|
+      [ Text.width(stat_label(key).upcase, Text::STAT_LABEL, Text::LABEL_FONT), Text.width(stat_text(key), Text::STAT, Text::TITLE_FONT) ].max
+    end
+  end
+
+  # @return [String] The value and its unit.
+  def stat_text(key) = @data["stats"][key].compact.join(" ")
+
+  # Decides each height and each position of the card.
   def measure
-    @title_size, @title_lines = Text.fit_title(@settings["title"], CONTENT_WIDTH)
-    @subtitle = Text.truncate(@settings["subtitle"], Text::SUBTITLE, Text::SUBTITLE_FONT, CONTENT_WIDTH)
+    beside = map? && @format.side_map?
+    @left = MARGIN + (beside ? WIDTH : 0)
+    @content_width = @format.width - MARGIN - @left
+    @map_height = @format.map_height
+    @title_size, @title_lines = Text.fit_title(@settings["title"], @content_width)
+    @subtitle = Text.truncate(@settings["subtitle"], Text::SUBTITLE, Text::SUBTITLE_FONT, @content_width)
     @stats = @settings["stats"]
     @charts = charts
 
@@ -139,15 +197,15 @@ class ShareCardRenderer
     text += GAP + Text.capitals(Text::SUBTITLE, Text::BODY) if @subtitle.present?
     stats = @stats.any? ? SECTION + Text.capitals(Text::STAT) + GAP + label : 0
 
-    # With no map, the text starts below the controls of Instagram.
-    @top = map? ? @format.map_height : [ @format.clear_top, MARGIN ].max - SECTION
+    # With no map above it, the text starts below the controls of Instagram.
+    @top = map? && !beside ? @map_height : [ @format.clear_top, MARGIN ].max - SECTION
     space = @logo_top - @top - text - stats - 2 * SECTION
     if @charts.any?
       titles = @charts.size * (label + GAP) + (@charts.size - 1) * SECTION
       @chart_height = (space - SECTION - titles - GAP - label) / @charts.size
-    elsif map?
+    elsif map? && !beside
       # With no chart, the map takes the space. Mapbox needs an even height.
-      @top += space - space % 2
+      @top = @map_height += space - space % 2
     end
   end
 
@@ -162,7 +220,7 @@ class ShareCardRenderer
 
   def pace_unit = ShareCardStats.pace_unit(@data["sport"], imperial?)
 
-  def map? = route.any?
+  def map? = @view.present? && route.any?
 
   # @return [Array] The part of the route that the owner did not hide.
   def route = @route ||= ShareCardRoute.visible(@data, @settings)
@@ -170,7 +228,7 @@ class ShareCardRenderer
   def draw_map(**bleed)
     return unless map?
 
-    frame = ShareCardMap::Frame.new(width: WIDTH, height: @top, top: @format.clear_top, padding: @format.map_padding, **@view, **bleed)
+    frame = ShareCardMap::Frame.new(width: WIDTH, height: @map_height, top: @format.clear_top, padding: @format.map_padding, **@view, **bleed)
     ShareCardMap.build(route: route, frame: frame, world: ZwiftWorld.named(@data["world"]), style: @settings["map_style"])
   end
 
@@ -211,8 +269,8 @@ class ShareCardRenderer
   end
 
   def credit_svg(credit)
-    %(<rect x="#{WIDTH - 156}" y="#{@top - 48}" width="156" height="48" fill="#{@theme.background}" fill-opacity=".9"/>) +
-      %(<text x="#{WIDTH - 78}" y="#{@top - 15}" text-anchor="middle" class="label">#{credit}</text>)
+    %(<rect x="#{WIDTH - 156}" y="#{@map_height - 48}" width="156" height="48" fill="#{@theme.background}" fill-opacity=".9"/>) +
+      %(<text x="#{WIDTH - 78}" y="#{@map_height - 15}" text-anchor="middle" class="label">#{credit}</text>)
   end
 
   # The date and the time of the start, the title, and the subtitle. It moves @y to the last baseline, as each method below does.
@@ -220,19 +278,19 @@ class ShareCardRenderer
     @y = @top + SECTION + Text.capitals(Text::LABEL)
     date = @data["date"] && Date.parse(@data["date"]).strftime("%A, %B %-d, %Y").upcase
     date = [ date, @data["start_time"] ].compact.join(ShareCardSubtitle::SEPARATOR)
-    svg = +%(<text x="#{MARGIN}" y="#{@y}" class="label">#{date}</text>)
+    svg = +%(<text x="#{@left}" y="#{@y}" class="label">#{date}</text>)
 
     @y += GAP + Text.capitals(@title_size)
     @title_lines.each_with_index do |line, index|
       @y += @title_size if index.positive?
       # A large letter has space at its left, thus the title moves to align with the smaller text.
-      svg << %(<text x="#{MARGIN - (@title_size * 0.04).round}" y="#{@y}" class="heading" font-size="#{@title_size}">#{Text.escape(line)}</text>)
+      svg << %(<text x="#{@left - (@title_size * 0.04).round}" y="#{@y}" class="heading" font-size="#{@title_size}">#{Text.escape(line)}</text>)
     end
     @y += @descender
     return svg if @subtitle.blank?
 
     @y += GAP + Text.capitals(Text::SUBTITLE, Text::BODY)
-    svg << %(<text x="#{MARGIN}" y="#{@y}" font-family="#{Text::BODY}" font-weight="300" font-size="#{Text::SUBTITLE}" fill="#{@theme.text}">#{Text.escape(@subtitle)}</text>)
+    svg << %(<text x="#{@left}" y="#{@y}" font-family="#{Text::BODY}" font-weight="300" font-size="#{Text::SUBTITLE}" fill="#{@theme.text}">#{Text.escape(@subtitle)}</text>)
   end
 
   # The stats, with the same space between each two. Four wide values can be too wide for the card,
@@ -243,13 +301,13 @@ class ShareCardRenderer
     @y += SECTION + Text.capitals(Text::STAT)
     stats = @stats.map { |key| [ stat_label(key), *@data["stats"][key] ] }
     sizes = Text::STAT.step(Text::STAT_MIN, -6)
-    size = sizes.find { |candidate| stat_widths(stats, candidate).sum + GAP * (stats.size - 1) <= CONTENT_WIDTH } || Text::STAT_MIN
+    size = sizes.find { |candidate| stat_widths(stats, candidate).sum + GAP * (stats.size - 1) <= @content_width } || Text::STAT_MIN
     unit_size = unit_size(size)
     widths = stat_widths(stats, size)
     # Fewer stats stay on the left, and do not go to the two edges.
-    space = (CONTENT_WIDTH - widths.sum) / [ stats.size - 1, ShareCardStats::COUNT - 1 ].max.to_f
+    space = (@content_width - widths.sum) / [ stats.size - 1, ShareCardStats::COUNT - 1 ].max.to_f
 
-    x = MARGIN.to_f
+    x = @left.to_f
     label_y = @y + GAP + Text.capitals(Text::LABEL)
     svg = stats.zip(widths).map do |(label, value, unit), width|
       suffix = unit && %(<tspan font-size="#{unit_size}" font-weight="400" dx="10">#{unit}</tspan>)
@@ -280,12 +338,12 @@ class ShareCardRenderer
   def charts_svg
     return if @charts.empty?
 
-    width = CONTENT_WIDTH - ShareCardChart::AXIS_WIDTH
+    width = @content_width - ShareCardChart::AXIS_WIDTH
     svg = @charts.map do |chart|
       @y += SECTION + Text.capitals(Text::LABEL)
-      title = %(<text x="#{MARGIN}" y="#{@y}" class="label">#{chart.label.upcase}</text>)
+      title = %(<text x="#{@left}" y="#{@y}" class="label">#{chart.label.upcase}</text>)
       @y += GAP
-      plot = chart.svg(x: MARGIN, y: @y, width: width, height: @chart_height)
+      plot = chart.svg(x: @left, y: @y, width: width, height: @chart_height)
       @y += @chart_height
       title + plot
     end
@@ -297,7 +355,7 @@ class ShareCardRenderer
     step = TIME_STEPS.find { |candidate| minutes / candidate <= TIME_LABELS } || TIME_STEPS.last
     y = @y + GAP + Text.capitals(Text::LABEL)
     (0..minutes).step(step).map do |minute|
-      x = MARGIN + minute * 60.0 / @data["duration"] * width
+      x = @left + minute * 60.0 / @data["duration"] * width
       %(<text x="#{x.round}" y="#{y}" class="label">#{format('%d:%02d', minute / 60, minute % 60)}</text>)
     end.join
   end
@@ -305,8 +363,8 @@ class ShareCardRenderer
   # The logo and the domain of the site, on the same baseline.
   def footer_svg
     site = URI(ENV["SITE_URL"].to_s).host.to_s.delete_prefix("www.").upcase
-    logo_svg(MARGIN, @logo_top) +
-      %(<text x="#{WIDTH - MARGIN}" y="#{@logo_top + LOGO_HEIGHT}" text-anchor="end" class="label" style="font-size:#{Text::SITE}px">#{Text.escape(site)}</text>)
+    logo_svg(@left, @logo_top) +
+      %(<text x="#{@format.width - MARGIN}" y="#{@logo_top + LOGO_HEIGHT}" text-anchor="end" class="label" style="font-size:#{Text::SITE}px">#{Text.escape(site)}</text>)
   end
 
   def logo_svg(x, y)
@@ -314,7 +372,7 @@ class ShareCardRenderer
     %(<svg x="#{x}" y="#{y}" width="#{LOGO_WIDTH}" height="#{LOGO_HEIGHT}" viewBox="#{LOGO_VIEW_BOX}">#{logo}</svg>)
   end
 
-  def document(body, width = WIDTH, height = @format.height)
+  def document(body, width = @format.width, height = @format.height)
     <<~SVG
       <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}">
         <defs><linearGradient id="heading" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#{@theme.heading.first}"/><stop offset="1" stop-color="#{@theme.heading.last}"/></linearGradient></defs>

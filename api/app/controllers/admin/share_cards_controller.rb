@@ -1,5 +1,5 @@
 module Admin
-  # Makes the share cards: an image of one activity for social media, as an Instagram Story or a Post.
+  # Makes the share cards: an image of one activity for social media, in some aspect ratios.
   # The owner selects an activity of Intervals.icu, changes the card with a live preview, and saves
   # the image.
   class ShareCardsController < BaseController
@@ -180,7 +180,8 @@ module Admin
       image = wait_for_image(data, settings, format)
       return redirect_to(share_card_path(id), status: :see_other, alert: t("admin.share_cards.show.render_failed")) unless image.is_a?(String)
 
-      yield store_photo(image, ShareCardAltText.build(data, settings))
+      # The alt text must not name a map that this format does not have.
+      yield store_photo(image, ShareCardAltText.build(data, ShareCardSettings.new(data, settings.for_format(format))))
     end
 
     # Makes the JPEG that the social networks take.

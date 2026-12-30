@@ -138,7 +138,7 @@ RSpec.describe "Admin share cards", type: :request do
         get "/share-cards/i1"
 
         cards = Nokogiri::HTML(response.body).css(".share-card")
-        expect(cards.to_h { |card| [ card["data-format"], card.key?("hidden") ] }).to eq("story" => true, "post" => false, "stats" => true)
+        expect(cards.to_h { |card| [ card["data-format"], card.key?("hidden") ] }).to eq("story" => true, "post" => false, "square" => true, "wide" => true, "stats" => true, "stats_row" => true)
         expect(cards.css("img.share-card__image").map { |image| image["loading"] }).to all(eq("lazy"))
       end
 
@@ -147,13 +147,17 @@ RSpec.describe "Admin share cards", type: :request do
         counts = lambda do
           get "/share-cards/i1"
           page = Nokogiri::HTML(response.body)
-          %w([data-share-card-target="cardOnly"][hidden] .share-card[data-format="stats"]:not([hidden]) wa-switch[disabled]).map { |css| page.css(css).size }
+          %w([data-share-card-target="formatOnly"][hidden] .share-card[data-format="stats"]:not([hidden]) wa-switch[disabled]).map { |css| page.css(css).size }
         end
 
         expect(counts.call).to eq([ 0, 0, 2 ])
         store.save_settings("i1", { "format" => "stats" })
         expect(counts.call).to eq([ 3, 1, 0 ])
-        expect(response.body).not_to include("/share-cards/i1/map/stats", "/share-cards/i1/post/stats")
+        store.save_settings("i1", { "format" => "stats_row" })
+        expect(counts.call).to eq([ 3, 0, 0 ])
+        store.save_settings("i1", { "format" => "square" })
+        expect(counts.call).to eq([ 1, 0, 2 ])
+        expect(response.body).not_to include("/share-cards/i1/map/stats", "/share-cards/i1/map/square", "/share-cards/i1/post/stats")
       end
 
       it "shows only the controls that the activity can use" do
@@ -310,6 +314,17 @@ RSpec.describe "Admin share cards", type: :request do
         expect(response).to redirect_to("/social?photo=#{id}")
         expect(SocialPhotos.new.fetch(id)).to include(width: 108, height: 135, image: start_with("\xFF\xD8".b))
         expect(SocialPhotos.new.alt(id)).to start_with("Mine")
+      end
+
+      it "names no map in the alt text of the square card" do
+        png = Vips::Image.black(108, 108, bands: 3).copy(interpretation: :srgb).pngsave_buffer
+        answer_with { |key| store.save_image(key, png) }
+        alts = %w[square wide].map do |format|
+          post "/share-cards/i1/post/#{format}"
+          SocialPhotos.new.alt(response.location[/photo=(\h{32})\z/, 1])
+        end
+
+        expect(alts).to match([ satisfy { |alt| alt.exclude?("Map of") }, include("Map of") ])
       end
 
       it "goes back to the card with a message when there is no image for the post" do
