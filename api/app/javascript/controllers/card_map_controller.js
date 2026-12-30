@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
+import { PointerGrip } from "../lib/pointer_grip";
 
 // The width of a card, in its own pixels. A move is in these pixels, at zoom 0.
 const CARD_WIDTH = 1080;
@@ -29,7 +30,7 @@ export default class extends Controller {
   static values = { url: String, top: Number, bleedX: Number, bleedY: Number };
 
   connect() {
-    this.pointers = new Map();
+    this.pointers = new PointerGrip();
     this.resize = new ResizeObserver(() => this.draw());
     if (this.hasMapTarget) this.resize.observe(this.mapTarget);
   }
@@ -94,11 +95,9 @@ export default class extends Controller {
   drag(event) {
     if (!this.pointers.has(event.pointerId)) return;
 
-    const before = this.grip();
-    this.pointers.set(event.pointerId, event);
-    const after = this.grip();
-    this.move((after.x - before.x) / this.scale, (after.y - before.y) / this.scale);
-    if (before.spread && after.spread) this.zoomAt(Math.log2(after.spread / before.spread), after.x, after.y);
+    const { dx, dy, zoom, x, y } = this.pointers.move(event);
+    this.move(dx / this.scale, dy / this.scale);
+    if (zoom) this.zoomAt(zoom, x, y);
     this.moved = true;
   }
 
@@ -107,16 +106,6 @@ export default class extends Controller {
 
     this.moved = false;
     this.commit();
-  }
-
-  /** @returns {{x: number, y: number, spread: number}} The center of the pointers, and the distance between two. */
-  grip() {
-    const [first, second = first] = this.pointers.values();
-    return {
-      x: (first.clientX + second.clientX) / 2,
-      y: (first.clientY + second.clientY) / 2,
-      spread: Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY),
-    };
   }
 
   /** The arrow keys move the map, and + and - zoom. */

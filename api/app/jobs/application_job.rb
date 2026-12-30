@@ -6,6 +6,11 @@
 class ApplicationJob
   include Sidekiq::Job
 
+  # The lock of each job that makes an image.
+  # ⚠️ One render at a time. A render adds as much as 180MB for a moment, and the worker is a 512MB VM
+  # that runs five jobs at the same time.
+  RENDER_LOCK = Mutex.new
+
   sidekiq_options retry_for: 24.hours
 
   sidekiq_retry_in do |_count, exception|

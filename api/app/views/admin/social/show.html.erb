@@ -1,5 +1,17 @@
 <%= render "layouts/page_header", title: t("admin.pages.social"), lead: t(".lead") %>
 
+<%# A story takes no words, link, or alt text, thus it has a form of its own and is not a row of "Post to".
+    Both forms stay on the page, and the one that is hidden keeps its draft. %>
+<div class="wa-stack wa-gap-l" data-controller="social-type">
+<% if @story.available? %>
+  <wa-radio-group label="<%= t("admin.social.stories.type") %>" value="<%= @story.open? ? "story" : "post" %>" orientation="horizontal"
+                  data-action="change->social-type#select">
+    <wa-radio value="post" appearance="button"><%= t("admin.social.stories.types.post") %></wa-radio>
+    <wa-radio value="story" appearance="button"><%= t("admin.social.stories.types.story") %></wa-radio>
+  </wa-radio-group>
+<% end %>
+
+<div data-social-type-target="form" data-type="post" <%= "hidden" if @story.open? %>>
 <%# ⚠️ A refused submit renders this page again and does not redirect, thus each field below puts
     its value back.
 
@@ -173,34 +185,7 @@
 
   <wa-divider></wa-divider>
 
-  <div class="wa-stack wa-gap-s">
-    <%# The hidden 0 is what sends "off": a switch that is off submits nothing. The two fields share
-        a name, and the server takes the last one. %>
-    <input type="hidden" name="schedule" value="0">
-    <wa-switch name="schedule" value="1" <%= "checked" if @social.scheduled? %>
-               data-social-target="schedule" data-action="change->social#toggleSchedule">
-      <%= t(".schedule") %>
-    </wa-switch>
-
-    <%# ⚠️ The date and the time carry no zone. The hidden `time_zone` below is what gives them a
-        meaning: the browser writes its own IANA id there. %>
-    <div class="social__schedule" data-social-target="scheduleFields" <%= "hidden" unless @social.scheduled? %>>
-      <%# There is no `max`, on purpose: a post can wait as long as the owner wants. %>
-      <wa-date-input name="date" label="<%= t(".date") %>" value="<%= @social.date %>"
-                     min="<%= @social.min_date %>"
-                     data-social-target="date" data-action="change->social#validate">
-      </wa-date-input>
-
-      <wa-time-input name="time" label="<%= t(".time") %>" value="<%= @social.time %>" step="300"
-                     data-social-target="time" data-action="change->social#validate">
-      </wa-time-input>
-
-      <%# ⚠️ The browser writes its own IANA zone here. Without it the server cannot know what
-          "9:00" means. When the Stimulus controller did not run, this field stays empty and the
-          server uses TIME_ZONE. %>
-      <input type="hidden" name="time_zone" data-social-target="timeZone">
-    </div>
-  </div>
+  <%= render "schedule", controller: "social", draft: @social, min_date: @social.min_date %>
 
   <wa-divider></wa-divider>
 
@@ -283,3 +268,18 @@
     </wa-card>
   </template>
 <% end %>
+</div>
+
+<% if @story.available? %>
+  <div data-social-type-target="form" data-type="story" <%= "hidden" unless @story.open? %>>
+    <% if @story.usable? %>
+      <%= render "story_form", story: @story, min_date: @social.min_date %>
+    <% else %>
+      <wa-callout variant="warning">
+        <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
+        <%= t(".connect_hint_html", notice: @story.notice, link: link_to(t(".connect_link"), connected_apps_path)) %>
+      </wa-callout>
+    <% end %>
+  </div>
+<% end %>
+</div>

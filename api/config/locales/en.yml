@@ -169,7 +169,7 @@ en:
         unnamed: "Connected."
       summary:
         bluesky: "Shares posts to Bluesky and publishes the site as Standard.site records."
-        instagram: "Posts share cards to your Instagram story."
+        instagram: "Posts photos and share cards to your Instagram story."
         mastodon: "Shares posts to Mastodon."
         strava: "Names and describes your activities, and powers the monthly totals widget."
         threads: "Shares posts to Threads."
@@ -622,6 +622,27 @@ en:
         # The answers of the Generate control.
         alt_failed: "Claude couldn't describe that photo. Try again."
         alt_not_configured: "Generating alt text needs an Anthropic API key."
+      # The Story form, and the choice between it and the form of a post.
+      stories:
+        type: "Type"
+        types:
+          post: "Post"
+          story: "Story"
+        photos: "Photos"
+        photos_hint: "Up to %{count}. Each photo is its own story."
+        framing: "Framing"
+        fit: "Fit"
+        fill: "Fill"
+        # The accessible name of the frame of a photo.
+        move_photo: "Move the photo with the arrow keys. Zoom with plus and minus."
+        confirm: "Post"
+        not_connected: "Instagram isn't connected."
+        expired: "The Instagram token expired."
+        sent: "Posting to your Instagram story. It may take a minute to show up."
+        scheduled: "Scheduled your Instagram story for %{at}."
+        errors:
+          empty: "Add a photo first."
+          too_many: "You can post up to %{count} photos at a time."
       # The account line of a row of the "Post to" list.
       account:
         named: "Posts as %{account}."
@@ -753,6 +774,24 @@ en:
         # The submit got no answer. ⚠️ The post can be out, thus the words must not say that it
         # failed.
         submit_unreachable: "Lost the connection, and your post may have gone out. Check the networks before you try again."
+      social_story:
+        # The confirmation, because the app cannot delete a story.
+        confirm_title:
+          one: "Post to your Instagram story?"
+          other: "Post %{count} photos to your Instagram story?"
+        confirm_text:
+          one: "The photo goes to %{account} right away. To delete it, use the Instagram app."
+          other: "The photos go to %{account} right away. To delete them, use the Instagram app."
+        incomplete: "Schedule"
+        post_now: "Post now"
+        scheduled: "Schedule for %{at}"
+        submit_unreachable: "Lost the connection, and your story may have gone out. Check Instagram before you try again."
+        too_many_photos: "You can add up to %{limit} photos. The rest weren't added."
+        upload_failed: "Couldn't add that photo."
+        upload_unreachable: "Couldn't reach the server. The photo wasn't added."
+        # `PictureTiles` needs these two, and no tile of this form shows them.
+        alt_failed: "Couldn't generate alt text."
+        alt_unreachable: "Couldn't reach the server. No alt text was generated."
       # The words that more than one controller renders. A view gives this scope to each of them
       # as `shared:`, through admin_i18n_data.
       shared:

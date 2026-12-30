@@ -1,0 +1,113 @@
+// The Story form of the Social media page: a grid of 9:16 frames, each with one photo.
+.social-story {
+  &__photos {
+    display: grid;
+    gap: var(--wa-space-l) var(--wa-space-m);
+    grid-template-columns: repeat(auto-fill, minmax(min(12rem, 45%), 1fr));
+
+    // ⚠️ With no photo, it must not add a second gap to the stack.
+    &:not(:has(.story-photo)) {
+      display: none;
+    }
+  }
+}
+
+.story-photo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wa-space-xs);
+  min-width: 0;
+
+  &--dragging {
+    opacity: 0.5;
+  }
+
+  &__bar {
+    align-items: center;
+    display: flex;
+  }
+
+  &__grip {
+    cursor: grab;
+  }
+
+  &__remove {
+    margin-inline-start: auto;
+  }
+
+  // ⚠️ <wa-button> makes a square icon button only for a <wa-icon> child, and this app never uses it.
+  &__tool::part(button) {
+    aspect-ratio: 1;
+    padding: 0;
+    width: var(--wa-form-control-height);
+  }
+
+  &__frame {
+    aspect-ratio: 9 / 16;
+    background: var(--wa-color-surface-lowered);
+    border-radius: var(--wa-border-radius-m);
+    container-type: inline-size;
+    overflow: hidden;
+    position: relative;
+  }
+
+  // The form gives `--story-blur`, from `StoryImage::BLUR`. It is in pixels of an image that is 1080 wide.
+  // ⚠️ The canvas is 108 by 192, and 30 more on each side. Refer to `drawBackdrop` in
+  // story_frame_controller.js.
+  &__backdrop {
+    filter: blur(calc(var(--story-blur) * 100cqi / 1080));
+    height: calc(100% * 252 / 192);
+    left: calc(-100% * 30 / 108);
+    position: absolute;
+    top: calc(-100% * 30 / 192);
+    width: calc(100% * 168 / 108);
+  }
+
+  &__image {
+    // Web Awesome rounds each image, and the photo in the story has square corners.
+    border-radius: 0;
+    height: auto;
+    max-width: none;
+    position: absolute;
+  }
+
+  &--uploading &__image {
+    opacity: 0.5;
+  }
+
+  &__handle {
+    border-radius: inherit;
+    cursor: grab;
+    inset: 0;
+    position: absolute;
+
+    // ⚠️ On a touch screen, the first tap selects the photo, and only then a finger moves it. Without this,
+    // you could not scroll the page past the photo.
+    &:focus {
+      touch-action: none;
+    }
+
+    &:focus-visible {
+      outline: var(--wa-focus-ring);
+      outline-offset: calc(-1 * var(--wa-focus-ring-width));
+    }
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &__spinner {
+    inset: 0;
+    margin: auto;
+    position: absolute;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__framing {
+    align-self: center;
+  }
+}

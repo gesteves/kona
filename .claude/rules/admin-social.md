@@ -2,6 +2,9 @@
 paths:
   - "api/app/**/*social*"
   - "api/app/**/*mention*"
+  - "api/app/**/*story*"
+  - "api/app/**/*stories*"
+  - "api/app/javascript/lib/{pointer_grip,schedule_fields}.js"
   - "api/app/views/admin/social/**"
   - "api/app/services/social/{bluesky,mastodon,threads,open_graph}.rb"
   - "api/app/jobs/*_post_job.rb"
@@ -14,7 +17,18 @@ paths:
 # The Social media page of the admin
 
 Social media (`/social`) drafts a post, or a thread of them, for Bluesky, Mastodon, and Threads, now
-or at a date and a time.
+or at a date and a time. The Story form of the page posts photos to the Instagram story.
+
+- A story is not a row of "Post to": the API of Meta takes only an image for one, with no words, no link,
+  and no alt text. Thus it has its own form, its own controller, and its own job.
+- Each photo is one story, because Meta has no carousel for stories. The job of one story adds the job of
+  the next one, thus they go out in order, and a story that fails stops the ones after it.
+- The frame of a photo is its only preview, and the browser draws it. ⚠️ `StoryImage` and
+  `lib/story_frame.js` have the same math. `story_frame_contract_spec.rb` compares them.
+- The owner refused a zoom slider and buttons on top of a picture for the share cards. The frame follows
+  that: a drag, a pinch, the keys, and the Fit and Fill buttons below it.
+- The page has no field for the accounts to mention. The app cannot check a name, and a wrong one tags a
+  stranger.
 
 - The link is a plain `wa-input type="url"`, and there is no list of the entries. The owner pastes a
   link. Do not add a picker of the articles. The card of a post comes from the `og:` tags of

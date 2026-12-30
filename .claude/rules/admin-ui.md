@@ -3,7 +3,7 @@ paths:
   - "api/app/views/admin/**"
   - "api/app/views/layouts/**"
   - "api/app/controllers/admin/**"
-  - "api/app/presenters/{connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,location_presenter,map_track_presenter,social_presenter,spam_message_presenter}.rb"
+  - "api/app/presenters/{connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,location_presenter,map_track_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
   - "api/app/helpers/{admin,icons}_helper.rb"
   - "api/app/javascript/**"
   - "api/config/locales/**"

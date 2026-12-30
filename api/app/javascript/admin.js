@@ -75,6 +75,9 @@ import RepublishController from "./controllers/republish_controller";
 import ToastController from "./controllers/toast_controller";
 import SocialController from "./controllers/social_controller";
 import SocialPostController from "./controllers/social_post_controller";
+import SocialStoryController from "./controllers/social_story_controller";
+import SocialTypeController from "./controllers/social_type_controller";
+import StoryFrameController from "./controllers/story_frame_controller";
 import MediaUploadController from "./controllers/media_upload_controller";
 import FileSubmitController from "./controllers/file_submit_controller";
 
@@ -94,5 +97,8 @@ application.register("republish", RepublishController);
 application.register("toast", ToastController);
 application.register("social", SocialController);
 application.register("social-post", SocialPostController);
+application.register("social-story", SocialStoryController);
+application.register("social-type", SocialTypeController);
+application.register("story-frame", StoryFrameController);
 application.register("media-upload", MediaUploadController);
 application.register("file-submit", FileSubmitController);
