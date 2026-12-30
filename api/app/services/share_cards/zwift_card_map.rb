@@ -11,7 +11,7 @@ class ZwiftCardMap < ApplicationService
 
   # A larger scale makes the map unclear, thus only the zoom of the owner goes above it.
   MAX_SCALE = 1.6
-  BLUR = 28
+  BLUR = 80
 
   CREDIT = "© Zwift".freeze
 

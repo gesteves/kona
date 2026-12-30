@@ -3,6 +3,7 @@ import { i18nTable, t } from "../lib/i18n";
 import { hasLinks } from "../lib/markdown_links";
 import { MentionRows } from "../lib/mention_rows";
 import { PreviewPanel } from "../lib/preview_panel";
+import { ScheduleFields } from "../lib/schedule_fields";
 import { toast } from "../lib/toast";
 
 // The words of a post, and one photo tile of a post. ⚠️ The selector of the words names the
@@ -31,7 +32,7 @@ export default class extends Controller {
 
   connect() {
     // ⚠️ The words come from the locale file, through the `data-admin-i18n` attribute. Read the
-    // table here: `submitLabel` runs at each keystroke and it must be synchronous.
+    // table here: `validate` runs at each keystroke and it must be synchronous.
     this.words = i18nTable(this.element);
     // A restoration visit can render a snapshot that holds the button in its busy state.
     this.submitTarget.loading = false;
@@ -66,10 +67,7 @@ export default class extends Controller {
     // each row that the server rendered as ticked.
     this.offReasons = new Map();
 
-    // ⚠️ The date and the time carry no zone, and this value gives them one. With no JavaScript
-    // the field stays empty and the server falls back to TIME_ZONE.
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (zone) this.timeZoneTarget.value = zone;
+    this.schedule = new ScheduleFields(this, this.words);
 
     // ⚠️ Each step below waits for the definitions: `value` and `checked` are undefined on these
     // components until the browser upgrades them. `wa-input` is in the list for the mention
@@ -312,45 +310,8 @@ export default class extends Controller {
    * Shows or hides the date and the time, and follows with the label of the button.
    */
   toggleSchedule() {
-    const on = this.scheduleTarget.checked;
-    this.scheduleFieldsTarget.hidden = !on;
-
-    // ⚠️ `required` follows the switch, and it is not in the markup. A required control inside a
-    // hidden block would refuse "Post now", and the browser cannot show that message on an element
-    // that nobody can see.
-    this.dateTarget.required = on;
-    this.timeTarget.required = on;
-
+    this.schedule.toggle();
     this.validate();
-  }
-
-  /**
-   * Writes what the button does into its label. A value that is not complete gets the plain
-   * word, and the `required` of the fields then stops the submit.
-   */
-  relabel() {
-    this.labelTarget.textContent = this.submitLabel;
-  }
-
-  /**
-   * What the button will do, in its own words.
-   *
-   * ⚠️ A moment that has passed is NOT a schedule, thus the label goes back to "Post now" and the
-   * action posts at once. `SocialDraft#scheduled_at` reads it the same way.
-   * @returns {string}
-   */
-  get submitLabel() {
-    if (!this.scheduleTarget.checked) return t(this.words, "post_now");
-
-    const at = this.scheduledAt;
-    if (!at) return t(this.words, "incomplete");
-    if (at.getTime() <= Date.now()) return t(this.words, "post_now");
-
-    return t(this.words, "scheduled", {
-      at: at.toLocaleString(undefined, {
-        month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
-      })
-    });
   }
 
   /**
@@ -381,7 +342,7 @@ export default class extends Controller {
     this.panel.filter();
     if (this.previewActive) this.panel.scheduleRefresh();
 
-    this.relabel();
+    this.labelTarget.textContent = this.schedule.label;
   }
 
   /**
@@ -511,9 +472,8 @@ export default class extends Controller {
 
     if (!this.networks.some((box) => box.checked && !box.disabled)) return false;
 
-    // ⚠️ The switch is on and the two fields name no moment, thus there is nothing to schedule.
-    // A moment that has passed is not this case: it means "post now", as in `submitLabel`.
-    return !(this.scheduleTarget.checked && !this.scheduledAt);
+    // A moment that has passed is not incomplete: it means "post now".
+    return !this.schedule.incomplete;
   }
 
   /**
@@ -570,20 +530,5 @@ export default class extends Controller {
 
     this.submitTarget.loading = false;
     if (!detail.fetchResponse) toast(t(this.words, "submit_unreachable"), "danger");
-  }
-
-  /**
-   * The moment that the two fields name, for the label of the button.
-   * @returns {Date|null} The moment, or null when a field is empty or cannot be read.
-   */
-  get scheduledAt() {
-    const date = this.dateTarget.value;
-    const time = this.timeTarget.value;
-    if (!date || !time) return null;
-
-    // The value of each field is local wire format, thus this parses as local time and it does no
-    // conversion. The zone of the browser is what the hidden field sends.
-    const at = new Date(`${date}T${time}`);
-    return Number.isNaN(at.valueOf()) ? null : at;
   }
 }

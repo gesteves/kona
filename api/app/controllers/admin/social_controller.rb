@@ -20,9 +20,10 @@ module Admin
     # screen, thus it must be available to look at and to change before an account exists.
     #
     # `?photo=<id>` starts the draft with a photo that is in SocialPhotos, and its alt text. The Share
-    # cards page links here with it.
+    # cards page links here with it. `?type=story` opens the Story form.
     def show
       @social = presenter(posts: posts_with_photo(params[:photo]))
+      @story = StoryPresenter.new(instagram: Instagram.new, open: params[:type] == "story")
     end
 
     # POST /social
@@ -35,6 +36,7 @@ module Admin
         @social = presenter(posts: draft.posts, mentions: draft.mention_rows,
                             selected: draft.selected_networks, scheduled: draft.scheduled?,
                             date: params[:date], time: params[:time], topic: params[:topic])
+        @story = StoryPresenter.new(instagram: Instagram.new)
         flash.now[:alert] = error
         return render :show, status: :unprocessable_content
       end
@@ -190,15 +192,15 @@ module Admin
     # @param at [ActiveSupport::TimeWithZone, nil] The moment, or nil to post now.
     def queued_notice(at)
       names = draft.names_of(draft.selected_networks)
-      return t("admin.social.flash.scheduled", networks: names, at: format_schedule(at)) if at
+      return t("admin.social.flash.scheduled", networks: names, at: format_schedule(at, draft.schedule_zone)) if at
 
       t("admin.social.flash.sent", networks: names)
     end
 
     # The moment in the zone that the owner picked it in. The zone of the server would read as the
     # wrong time.
-    def format_schedule(at)
-      Time.use_zone(draft.schedule_zone) { at.in_time_zone.strftime("%B %-e at %-I:%M %p %Z") }
+    def format_schedule(at, zone)
+      Time.use_zone(zone) { at.in_time_zone.strftime("%B %-e at %-I:%M %p %Z") }
     end
   end
 end

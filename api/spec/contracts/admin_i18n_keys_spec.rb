@@ -13,15 +13,19 @@ RSpec.describe "Admin JavaScript i18n keys" do
     "controllers/location_map_controller.js" => %w[admin.js.location admin.location],
     "controllers/social_controller.js" => %w[admin.js.social admin.js],
     "controllers/social_post_controller.js" => %w[admin.js.social_post admin.js],
+    "controllers/social_story_controller.js" => %w[admin.js.social_story],
     "controllers/republish_controller.js" => %w[admin.js.republish],
     "controllers/media_upload_controller.js" => %w[admin.js.media_upload],
     # The Preview panel gets the table of the social controller.
     "lib/preview_panel.js" => %w[admin.js.social admin.js]
   }.freeze
 
-  # The picture tiles get the table of the controller that makes them, thus each of their keys
+  # These two get the table of the controller that makes them, thus each of their keys
   # must be below EACH of these scopes.
-  SHARED = { "lib/picture_tiles.js" => %w[admin.js.social_post admin.js.media_upload] }.freeze
+  SHARED = {
+    "lib/picture_tiles.js" => %w[admin.js.social_post admin.js.social_story admin.js.media_upload],
+    "lib/schedule_fields.js" => %w[admin.js.social admin.js.social_story]
+  }.freeze
 
   # A key in `this.words("…")` or `t(this.words, "…")`. A key in a template literal names its
   # part at run time, and the spec reads the parts before the `${`.

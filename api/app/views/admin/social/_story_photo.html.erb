@@ -1,0 +1,43 @@
+<%# One photo of the story: its frame, and the fields that hold the framing.
+
+    ⚠️ Each tile must render the same fields in the same order: Rails starts a new hash when a key repeats.
+    ⚠️ The grip carries `draggable`, and never the tile: a drag in the frame moves the photo. %>
+<div class="story-photo" data-social-story-target="photo" data-controller="story-frame"
+     data-action="change->story-frame#fitOrFill">
+  <input type="hidden" name="stories[][photo]" value="<%= photo.photo %>" data-photo-id>
+  <% %w[zoom x y].each do |name| %>
+    <input type="hidden" name="stories[][<%= name %>]" value="<%= photo.public_send(name) %>" data-story-frame-target="<%= name %>">
+  <% end %>
+
+  <div class="story-photo__bar">
+    <wa-button class="story-photo__tool story-photo__grip" type="button" appearance="plain" size="small" draggable="true"
+               data-action="dragstart->social-story#dragStart dragend->social-story#dragEnd keydown->social-story#moveByKey">
+      <%= raw icon_svg("classic", "light", "grip-dots-vertical") %>
+      <span class="wa-visually-hidden"><%= t("admin.social.photo.reorder_photo") %></span>
+    </wa-button>
+    <wa-button class="story-photo__tool story-photo__remove" type="button" appearance="plain" size="small"
+               data-action="click->social-story#remove">
+      <%= raw icon_svg("classic", "light", "circle-xmark") %>
+      <span class="wa-visually-hidden"><%= t("admin.social.photo.remove_photo") %></span>
+    </wa-button>
+  </div>
+
+  <div class="story-photo__frame" data-story-frame-target="frame">
+    <canvas class="story-photo__backdrop" aria-hidden="true" data-story-frame-target="backdrop"></canvas>
+    <img class="story-photo__image" alt="" draggable="false" data-photo-image data-story-frame-target="image"
+         data-action="load->story-frame#loaded"
+         <% if photo.photo.present? %>src="<%= social_photo_path(photo.photo) %>"<% end %>>
+    <div class="story-photo__handle" tabindex="0" role="group" aria-label="<%= t("admin.social.stories.move_photo") %>"
+         data-story-frame-target="handle"
+         data-action="pointerdown->story-frame#grab pointermove->story-frame#drag pointerup->story-frame#drop
+                      pointercancel->story-frame#drop keydown->story-frame#key wheel->story-frame#wheel:!passive"></div>
+    <wa-spinner class="story-photo__spinner" data-photo-spinner hidden></wa-spinner>
+  </div>
+
+  <%# ⚠️ It has no name, because the zoom is what the form sends. %>
+  <wa-radio-group class="story-photo__framing" size="small" orientation="horizontal" data-story-frame-target="framing">
+    <span slot="label" class="wa-visually-hidden"><%= t("admin.social.stories.framing") %></span>
+    <wa-radio value="fit" appearance="button"><%= t("admin.social.stories.fit") %></wa-radio>
+    <wa-radio value="fill" appearance="button"><%= t("admin.social.stories.fill") %></wa-radio>
+  </wa-radio-group>
+</div>

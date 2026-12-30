@@ -178,6 +178,8 @@ Rails.application.routes.draw do
       # The POST adds one job for each network that the owner ticked.
       get  "social" => "social#show", as: :social
       post "social" => "social#create"
+      # The Story form of that page, which posts photos to the Instagram story.
+      post "social/story" => "social_stories#create", as: :social_story
 
       # The photos of a draft. The composer uploads each one at the moment the owner picks it, and
       # the form then carries the id.

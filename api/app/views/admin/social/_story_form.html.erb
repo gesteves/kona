@@ -1,0 +1,55 @@
+<%# The Story form: the photos, how each one sits in its 9:16 frame, and the schedule. A story is only an
+    image, thus there are no words, link, or alt text here. %>
+<%= form_with url: social_story_path, method: :post,
+              class: "social-story wa-stack wa-gap-l", html: { style: "--story-blur: #{StoryImage::BLUR}" },
+              data: { controller: "social-story",
+                      action: "submit->social-story#submit turbo:submit-end->social-story#submitted",
+                      admin_i18n: admin_i18n_data("admin.js.social_story", shared: "admin.js.shared"),
+                      social_story_upload_url_value: social_photos_path,
+                      social_story_max_value: story.max_stories,
+                      social_story_account_value: story.account } do %>
+  <%= hidden_field_tag :key, SecureRandom.hex(16), id: nil %>
+
+  <%# ⚠️ It has no name: the controller uploads each file at the moment the owner picks it. %>
+  <wa-file-input accept="image/*" multiple
+                 label="<%= t("admin.social.stories.photos") %>" hint="<%= t("admin.social.stories.photos_hint", count: story.max_stories) %>"
+                 data-social-story-target="fileInput" data-action="change->social-story#filesPicked">
+  </wa-file-input>
+
+  <div class="social-story__photos" data-social-story-target="photos"
+       data-action="dragover->social-story#dragOver drop->social-story#drop">
+    <% story.stories.each do |photo| %><%= render "story_photo", photo: photo %><% end %>
+  </div>
+
+  <template data-social-story-target="template">
+    <%= render "story_photo", photo: StoryDraft::Story.new %>
+  </template>
+
+  <wa-divider></wa-divider>
+
+  <%= render "schedule", controller: "social-story", draft: story, min_date: min_date %>
+
+  <wa-divider></wa-divider>
+
+  <div class="wa-cluster wa-gap-s">
+    <wa-button type="submit" variant="brand" appearance="accent" disabled data-social-story-target="submit">
+      <%= slotted_icon_svg("classic", "light", "paper-plane") %>
+      <span data-social-story-target="label"><%= t("admin.social.show.post_now") %></span>
+    </wa-button>
+    <% if story.account %>
+      <span class="wa-caption-s"><%= t("admin.social.account.named", account: story.account) %></span>
+    <% end %>
+  </div>
+
+  <%# The confirmation, because the app cannot delete a story. The controller writes its words, which
+      follow the number of photos. %>
+  <wa-dialog id="social-story-confirm" label="<%= t("admin.js.social_story.confirm_title.one") %>" data-controller="dialog"
+             data-social-story-target="dialog">
+    <p data-social-story-target="dialogText"></p>
+    <%# ⚠️ Both need `type="button"`: a <wa-button> with no type submits the form. %>
+    <wa-button slot="footer" type="button" appearance="outlined" data-dialog="close"><%= t("admin.actions.cancel") %></wa-button>
+    <wa-button slot="footer" type="button" variant="brand" appearance="accent" data-action="click->social-story#confirm">
+      <%= t("admin.social.stories.confirm") %>
+    </wa-button>
+  </wa-dialog>
+<% end %>

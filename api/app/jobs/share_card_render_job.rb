@@ -3,10 +3,6 @@
 #
 # ⚠️ It has no retry: after some seconds, no request waits for the image.
 class ShareCardRenderJob < ApplicationJob
-  # ⚠️ One render at a time. A render adds as much as 180MB for a moment, and the worker is a 512MB VM
-  # that runs five jobs at the same time.
-  LOCK = Mutex.new
-
   # @param id [String] The Intervals.icu activity id.
   # @param format [String] A key of ShareCardRenderer::FORMATS.
   # @param settings [Hash] The values of the form.
@@ -15,7 +11,7 @@ class ShareCardRenderJob < ApplicationJob
   # @param part [String] "card", or "map" for ShareCardRenderer#render_map.
   def perform(id, format, settings, image_key, slot = format, part = "card")
     store = ShareCardStore.new
-    LOCK.synchronize do
+    RENDER_LOCK.synchronize do
       next if store.image(image_key).is_a?(String)
       next unless store.image_wanted?(id, slot, image_key)
 
