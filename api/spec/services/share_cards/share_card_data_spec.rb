@@ -25,9 +25,20 @@ RSpec.describe ShareCardData do
     data = build
 
     expect(data).to include("title" => "TrainerRoad: Boarstone +1", "subtitle" => "Indoor Ride · Zwift · Tempus Fugit in Watopia", "world" => "Watopia",
-                            "workout" => true, "date" => "2026-12-26", "duration" => 120)
+                            "workout" => true, "date" => "2026-12-26", "start_time" => "10:00 AM", "duration" => 120)
     expect(data["route"].size).to eq(3)
     expect(JSON.parse(data.to_json)).to eq(data)
+  end
+
+  it "gives the time of the start in the time of the athlete" do
+    activity[:start_date_local] = "2026-12-26T17:05:09"
+    expect(build["start_time"]).to eq("5:05 PM")
+
+    activity[:start_date_local] = "2026-12-26T00:30:00"
+    expect(build["start_time"]).to eq("12:30 AM")
+
+    activity[:start_date_local] = nil
+    expect(build).to include("start_time" => nil, "date" => nil)
   end
 
   it "uses the world when the title already has the route, or when there is no route" do

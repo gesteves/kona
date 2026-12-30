@@ -29,7 +29,7 @@ RSpec.describe ShareCardRenderer do
   it "shows the texts, the stats, and the domain of the site" do
     render
 
-    expect(texts).to include("SATURDAY, DECEMBER 26, 2026", "Boarstone +1", "Tempus Fugit in Watopia", "2:00:48", "212W", "IF", "TSS",
+    expect(texts).to include("SATURDAY, DECEMBER 26, 2026 · 10:00 AM", "Boarstone +1", "Tempus Fugit in Watopia", "2:00:48", "212W", "IF", "TSS",
                              "POWER (W)", "HEART RATE (BPM)", "© Zwift", "BLOG.TEST")
   end
 
@@ -113,7 +113,7 @@ RSpec.describe ShareCardRenderer do
   end
 
   it "renders an activity with almost no data" do
-    empty = { "stats" => { "time" => [ "5:00", nil ] }, "charts" => [], "route" => [], "subtitle" => "", "date" => nil, "duration" => 0 }
+    empty = { "stats" => { "time" => [ "5:00", nil ] }, "charts" => [], "route" => [], "subtitle" => "", "date" => nil, "start_time" => nil, "duration" => 0 }
 
     expect(render(empty, format: "post").size).to eq([ 1080, 1350 ])
     expect(render(empty.merge("stats" => {})).size).to eq([ 1080, 1920 ])

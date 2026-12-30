@@ -167,10 +167,11 @@ class ShareCardRenderer
       %(<text x="#{WIDTH - 78}" y="#{@top - 15}" text-anchor="middle" class="label">#{credit}</text>)
   end
 
-  # The date, the title, and the subtitle. It moves @y to the last baseline, as each method below does.
+  # The date and the time of the start, the title, and the subtitle. It moves @y to the last baseline, as each method below does.
   def text_svg
     @y = @top + SECTION + Text.capitals(Text::LABEL)
-    date = @data["date"] ? Date.parse(@data["date"]).strftime("%A, %B %-d, %Y").upcase : ""
+    date = @data["date"] && Date.parse(@data["date"]).strftime("%A, %B %-d, %Y").upcase
+    date = [ date, @data["start_time"] ].compact.join(ShareCardSubtitle::SEPARATOR)
     svg = +%(<text x="#{MARGIN}" y="#{@y}" class="label">#{date}</text>)
 
     @y += GAP + Text.capitals(@title_size)

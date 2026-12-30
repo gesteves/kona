@@ -38,6 +38,7 @@ module ShareCardAltText
 
   def activity(data)
     date = data["date"] && " on #{Date.parse(data["date"]).strftime('%A, %B %-d, %Y')}"
+    date = "#{date} at #{data["start_time"]}" if data["start_time"]
     "Summary of a #{SPORTS.fetch(data["sport"])}#{date}."
   end
 

@@ -61,6 +61,7 @@ class ShareCardData
       "sport" => sport,
       "unit" => unit.to_s,
       "date" => ActivityMatcher.local_date(activity)&.iso8601,
+      "start_time" => start_time(activity),
       "title" => title,
       "subtitle" => ShareCardSubtitle.build(activity, location: location(activity, title: title, zwift: zwift, world: world, route: route)),
       "workout" => workout?(activity, sport, planned),
@@ -80,6 +81,14 @@ class ShareCardData
   # A race is never a workout.
   def workout?(activity, sport, planned)
     sport == "Cycling" && !activity[:race] && (planned.present? || activity[:name].to_s.include?("TrainerRoad"))
+  end
+
+  # @return [String, nil] The local time of the start, for example "7:05 AM".
+  def start_time(activity)
+    # ⚠️ The value is already in the time of the athlete and has no zone. The "Z" stops a conversion.
+    Time.iso8601("#{activity[:start_date_local].to_s[0, 19]}Z").strftime("%-I:%M %p")
+  rescue ArgumentError
+    nil
   end
 
   # The Location field of the activity. Without it, the Zwift world or the place of the start.

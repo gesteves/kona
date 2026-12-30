@@ -4,7 +4,7 @@ module ShareCardDataHelpers
   # @return [Hash] The data of a Zwift ride that is a workout.
   def share_card_data(changes = {})
     {
-      "id" => "i1", "sport" => "Cycling", "unit" => "metric", "date" => "2026-12-26",
+      "id" => "i1", "sport" => "Cycling", "unit" => "metric", "date" => "2026-12-26", "start_time" => "10:00 AM",
       "title" => "Boarstone +1", "subtitle" => "Tempus Fugit in Watopia", "workout" => true, "planned" => nil,
       "stats" => { "time" => [ "2:00:48", nil ], "distance" => [ "72.4", "km" ], "climbing" => [ "402", "m" ],
                    "power" => [ "212", "W" ], "intensity" => [ "0.76", nil ], "load" => [ "116", nil ] },
