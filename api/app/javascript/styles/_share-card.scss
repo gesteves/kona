@@ -125,6 +125,11 @@
     inline-size: 100%;
   }
 
+  // The display of <wa-button> beats the attribute.
+  &__share[hidden] {
+    display: none;
+  }
+
   // A browser draws its own broken image and the alt text, and the message replaces both.
   &[data-state="failed"] &__image {
     opacity: 0;

@@ -10,11 +10,15 @@ import { toast } from "../lib/toast";
  * sends `map-preview:render` at that moment.
  */
 export default class extends Controller {
-  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle", "cardOnly", "limit"];
+  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle", "cardOnly", "limit", "share"];
   static values = { summaryUrl: String };
 
   /** Reads the state of each image, because one can load before this controller starts. */
   connect() {
+    const canShare = navigator.canShare?.({ files: [new File([], "card.png", { type: "image/png" })] }) ?? false;
+    this.shareTargets.forEach((button) => {
+      button.hidden = !canShare;
+    });
     this.imageTargets.forEach((image) => {
       // The browser did not ask for the image of a hidden card.
       if (image.complete && !image.closest("[hidden]")) this.setState(image, image.naturalWidth ? "ready" : "failed");
@@ -96,6 +100,31 @@ export default class extends Controller {
     image.src = image.getAttribute("src");
   }
 
+  /**
+   * Opens the share sheet of the device with the image of one card.
+   *
+   * ⚠️ The browser permits this only for some seconds after the click. Thus the button is off until the
+   * server has the image, and this request is then fast.
+   * @param {Event} event The click on the button of that card.
+   */
+  async share(event) {
+    const button = event.currentTarget;
+    const preview = button.closest("[data-share-card-target~='preview']");
+    const image = this.imageTargets.find((candidate) => preview.contains(candidate));
+    button.disabled = true;
+    try {
+      const response = await fetch(image.src);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const name = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] ?? "card.png";
+      await navigator.share({ files: [new File([await response.blob()], name, { type: "image/png" })] });
+    } catch (error) {
+      // An AbortError is the owner who closes the sheet.
+      if (error.name !== "AbortError") toast(this.element.dataset.shareCardShareFailedMessage, "danger");
+    } finally {
+      button.disabled = preview.dataset.state !== "ready";
+    }
+  }
+
   /** Puts the two maps back to their first position. Each card-map controller listens for this. */
   resetMaps() {
     this.dispatch("reset");
@@ -133,6 +162,9 @@ export default class extends Controller {
   }
 
   setState(image, state) {
-    this.previewTargets.find((preview) => preview.contains(image)).dataset.state = state;
+    const preview = this.previewTargets.find((candidate) => candidate.contains(image));
+    preview.dataset.state = state;
+    const share = this.shareTargets.find((button) => preview.contains(button));
+    if (share) share.disabled = state !== "ready";
   }
 }

@@ -49,12 +49,13 @@
   </div>
 
   <%# The same editor as the Course maps page. The form never submits in normal use: the map-preview
-      controller reads it, and it changes the image URLs and the download URLs in place. %>
+      controller reads it, and it changes the image URLs in place. %>
   <div class="map-editor" data-controller="map-preview share-card"
        data-action="map-preview:render->share-card#loading"
        data-map-preview-save-url-value="<%= share_card_path(@card.id) %>"
        data-share-card-summary-url-value="<%= share_card_summary_path(@card.id) %>"
-       data-share-card-failed-message="<%= t("admin.share_cards.summary.failed") %>">
+       data-share-card-failed-message="<%= t("admin.share_cards.summary.failed") %>"
+       data-share-card-share-failed-message="<%= t(".share_failed") %>">
     <%= form_with url: share_card_path(@card.id), method: :get, class: "map-editor__settings", id: "share-card-settings",
                   data: { map_preview_target: "form", turbo_action: "replace" } do %>
       <wa-details summary="<%= t(".appearance") %>" open>

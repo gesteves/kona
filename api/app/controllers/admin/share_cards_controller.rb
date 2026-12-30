@@ -1,7 +1,7 @@
 module Admin
   # Makes the share cards: an image of one activity for social media, as an Instagram Story or a Post.
-  # The owner selects an activity of Intervals.icu, changes the card with a live preview, and downloads
-  # the PNG.
+  # The owner selects an activity of Intervals.icu, changes the card with a live preview, and saves
+  # the image.
   class ShareCardsController < BaseController
     include WorkerCheck
 
@@ -103,7 +103,21 @@ module Admin
     end
 
     # GET /share-cards/:id/preview/:format_name
-    def preview = send_card(disposition: "inline")
+    #
+    # The PNG of one card. The worker makes it, and this waits for it. The owner saves this image from the
+    # page, thus it has a file name. A failure gives a status and not a redirect, because an <img> gets this.
+    def preview
+      data = store.data(id)
+      return head :not_found if data.nil?
+
+      format = params[:format_name]
+      settings = card_settings(data)
+      image = wait_for_image(data, settings, format)
+      return head(image == :failed ? :bad_gateway : :gateway_timeout) unless image.is_a?(String)
+
+      name = settings["title"].parameterize.presence || id
+      send_data image, type: "image/png", disposition: "inline", filename: "#{name}-#{format}.png"
+    end
 
     # GET /share-cards/:id/map/:format_name
     #
@@ -118,9 +132,6 @@ module Admin
 
       send_data image, type: "image/jpeg", disposition: "inline"
     end
-
-    # GET /share-cards/:id/download/:format_name
-    def download = send_card(disposition: "attachment")
 
     # POST /share-cards/:id/post/:format_name
     #
@@ -215,22 +226,6 @@ module Admin
     rescue StandardError => e
       ErrorReporter.report_upstream(e, service: "ShareCard", context: "share card summary")
       nil
-    end
-
-    # Sends the PNG of one card. The worker makes it, and this waits for it.
-    #
-    # A failure gives a status and not a redirect, because an <img> and a download link get this.
-    def send_card(disposition:)
-      data = store.data(id)
-      return head :not_found if data.nil?
-
-      format = params[:format_name]
-      settings = card_settings(data)
-      image = wait_for_image(data, settings, format)
-      return head(image == :failed ? :bad_gateway : :gateway_timeout) unless image.is_a?(String)
-
-      name = settings["title"].parameterize.presence || id
-      send_data image, type: "image/png", disposition: disposition, filename: "#{name}-#{format}.png"
     end
 
     # ⚠️ The wait ends when the page asks for a different image of the same format. Puma has three

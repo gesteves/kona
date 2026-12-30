@@ -1,4 +1,4 @@
-<%# One size of the card: its image and its download button. `data-state` is "loading", "ready", or
+<%# One size of the card: its image and its buttons. `data-state` is "loading", "ready", or
     "failed", and _share-card.scss shows the part for that state.
     ⚠️ Only the share-card controller moves the state from "loading", thus the image shows in each
     state: a page with no JavaScript must also show the card.
@@ -51,17 +51,18 @@
     </div>
   </div>
 
-  <wa-button data-map-preview-target="download" href="<%= share_card_download_path(card.id, format, query) %>" download
-             variant="brand" appearance="accent">
-    <%= slotted_icon_svg("classic", "light", "arrow-down-to-bracket") %>
-    <%= t("admin.share_cards.show.download") %>
+  <%# The share-card controller shows this button in a browser that can share a file. %>
+  <wa-button class="share-card__share" type="button" variant="brand" appearance="accent" hidden disabled
+             data-share-card-target="share" data-action="click->share-card#share">
+    <%= slotted_icon_svg("classic", "light", "arrow-up-from-bracket") %>
+    <%= t("admin.share_cards.show.share") %>
   </wa-button>
 
   <%# A social post takes a JPEG, which has no transparency. %>
   <% if views %>
     <%= form_with url: share_card_compose_path(card.id, format, query), method: :post, data: { share_card_target: "compose" } do %>
       <wa-button class="share-card__compose" type="submit" appearance="outlined" variant="neutral">
-        <%= slotted_icon_svg("classic", "light", "paper-plane") %>
+        <%= slotted_icon_svg("classic", "light", "pen-to-square") %>
         <%= t("admin.share_cards.show.compose") %>
       </wa-button>
     <% end %>

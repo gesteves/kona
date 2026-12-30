@@ -125,7 +125,7 @@ RSpec.describe "Admin share cards", type: :request do
         store.save_settings("i1", { "hide_first" => 150.0 })
         get "/share-cards/i1"
 
-        expect(response.body).to include('src="/share-cards/i1/preview/story"', 'src="/share-cards/i1/preview/post"', 'href="/share-cards/i1/download/story"',
+        expect(response.body).to include('src="/share-cards/i1/preview/story"', 'src="/share-cards/i1/preview/post"',
                                          'value="Boarstone +1"', 'value="150"', words("show.hide_first", unit: "m"), words("show.appearance"), words("stats.limit"),
                                          'name="settings[stats][]" value="power"', 'name="settings[charts][]" value="heart_rate"',
                                          'data-card-map-url-value="/share-cards/i1/map/post"', 'form="share-card-settings" name="settings[post_zoom]" value="0.0"')
@@ -294,11 +294,11 @@ RSpec.describe "Admin share cards", type: :request do
         expect(ShareCardRenderJob).to have_received(:perform_async).once
       end
 
-      it "names the download after the title" do
+      it "names the image after the title" do
         answer_with { |key| store.save_image(key, "png") }
-        get "/share-cards/i1/download/post"
+        get "/share-cards/i1/preview/post"
 
-        expect(response.headers["content-disposition"]).to include('attachment; filename="boarstone-1-post.png"')
+        expect(response.headers["content-disposition"]).to include('inline; filename="boarstone-1-post.png"')
       end
 
       it "starts a social post with the card and its alt text" do

@@ -13,6 +13,7 @@ const page = `
     <div data-share-card-target="preview" data-state="loading" data-format="story">
       <img src="/story" data-share-card-target="image" data-action="load->share-card#loaded error->share-card#failed">
       <button data-action="share-card#retry"></button>
+      <button data-share-card-target="share" data-action="share-card#share" hidden disabled></button>
       <form action="/share-cards/i1/post/story?old=1" data-share-card-target="compose"></form>
     </div>
     <div data-share-card-target="preview" data-state="loading" data-format="post" hidden>
@@ -71,6 +72,46 @@ describe("share-card", () => {
     expect(state()).toEqual([true, "true"]);
     controller.selectFormat({ currentTarget: { value: "post" } });
     expect(state()).toEqual([false, "false"]);
+  });
+
+  describe("the share button", () => {
+    const button = () => document.querySelector("[data-share-card-target=share]");
+    const answerImage = () => ({ ok: true, blob: async () => new Blob(["png"]), headers: new Headers({ "Content-Disposition": 'inline; filename="ride-story.png"; x' }) });
+    const start = async (share, canShare = () => true) => {
+      vi.stubGlobal("navigator", { share, canShare });
+      vi.stubGlobal("fetch", vi.fn(async () => answerImage()));
+      toast.mockClear();
+      ({ controller } = await mount("share-card", ShareCardController, page));
+      document.querySelector("img").dispatchEvent(new Event("load"));
+    };
+
+    it("shows only in a browser that can share a file, and works only with an image", async () => {
+      expect(button().hidden).toBe(true);
+      await start(vi.fn());
+      expect([button().hidden, button().disabled]).toEqual([false, false]);
+      document.querySelector("img").dispatchEvent(new Event("error"));
+      expect(button().disabled).toBe(true);
+    });
+
+    it("shares the image with its name", async () => {
+      const share = vi.fn();
+      await start(share);
+      await controller.share({ currentTarget: button() });
+
+      const [file] = share.mock.calls[0][0].files;
+      expect([file.name, file.type, button().disabled]).toEqual(["ride-story.png", "image/png", false]);
+    });
+
+    it("says so when it fails, but not when the owner closes the sheet", async () => {
+      await start(vi.fn(async () => { throw new DOMException("closed", "AbortError"); }));
+      await controller.share({ currentTarget: button() });
+      expect(toast).not.toHaveBeenCalled();
+
+      await start(vi.fn(async () => { throw new DOMException("late", "NotAllowedError"); }));
+      document.querySelector("[data-controller]").dataset.shareCardShareFailedMessage = "No share";
+      await controller.share({ currentTarget: button() });
+      expect(toast).toHaveBeenCalledWith("No share", "danger");
+    });
   });
 
   it("asks for one image again", () => {
