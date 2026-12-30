@@ -30,6 +30,9 @@ class ShareCardRenderer
   SECTION = 56
   CONTENT_WIDTH = WIDTH - 2 * MARGIN
 
+  # The scale of the "stats" style, when its stats fit at that size.
+  STATS_SCALE = 1.75
+
   # The logo of the admin header. The view box gives its aspect ratio.
   LOGO_FILE = Rails.root.join("app/views/layouts/_logo.html.erb")
   LOGO_VIEW_BOX = "0 0 741.59 202.81".freeze
@@ -63,6 +66,8 @@ class ShareCardRenderer
   # @return [String] The bytes of the PNG.
   # @raise [ShareCardMap::Error] When the map is not available.
   def render
+    return render_stats if @settings.stats_only?
+
     measure
     map = draw_map
     svg = document([ map && route_svg(map, WIDTH, @top), map&.credit && credit_svg(map.credit), text_svg, stats_svg, charts_svg, footer_svg ].compact.join)
@@ -76,6 +81,8 @@ class ShareCardRenderer
   # @return [String, nil] The bytes of a JPEG, or nil for a card with no map.
   # @raise [ShareCardMap::Error] When the map is not available.
   def render_map
+    return if @settings.stats_only?
+
     measure
     map = draw_map(bleed_x: BLEED_X, bleed_y: BLEED_Y) or return
 
@@ -85,6 +92,25 @@ class ShareCardRenderer
   end
 
   private
+
+  # The logo and the stats below it, in the center of a transparent card.
+  # @return [String] The bytes of the PNG.
+  def render_stats
+    label = Text.capitals(Text::STAT_LABEL, Text::MONO)
+    value = Text.capitals(Text::STAT)
+    y = LOGO_HEIGHT
+    stats = @settings["stats"].map do |key|
+      label_y = y + SECTION + label
+      y = label_y + GAP + value
+      %(<text y="#{label_y}" text-anchor="middle" class="label" style="font-size:#{Text::STAT_LABEL}px">#{stat_label(key).upcase}</text>) +
+        %(<text y="#{y}" text-anchor="middle" class="heading" font-size="#{Text::STAT}">#{@data["stats"][key].compact.join(' ')}</text>)
+    end
+
+    # Many stats get smaller together, and stay between the controls of Instagram.
+    scale = [ (@format.height - 2.0 * [ @format.clear_top, MARGIN ].max) / y, STATS_SCALE ].min.round(4)
+    svg = %(<g transform="translate(#{WIDTH / 2} #{((@format.height - y * scale) / 2).round}) scale(#{scale})">#{logo_svg(-LOGO_WIDTH / 2, 0)}#{stats.join}</g>)
+    Vips::Image.svgload_buffer(document(svg)).pngsave_buffer(strip: true)
+  end
 
   # Decides each height and each vertical position of the card.
   def measure
@@ -256,10 +282,14 @@ class ShareCardRenderer
 
   # The logo and the domain of the site, on the same baseline.
   def footer_svg
-    logo = LOGO_FILE.read[%r{<svg[^>]*>(.*)</svg>}m, 1].gsub('fill="#020a0a"', %(fill="#{@theme.logo}"))
     site = URI(ENV["SITE_URL"].to_s).host.to_s.delete_prefix("www.").upcase
-    %(<svg x="#{MARGIN}" y="#{@logo_top}" width="#{LOGO_WIDTH}" height="#{LOGO_HEIGHT}" viewBox="#{LOGO_VIEW_BOX}">#{logo}</svg>) +
+    logo_svg(MARGIN, @logo_top) +
       %(<text x="#{WIDTH - MARGIN}" y="#{@logo_top + LOGO_HEIGHT}" text-anchor="end" class="label" style="font-size:#{Text::SITE}px">#{Text.escape(site)}</text>)
+  end
+
+  def logo_svg(x, y)
+    logo = LOGO_FILE.read[%r{<svg[^>]*>(.*)</svg>}m, 1].gsub('fill="#020a0a"', %(fill="#{@theme.logo}"))
+    %(<svg x="#{x}" y="#{y}" width="#{LOGO_WIDTH}" height="#{LOGO_HEIGHT}" viewBox="#{LOGO_VIEW_BOX}">#{logo}</svg>)
   end
 
   def document(body, width = WIDTH, height = @format.height)

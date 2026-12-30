@@ -10,7 +10,7 @@ import { toast } from "../lib/toast";
  * sends `map-preview:render` at that moment.
  */
 export default class extends Controller {
-  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle"];
+  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle", "cardOnly", "limit"];
   static values = { summaryUrl: String };
 
   /** Reads the state of each image, because one can load before this controller starts. */
@@ -49,14 +49,22 @@ export default class extends Controller {
   }
 
   /**
-   * Gives the map the style that goes with the style of the card. The map-preview controller reads the
-   * form after a wait, thus it gets the two changes together.
+   * Shows the controls that the style uses, and gives the map the style that goes with it. The
+   * map-preview controller reads the form after a wait, thus it gets all the changes together.
    * @param {Event} event The `change` of the style.
    */
   selectStyle(event) {
+    const group = event.currentTarget;
+    const statsOnly = group.value === "stats";
+    this.previewTargets.forEach((preview) => preview.toggleAttribute("data-stats-only", statsOnly));
+    this.cardOnlyTargets.forEach((details) => {
+      details.hidden = statsOnly;
+    });
+    this.limitTargets.forEach((stats) => {
+      stats.dataset.choiceLimitUnlimitedValue = statsOnly;
+    });
     if (!this.hasMapStyleTarget) return;
 
-    const group = event.currentTarget;
     this.mapStyleTarget.value = group.querySelector(`[value="${group.value}"]`).dataset.mapStyle;
   }
 

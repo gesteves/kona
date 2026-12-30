@@ -31,6 +31,11 @@
     transition: opacity var(--wa-transition-normal);
   }
 
+  // The card of the stats style is white text on a transparent background, thus it needs a dark one here.
+  &[data-stats-only] &__image {
+    background: repeating-conic-gradient(#4a4a4a 0% 25%, #5a5a5a 0% 50%) 0 0 / 1.5rem 1.5rem;
+  }
+
   // It is on the map of the image, inside the border.
   &__map {
     align-self: start;
@@ -114,6 +119,12 @@
 
   &__compose {
     inline-size: 100%;
+  }
+
+  // The stats style has no map. A social post takes a JPEG, which has no transparency.
+  &[data-stats-only] &__map,
+  &[data-stats-only] &__compose {
+    display: none;
   }
 
   // A browser draws its own broken image and the alt text, and the message replaces both.

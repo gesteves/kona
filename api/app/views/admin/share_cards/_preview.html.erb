@@ -11,6 +11,7 @@
      data-card-map-top-value="<%= size.clear_top %>"
      data-card-map-bleed-x-value="<%= ShareCardRenderer::BLEED_X %>" data-card-map-bleed-y-value="<%= ShareCardRenderer::BLEED_Y %>"
      data-action="share-card:reset@window->card-map#reset"
+     <%= "data-stats-only" if card.stats_only? %>
      <%= "data-map-off" unless card.map? && card.setting("show_map") %>>
   <div class="share-card__frame">
     <img class="share-card__image" loading="lazy" data-map-preview-target="image" data-share-card-target="image" data-card-map-target="card"

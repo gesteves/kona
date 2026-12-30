@@ -19,8 +19,11 @@ class ShareCardSettings
   }.freeze
 
   # Each style of a card, and the style of the map that goes with it until the owner selects a different
-  # one.
-  STYLES = { "light" => StaticMap::DEFAULT_STYLE_URL, "dark" => "mapbox://styles/mapbox/dark-v11" }.freeze
+  # one. The "stats" style has no map.
+  STYLES = { "light" => StaticMap::DEFAULT_STYLE_URL, "dark" => "mapbox://styles/mapbox/dark-v11", "stats" => StaticMap::DEFAULT_STYLE_URL }.freeze
+
+  # The settings that change an image of the "stats" style.
+  STATS_ONLY_KEYS = %w[style stats].freeze
 
   # The settings that are a list of keys. A form sends each one as an array.
   LISTS = %w[stats charts].freeze
@@ -64,14 +67,21 @@ class ShareCardSettings
       "map_style" => choice("map_style", StaticMap::STYLE_PRESETS),
       "route_color" => value("route_color").to_s.match?(/\A#\h{6}\z/) ? value("route_color").downcase : DEFAULTS["route_color"],
       "route_width" => number("route_width", ROUTE_WIDTH),
-      "stats" => list("stats", ShareCardStats::KEYS & @data["stats"].keys, ShareCardStats::COUNT),
+      "stats" => list("stats", ShareCardStats::KEYS & @data["stats"].keys, stats_only? ? ShareCardStats::KEYS.size : ShareCardStats::COUNT),
       "charts" => list("charts", @data["charts"].pluck("kind"), ShareCardCharts::COUNT)
     }.merge(*VIEWS.values.map { |view| { view["zoom"] => number(view["zoom"], ZOOM), view["x"] => number(view["x"], MOVE), view["y"] => number(view["y"], MOVE) } })
   end
 
+  # @return [Boolean] True for the style that shows the logo and the stats, on a transparent background.
+  def stats_only? = choice("style", STYLES) == "stats"
+
   # @return [Hash] The settings that one format uses. Thus a move of the Story map does not make the
   #   Post again.
-  def for_format(format) = to_h.except("format", *VIEWS.except(format).values.flat_map(&:values))
+  def for_format(format)
+    return to_h.slice(*STATS_ONLY_KEYS) if stats_only?
+
+    to_h.except("format", *VIEWS.except(format).values.flat_map(&:values))
+  end
 
   # @return [Hash] The zoom, x, and y of the map of one format, with symbol keys.
   def view(format) = VIEWS.fetch(format).to_h { |name, key| [ name.to_sym, self[key] ] }

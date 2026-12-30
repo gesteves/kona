@@ -16,6 +16,8 @@ module ShareCardText
   SUBTITLE = 33
   LABEL = 28
   SITE = 22
+  # The label of a stat on a photo. It is larger than LABEL, because the font is thin.
+  STAT_LABEL = 36
 
   # The height of a capital letter, as a share of the font size.
   CAPITALS = { SANS => 0.698, MONO => 0.698, BODY => 0.717 }.freeze

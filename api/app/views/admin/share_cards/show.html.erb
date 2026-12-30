@@ -74,7 +74,10 @@
         </div>
       </wa-details>
 
-      <wa-details summary="<%= t(".text") %>" open>
+      <%# The stats style has no text, map, or chart. Their fields stay in the form, thus the other styles
+          keep their values. %>
+      <% card_only = %(data-share-card-target="cardOnly" #{"hidden" if @card.stats_only?}).html_safe %>
+      <wa-details <%= card_only %> summary="<%= t(".text") %>" open>
         <div class="wa-stack wa-gap-m">
           <wa-input name="settings[title]" label="<%= t(".title") %>" value="<%= @card.setting("title") %>"
                     maxlength="<%= ShareCardSettings::MAX_TEXT_LENGTH %>">
@@ -96,7 +99,7 @@
       </wa-details>
 
       <% if @card.map? %>
-        <wa-details summary="<%= t(".map") %>" open>
+        <wa-details <%= card_only %> summary="<%= t(".map") %>" open>
           <div class="wa-stack wa-gap-m">
             <%# The hidden field is what sends "off": a switch that is off sends nothing. The two fields
                 have the same name, and the server takes the last one. %>
@@ -143,8 +146,8 @@
         </wa-details>
       <% end %>
 
-      <%= render "choices", card: @card, name: "stats", keys: @card.stats, max: ShareCardStats::COUNT %>
-      <%= render "choices", card: @card, name: "charts", keys: @card.charts, max: ShareCardCharts::COUNT %>
+      <%= render "choices", card: @card, name: "stats", keys: @card.stats, max: ShareCardStats::COUNT, unlimited: @card.stats_only?, attributes: nil %>
+      <%= render "choices", card: @card, name: "charts", keys: @card.charts, max: ShareCardCharts::COUNT, unlimited: false, attributes: card_only %>
     <% end %>
 
     <div class="map-editor__preview">

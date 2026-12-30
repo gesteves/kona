@@ -142,6 +142,19 @@ RSpec.describe "Admin share cards", type: :request do
         expect(cards.css("img.share-card__image").map { |image| image["loading"] }).to all(eq("lazy"))
       end
 
+      it "hides the controls that the stats style does not use, and has no maximum of stats" do
+        store.ready("i1", share_card_data)
+        counts = lambda do
+          get "/share-cards/i1"
+          page = Nokogiri::HTML(response.body)
+          %w([data-share-card-target="cardOnly"][hidden] .share-card[data-stats-only] wa-switch[disabled]).map { |css| page.css(css).size }
+        end
+
+        expect(counts.call).to eq([ 0, 0, 2 ])
+        store.save_settings("i1", { "style" => "stats" })
+        expect(counts.call).to eq([ 3, 2, 0 ])
+      end
+
       it "shows only the controls that the activity can use" do
         store.ready("i1", share_card_data("sport" => "Swimming", "route" => [], "world" => nil))
         get "/share-cards/i1"

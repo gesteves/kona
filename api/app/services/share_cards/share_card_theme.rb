@@ -3,6 +3,7 @@
 #
 # ⚠️ The route and its dots are not here: they are on a map, and the map does not change with the mode.
 #
+# @!attribute background [String, nil] Nil for a transparent card.
 # @!attribute heading [Array<String>] The two colors of the gradient of the title and of the stats.
 # @!attribute line [String] The color of each chart that is not the heart rate.
 # @!attribute accent [String] The color of the heart rate. The site keeps its red in the dark mode.
@@ -10,7 +11,7 @@
 ShareCardTheme = Data.define(:background, :text, :secondary, :heading, :logo, :line, :accent, :fill, :grid, :baseline) do
   # @param style [String] A key of ShareCardSettings::STYLES.
   # @return [ShareCardTheme]
-  def self.for(style) = style == "dark" ? self::DARK : self::LIGHT
+  def self.for(style) = { "dark" => self::DARK, "stats" => self::STATS }.fetch(style, self::LIGHT)
 
   # @return [Array<Integer>] The red, green, and blue of the background.
   def background_rgb = background.delete("#").scan(/../).map(&:hex)
@@ -24,4 +25,10 @@ ShareCardTheme::LIGHT = ShareCardTheme.new(
 ShareCardTheme::DARK = ShareCardTheme.new(
   background: "#000000", text: "#EBEBEB", secondary: "#ADADAD", heading: %w[#EEF5FC #CBE2F6], logo: "#EBEBEB",
   line: "#CBE2F6", accent: "#BF0222", fill: 0.25, grid: "#292929", baseline: "#7A7A7A"
+)
+
+# White only, because the owner puts this card on a photo or on a video. It has no chart.
+ShareCardTheme::STATS = ShareCardTheme.new(
+  background: nil, text: "#FFFFFF", secondary: "#FFFFFF", heading: %w[#FFFFFF #FFFFFF], logo: "#FFFFFF",
+  line: nil, accent: nil, fill: nil, grid: nil, baseline: nil
 )

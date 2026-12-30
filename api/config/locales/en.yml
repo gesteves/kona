@@ -525,6 +525,7 @@ en:
       styles:
         dark: "Dark"
         light: "Light"
+        stats: "Stats"
       # The cause of a card with no data, from ShareCardStore#failed.
       errors:
         not_found: "Intervals.icu doesn't have this activity."

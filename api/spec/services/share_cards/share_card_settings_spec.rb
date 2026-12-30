@@ -24,6 +24,15 @@ RSpec.describe ShareCardSettings do
     expect(settings("style" => "x", "format" => "../x").changes).to eq({})
   end
 
+  it "has no maximum of stats in the stats style, and its image uses only them" do
+    keys = %w[time distance climbing power intensity load]
+    given = settings("style" => "stats", "stats" => keys)
+
+    expect(given.for_format("post")).to eq("style" => "stats", "stats" => keys)
+    expect(settings("style" => "stats")["stats"]).to eq(settings["stats"])
+    expect(settings("style" => "dark", "stats" => keys)["stats"]).to eq(keys.first(4))
+  end
+
   it "keeps the position of the map apart for each format" do
     given = settings("story_x" => "12.5", "story_zoom" => "0.5")
 

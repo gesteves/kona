@@ -61,6 +61,17 @@ describe("share-card", () => {
     expect(document.querySelector("input").value).toBe("night");
   });
 
+  it("shows only the controls that the stats style uses", () => {
+    document.querySelector("textarea").insertAdjacentHTML("afterend", '<p data-share-card-target="cardOnly"></p><p data-share-card-target="limit"></p>');
+    const [text, limit] = document.querySelectorAll("p");
+    const state = () => [text.hidden, limit.dataset.choiceLimitUnlimitedValue, document.querySelectorAll("[data-stats-only]").length];
+
+    controller.selectStyle({ currentTarget: { value: "stats" } });
+    expect(state()).toEqual([true, "true", 2]);
+    controller.selectStyle({ currentTarget: { value: "light" } });
+    expect(state()).toEqual([false, "false", 0]);
+  });
+
   it("asks for one image again", () => {
     images.forEach((image) => image.dispatchEvent(new Event("error")));
     document.querySelector("[data-state] button").click();

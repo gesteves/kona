@@ -26,6 +26,9 @@ class ShareCardPresenter
 
   def setting(key) = @settings[key]
 
+  # @return [Boolean] True when the card shows the logo and the stats only.
+  def stats_only? = @settings.stats_only?
+
   # @return [Boolean] True when Claude can write a summary of the planned workout.
   def summary? = @data["planned"].present? && ActivityDescription::Llm.configured?
 

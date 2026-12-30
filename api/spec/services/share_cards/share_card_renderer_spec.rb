@@ -145,10 +145,38 @@ RSpec.describe ShareCardRenderer do
     expect(Nokogiri::XML(svgs.last).css("circle").map { |circle| circle["fill"] }).to eq(light_dots)
   end
 
+  describe "the stats style" do
+    it "shows the logo and each selected stat, on a transparent card" do
+      card = render({}, { "style" => "stats", "stats" => %w[time distance climbing power load] })
+
+      expect(texts).to eq([ "TIME", "2:00:48", "DISTANCE", "72.4 km", "CLIMBING", "402 m", "AVG POWER", "212 W", "TSS", "116" ])
+      expect([ card.size, card.bands, card.getpoint(5, 5).last ]).to eq([ [ 1080, 1920 ], 4, 0 ])
+      expect(card.extract_band(3).max).to eq(255)
+      expect(ShareCardMap).not_to have_received(:build)
+    end
+
+    it "makes many stats smaller, thus they stay between the controls of Instagram" do
+      stats = ShareCardStats::KEYS.index_with { [ "1:23", nil ] }
+      card = render({ "stats" => stats }, { "style" => "stats", "stats" => stats.keys })
+      _, top, _, height = card.extract_band(3).find_trim(background: [ 0 ])
+
+      expect(top).to be_between(249, 260)
+      expect(top + height).to be <= 1671
+    end
+
+    it "shows the logo with no stat, and has no map to move" do
+      data = share_card_data
+      card = described_class.new(data: data, settings: ShareCardSettings.new(data, "style" => "stats", "stats" => []), format: "post")
+
+      expect(Vips::Image.new_from_buffer(card.render, "").size).to eq([ 1080, 1350 ])
+      expect(card.render_map).to be_nil
+    end
+  end
+
   # ⚠️ The site and the cards must not have different colors.
   it "has only colors of the site" do
     site = Rails.root.join("../web/source/stylesheets/base/_props.scss").read.scan(/#\h{6}\b|#\h{3}\b/).map(&:upcase) + %w[#FFFFFF #000000 #666666]
-    colors = [ ShareCardTheme::LIGHT, ShareCardTheme::DARK ].flat_map { |theme| theme.to_h.except(:fill).values.flatten }
+    colors = [ ShareCardTheme::LIGHT, ShareCardTheme::DARK, ShareCardTheme::STATS ].flat_map { |theme| theme.to_h.except(:fill).values.flatten.compact }
     expect(colors - site).to be_empty
   end
 
