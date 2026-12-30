@@ -6,7 +6,23 @@ module ShareCardMap
   # @!attribute image [Vips::Image] The map, at the exact size of the frame with its bleed.
   # @!attribute points [Array<Array(Float, Float)>] The route, in pixels from the top left corner.
   # @!attribute credit [String, nil] The credit to draw. Mapbox puts its own credit in the image.
-  Result = Data.define(:image, :points, :credit)
+  # @!attribute labels [Array(Vips::Image, Vips::Image), nil] The labels of the map on black, and the
+  #   same labels on white. Nil for a map with no labels.
+  Result = Data.define(:image, :points, :credit, :labels) do
+    def initialize(labels: nil, **) = super
+
+    # Puts the labels of the map on top of the route. The two images are different only where the
+    # background shows, thus the difference is the share of the background in each pixel.
+    # @param drawn [Vips::Image] The map with the route on it, at the top left corner of the image.
+    # @return [Vips::Image]
+    def with_labels(drawn)
+      return drawn if labels.nil?
+
+      black, white = labels
+      area = drawn.crop(0, 0, black.width, black.height)
+      drawn.insert((area * ((white - black) / 255.0) + black).cast(:uchar).copy(interpretation: :srgb), 0, 0)
+    end
+  end
 
   # The part of a map that a card shows.
   # @!attribute top [Integer] The pixels at the top that the route must not use.

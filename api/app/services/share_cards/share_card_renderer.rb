@@ -32,6 +32,12 @@ class ShareCardRenderer
   SECTION = 56
   CONTENT_WIDTH = WIDTH - 2 * MARGIN
 
+  # The dots at the start and at the finish of the route.
+  DOT_RADIUS = 16
+  DOT_OUTLINE = 5
+  DOT_DARK = "#061523".freeze
+  DOT_START = "#9DD665".freeze
+
   # The scale of the "stats" format, when its stats fit at that size.
   STATS_SCALE = 1.75
 
@@ -77,7 +83,9 @@ class ShareCardRenderer
 
     canvas = Vips::Image.black(WIDTH, @format.height, bands: 3).linear([ 1 ] * 3, @theme.background_rgb).cast(:uchar).copy(interpretation: :srgb)
     canvas = canvas.insert(map.image, 0, 0) if map
-    canvas.composite(Vips::Image.svgload_buffer(svg), :over).flatten(background: @theme.background_rgb).pngsave_buffer(strip: true)
+    card = canvas.composite(Vips::Image.svgload_buffer(svg), :over).flatten(background: @theme.background_rgb)
+    card = map.with_labels(card) if map
+    card.pngsave_buffer(strip: true)
   end
 
   # The map and the route only, with a bleed, for the page to move below the pointer.
@@ -91,7 +99,8 @@ class ShareCardRenderer
 
     width, height = map.image.width, map.image.height
     svg = document(route_svg(map, width, height), width, height)
-    map.image.composite(Vips::Image.svgload_buffer(svg), :over).flatten(background: 255).jpegsave_buffer(Q: 80, strip: true)
+    drawn = map.image.composite(Vips::Image.svgload_buffer(svg), :over).flatten(background: 255)
+    map.with_labels(drawn).jpegsave_buffer(Q: 80, strip: true)
   end
 
   private
@@ -180,15 +189,25 @@ class ShareCardRenderer
     svg << "</g>"
   end
 
+  # A green dot with a white outline.
+  # @return [String]
   def start_dot(x, y)
-    %(<circle cx="#{x.round(1)}" cy="#{y.round(1)}" r="21" fill="#fff"/><circle cx="#{x.round(1)}" cy="#{y.round(1)}" r="16" fill="#0F3557"/>)
+    x, y = x.round(1), y.round(1)
+    %(<circle cx="#{x}" cy="#{y}" r="#{DOT_RADIUS + DOT_OUTLINE}" fill="#fff"/><circle cx="#{x}" cy="#{y}" r="#{DOT_RADIUS}" fill="#{DOT_START}"/>)
   end
 
-  # The finish has a checkered dot, thus the two dots are different by more than their color.
+  # A dark dot with the squares of a checkered flag, thus the two dots are different by more than
+  # their color.
+  # @return [String]
   def finish_dot(x, y)
     x, y = x.round(1), y.round(1)
-    %(<circle cx="#{x}" cy="#{y}" r="21" fill="#fff"/><circle cx="#{x}" cy="#{y}" r="16" fill="#061523"/>) +
-      %(<path d="M#{x},#{y} v-16 a16,16 0 0 1 16,16z M#{x},#{y} v16 a16,16 0 0 1 -16,-16z" fill="#fff"/>)
+    cell = DOT_RADIUS * 0.47
+    squares = [ [ -1, -1 ], [ 1, -1 ], [ 0, 0 ], [ -1, 1 ], [ 1, 1 ] ].map do |column, row|
+      %(<rect x="#{(x + (column - 0.5) * cell).round(2)}" y="#{(y + (row - 0.5) * cell).round(2)}" width="#{cell.round(2)}" height="#{cell.round(2)}"/>)
+    end
+    %(<circle cx="#{x}" cy="#{y}" r="#{DOT_RADIUS + DOT_OUTLINE}" fill="#fff"/><circle cx="#{x}" cy="#{y}" r="#{DOT_RADIUS}" fill="#{DOT_DARK}"/>) +
+      %(<clipPath id="flag"><circle cx="#{x}" cy="#{y}" r="#{DOT_RADIUS - 3}"/></clipPath>) +
+      %(<g clip-path="url(#flag)" fill="#fff">#{squares.join}</g>)
   end
 
   def credit_svg(credit)

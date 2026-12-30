@@ -20,11 +20,33 @@ RSpec.describe ShareCardMap do
       expect(HTTParty).to have_received(:get).with(%r{\Ahttps://api\.mapbox\.com/styles/v1/mapbox/[\w-]+/static/-119\.25\d*,46\.25\d*,[\d.]+,0/540x150@2x\?access_token=pk\.test\z}, anything)
     end
 
-    it "keeps the map, thus an edit of the text makes no request" do
+    it "keeps the map and its labels, thus an edit of the text makes no request" do
       stub_streamed_get(body: png(1080, 300))
       2.times { ShareCardMap.build(route: route, frame: frame, world: nil, style: style) }
 
+      expect(HTTParty).to have_received(:get).exactly(3).times
+    end
+
+    it "gets the labels on black and on white, at the position of the map" do
+      stub_streamed_get(body: png(1080, 300))
+      result = ShareCardMap.build(route: route, frame: frame, world: nil, style: style)
+
+      expect(result.labels.size).to eq(2)
+      %w[000000 ffffff].each do |color|
+        expect(HTTParty).to have_received(:get).with(%r{/static/geojson\([^/]*%23#{color}[^/]*\)/-119\.25\d*,46\.25\d*,[\d.]+,0/540x150@2x\?.*before_layer=road-label\z}, anything)
+      end
+    end
+
+    it "gets one image only for a style with no labels" do
+      stub_streamed_get(body: png(1080, 300))
+      result = ShareCardMap.build(route: route, frame: frame, world: nil, style: "mapbox://styles/mapbox/satellite-v9")
+
+      expect(result.labels).to be_nil
       expect(HTTParty).to have_received(:get).once
+    end
+
+    it "knows the label layer of each other style" do
+      expect(described_class::LABEL_LAYERS.keys).to match_array(StaticMap::STYLE_PRESETS.keys - [ "mapbox://styles/mapbox/satellite-v9" ])
     end
 
     it "gives a larger map with the bleed, at the same position" do
@@ -34,7 +56,7 @@ RSpec.describe ShareCardMap do
       end
 
       expect(large.zip(card).map { |a, b| a - b }).to match([ be_within(0.1).of(540), be_within(0.1).of(500) ])
-      expect(HTTParty).to have_received(:get).with(%r{,0/1080x650@2x}, anything)
+      expect(HTTParty).to have_received(:get).with(%r{,0/1080x650@2x}, anything).at_least(:once)
     end
 
     it "moves the route by the pixels of the owner" do
@@ -95,6 +117,28 @@ RSpec.describe ShareCardMap do
       end
 
       expect(far).to be < near
+    end
+  end
+
+  describe ShareCardMap::Result do
+    # @return [Vips::Image] An image of 3x1, with one gray value for each pixel.
+    def grays(*values, height: 1)
+      row = Vips::Image.new_from_array([ values ]).cast(:uchar)
+      row.bandjoin([ row, row ]).copy(interpretation: :srgb).embed(0, 0, 3, height, extend: :black)
+    end
+
+    # The first pixel has no label, the second has an opaque label, and the third has a half of one.
+    it "puts the labels on the route, and changes nothing below the map" do
+      result = described_class.new(image: nil, points: [], credit: nil, labels: [ grays(0, 40, 0), grays(255, 40, 127) ])
+      card = result.with_labels(grays(200, 200, 200, height: 2))
+
+      expect((0..2).map { |x| card.getpoint(x, 0).first }).to match([ 200, 40, be_within(1).of(100) ])
+      expect(card.size).to eq([ 3, 2 ])
+    end
+
+    it "changes nothing for a map with no labels" do
+      drawn = grays(1, 2, 3)
+      expect(described_class.new(image: nil, points: [], credit: nil).with_labels(drawn)).to be(drawn)
     end
   end
 

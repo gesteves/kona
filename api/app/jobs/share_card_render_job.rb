@@ -25,6 +25,9 @@ class ShareCardRenderJob < ApplicationJob
       card = ShareCardRenderer.new(data: data, settings: ShareCardSettings.new(data, settings), format: format)
       image = part == "map" ? card.render_map : card.render
       image ? store.save_image(image_key, image) : store.fail_image(image_key)
+      # ⚠️ Ruby does not see the memory of libvips, thus it keeps the images of many renders if this
+      # does not ask for a collection.
+      GC.start
     end
   rescue StandardError => e
     Rails.logger.error("Share card: could not render #{id} (#{e.class}: #{e.message})")
