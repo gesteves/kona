@@ -22,6 +22,7 @@ namespace :redis do
       [ "mastodon",             MastodonCredentials::REDIS_KEY ],
       [ "strava",               StravaCredentials::REDIS_KEY ],
       [ "threads",              ThreadsCredentials::REDIS_KEY ],
+      [ "instagram",            InstagramCredentials::REDIS_KEY ],
       [ "trainerroad",          TrainerRoadCredentials::REDIS_KEY ],
       [ "standard.site prints", StandardSite::FINGERPRINTS_KEY ]
     ]

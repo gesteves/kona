@@ -66,7 +66,8 @@ That one instance holds three kinds of data, and only the first kind comes back 
 1. The cache. `ApplicationService#cached_json` writes each key, and `font-awesome:icon:*` and
    `blurhash:svg:*` are the two large families. Each key has a TTL.
 2. The locks and the idempotency records, for example `build:trigger_lock`, `threads:published:*`,
-   and `mastodon:status:*`, and the photos of a draft on the Social media page, `social:photo:*`.
+   `instagram:published:*`, and `mastodon:status:*`, and the photos of a draft on the Social media
+   page, `social:photo:*`.
    `share_cards:*` holds the share cards and the settings of the owner for them, for 90 days.
    Each key has a TTL. `contentful:uploads`, the history of the media uploader, is the one
    exception: it has no TTL. `UploadLibrary#stage` prunes it, and it is not the only copy of

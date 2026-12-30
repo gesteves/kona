@@ -14,6 +14,7 @@ const page = `
       <img src="/story" data-share-card-target="image" data-action="load->share-card#loaded error->share-card#failed">
       <button data-action="share-card#retry"></button>
       <button data-share-card-target="share" data-action="share-card#share" hidden disabled></button>
+      <button data-share-card-target="story" disabled></button>
       <form action="/share-cards/i1/post/story?old=1" data-share-card-target="compose"></form>
     </div>
     <div data-share-card-target="preview" data-state="loading" data-format="post" hidden>
@@ -44,6 +45,16 @@ describe("share-card", () => {
     element.dispatchEvent(new CustomEvent("map-preview:render", { detail: { query: "a=1" } }));
     // ⚠️ Without this, the social post gets the card from before the edit.
     expect(document.querySelector("form").action).toMatch(/\/share-cards\/i1\/post\/story\?a=1$/);
+  });
+
+  it("lets the owner post the story only while its image is ready", () => {
+    const story = document.querySelector("[data-share-card-target=story]");
+    images[1].dispatchEvent(new Event("load"));
+    expect(story.disabled).toBe(true);
+    images[0].dispatchEvent(new Event("load"));
+    expect(story.disabled).toBe(false);
+    element.dispatchEvent(new CustomEvent("map-preview:render", { detail: { query: "a=1" } }));
+    expect(story.disabled).toBe(true);
   });
 
   it("shows the card of the aspect ratio", () => {

@@ -10,7 +10,7 @@ import { toast } from "../lib/toast";
  * sends `map-preview:render` at that moment.
  */
 export default class extends Controller {
-  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle", "cardOnly", "limit", "share"];
+  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle", "cardOnly", "limit", "share", "story"];
   static values = { summaryUrl: String };
 
   /** Reads the state of each image, because one can load before this controller starts. */
@@ -31,8 +31,8 @@ export default class extends Controller {
   }
 
   /**
-   * After an edit, marks each image as in progress, and gives the new settings to the forms that start
-   * a social post.
+   * After an edit, marks each image as in progress, and gives the new settings to the forms that post
+   * the card.
    * @param {CustomEvent} event `detail.query` is the query string of the settings.
    */
   loading({ detail: { query } }) {
@@ -164,7 +164,8 @@ export default class extends Controller {
   setState(image, state) {
     const preview = this.previewTargets.find((candidate) => candidate.contains(image));
     preview.dataset.state = state;
-    const share = this.shareTargets.find((button) => preview.contains(button));
-    if (share) share.disabled = state !== "ready";
+    [...this.shareTargets, ...this.storyTargets].forEach((button) => {
+      if (preview.contains(button)) button.disabled = state !== "ready";
+    });
   }
 }

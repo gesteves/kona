@@ -137,6 +137,7 @@ en:
     # name is in one place.
     networks:
       bluesky: "Bluesky"
+      instagram: "Instagram"
       mastodon: "Mastodon"
       strava: "Strava"
       threads: "Threads"
@@ -168,6 +169,7 @@ en:
         unnamed: "Connected."
       summary:
         bluesky: "Shares posts to Bluesky and publishes the site as Standard.site records."
+        instagram: "Posts share cards to your Instagram story."
         mastodon: "Shares posts to Mastodon."
         strava: "Names and describes your activities, and powers the monthly totals widget."
         threads: "Shares posts to Threads."
@@ -179,6 +181,10 @@ en:
         consequence: "Reconnect before the token expires."
         expired: "The Threads token expired. Reconnect to keep posting."
         expired_on: "The Threads token expired on %{date}. Reconnect to keep posting."
+      instagram:
+        consequence: "Reconnect before the token expires."
+        expired: "The Instagram token expired. Reconnect to keep posting."
+        expired_on: "The Instagram token expired on %{date}. Reconnect to keep posting."
       strava:
         consequence: "Activity descriptions and the monthly totals widget are paused until you reconnect."
       whoop:
@@ -229,6 +235,14 @@ en:
         no_token: "Strava didn't return an access token. Try connecting again."
         unconfigured: "Strava isn't configured. Set STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET."
         unauthorized: "Strava didn't authorize the app (%{error})."
+
+    instagram:
+      flash:
+        connected: "Instagram connected."
+        disconnected: "Instagram disconnected."
+        no_token: "Instagram didn't return an access token. Try connecting again."
+        unconfigured: "Instagram isn't configured. Set INSTAGRAM_APP_ID and INSTAGRAM_APP_SECRET."
+        unauthorized: "Instagram didn't authorize the app (%{error})."
 
     threads:
       flash:
@@ -487,6 +501,14 @@ en:
         share: "Share"
         share_failed: "Couldn't share this image. Try again."
         show_map: "Show map"
+        story: "Post to Instagram"
+        # The confirmation, because the app cannot delete a story.
+        story_cancel: "Cancel"
+        story_confirm: "Post"
+        story_disconnected: "Instagram isn't connected. Connect it on the Connected apps page, then try again."
+        story_sent: "Posting to your Instagram story. It may take a minute to show up."
+        story_text: "This posts the card to %{account} right away. To delete it, use the Instagram app."
+        story_title: "Post to your Instagram story?"
         style: "Style"
         subtitle: "Subtitle"
         text: "Text"

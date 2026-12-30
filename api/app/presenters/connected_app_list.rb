@@ -7,13 +7,13 @@
 class ConnectedAppList
   include Rails.application.routes.url_helpers
 
-  # ⚠️ A card is in the list only when its integration can operate. Whoop, Threads, and Strava
-  # need credentials in the environment, thus without those their method gives nil and no card
+  # ⚠️ A card is in the list only when its integration can operate. Whoop, Threads, Instagram,
+  # and Strava need credentials in the environment, thus without those their method gives nil and no card
   # offers an action that cannot work. For Bluesky, Mastodon, and TrainerRoad the credentials are
   # the connection, thus those cards are always here and the list is never empty.
   # @return [Array<ConnectedAppPresenter>]
   def all
-    @all ||= [ bluesky_app, mastodon_app, strava_app, threads_app, trainer_road_app, whoop_app ].compact
+    @all ||= [ bluesky_app, instagram_app, mastodon_app, strava_app, threads_app, trainer_road_app, whoop_app ].compact
   end
 
   # @return [Array<ConnectedAppPresenter>] The apps that are connected but do not work.
@@ -49,7 +49,16 @@ class ConnectedAppList
     return unless service.configured?
 
     card(:threads, service, connect_path: threads_authorize_path, disconnect_path: threads_connection_path) do
-      threads_error_message(service)
+      meta_error_message(:threads, service)
+    end
+  end
+
+  def instagram_app
+    service = Instagram.new
+    return unless service.configured?
+
+    card(:instagram, service, connect_path: instagram_authorize_path, disconnect_path: instagram_connection_path) do
+      meta_error_message(:instagram, service)
     end
   end
 
@@ -84,10 +93,12 @@ class ConnectedAppList
   end
 
   # ⚠️ The card must say two things: that a refresh was refused, while the token is still good,
-  # and that the token expired. An expired Threads token needs a new authorization, and
+  # and that the token expired. An expired token of Meta needs a new authorization, and
   # `connected?` stays true with that token in the store.
+  # @param key [Symbol] :threads or :instagram.
+  # @param service [MetaAccount]
   # @return [String, nil] A sentence for the card, or nil when the connection works.
-  def threads_error_message(service)
+  def meta_error_message(key, service)
     return unless service.connected?
 
     if service.expired?
@@ -95,12 +106,12 @@ class ConnectedAppList
       # is optional, thus the code selects a whole sentence.
       date = formatted_date(service.expires_at)
       if date
-        I18n.t("admin.connected_apps.threads.expired_on", date: date)
+        I18n.t("admin.connected_apps.#{key}.expired_on", date: date)
       else
-        I18n.t("admin.connected_apps.threads.expired")
+        I18n.t("admin.connected_apps.#{key}.expired")
       end
     else
-      refresh_error_message(:threads, service.refresh_error)
+      refresh_error_message(key, service.refresh_error)
     end
   end
 
@@ -122,7 +133,7 @@ class ConnectedAppList
     end
   end
 
-  # Whoop, Threads, and Strava each keep their tokens in Redis after the service refuses them.
+  # Whoop, Threads, Instagram, and Strava each keep their tokens in Redis after the service refuses them.
   # Thus `connected?` alone cannot show whether an integration works, and the scheduled refresh
   # job would continue to fail below a green badge.
   # @param key [Symbol] The key of the app.

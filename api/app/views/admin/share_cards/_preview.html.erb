@@ -58,6 +58,30 @@
     <%= t("admin.share_cards.show.share") %>
   </wa-button>
 
+  <% if format == "story" && instagram_account %>
+    <div>
+      <%# The share-card controller puts this button on when the image is ready. %>
+      <wa-button class="share-card__compose" type="button" appearance="outlined" variant="neutral" disabled
+                 data-share-card-target="story" data-dialog="open share-card-story">
+        <%= slotted_icon_svg("classic", "brands", "instagram") %>
+        <%= t("admin.share_cards.show.story") %>
+      </wa-button>
+
+      <%# ⚠️ It is in this div for the same reason as the reset dialog of the page. %>
+      <wa-dialog id="share-card-story" label="<%= t("admin.share_cards.show.story_title") %>" data-controller="dialog">
+        <p><%= t("admin.share_cards.show.story_text", account: instagram_account) %></p>
+
+        <%= form_with url: share_card_story_path(card.id, query), method: :post, id: "share-card-story-form", data: { share_card_target: "compose" } do %>
+          <%= hidden_field_tag :key, SecureRandom.hex(16), id: nil %>
+        <% end %>
+        <wa-button slot="footer" appearance="outlined" data-dialog="close"><%= t("admin.share_cards.show.story_cancel") %></wa-button>
+        <wa-button slot="footer" type="submit" form="share-card-story-form" variant="brand" appearance="accent">
+          <%= t("admin.share_cards.show.story_confirm") %>
+        </wa-button>
+      </wa-dialog>
+    </div>
+  <% end %>
+
   <%# A social post takes a JPEG, which has no transparency. %>
   <% if views %>
     <%= form_with url: share_card_compose_path(card.id, format, query), method: :post, data: { share_card_target: "compose" } do %>

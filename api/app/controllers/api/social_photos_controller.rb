@@ -1,5 +1,5 @@
 module Api
-  # Gives one staged photo of the Social media page to Meta, which GETs each image of a Threads post
+  # Gives one staged photo to Meta, which GETs each image of a Threads post or an Instagram story
   # from its URL. Refer to SocialPhotos.public_url.
   class SocialPhotosController < BaseController
     # This is public, on purpose: Meta sends no token. The signature in the path is the permission.

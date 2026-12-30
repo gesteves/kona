@@ -145,6 +145,11 @@ Rails.application.routes.draw do
       get    "connected-apps/threads/callback"  => "threads#callback",  as: :threads_callback
       delete "connected-apps/threads"           => "threads#destroy",   as: :threads_connection
 
+      # Instagram does the same OAuth round trip as Threads.
+      get    "connected-apps/instagram/authorize" => "instagram#authorize", as: :instagram_authorize
+      get    "connected-apps/instagram/callback"  => "instagram#callback",  as: :instagram_callback
+      delete "connected-apps/instagram"           => "instagram#destroy",   as: :instagram_connection
+
       # Strava does the same OAuth round trip as Threads, with app credentials from the environment.
       get    "connected-apps/strava/authorize" => "strava#authorize", as: :strava_authorize
       get    "connected-apps/strava/callback"  => "strava#callback",  as: :strava_callback
@@ -245,6 +250,7 @@ Rails.application.routes.draw do
         get   "preview/:format_name"  => "share_cards#preview",  as: :share_card_preview,  constraints: { format_name: /story|post|stats/ }
         get   "map/:format_name"      => "share_cards#map",      as: :share_card_map,      constraints: { format_name: /story|post/ }
         post  "post/:format_name"     => "share_cards#compose",  as: :share_card_compose,  constraints: { format_name: /story|post/ }
+        post  "story"            => "share_cards#story",    as: :share_card_story
       end
     end
   end

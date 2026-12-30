@@ -303,6 +303,29 @@ RSpec.describe "Admin connected apps", type: :request do
     end
   end
 
+  describe "the Instagram card" do
+    before { sign_in! }
+
+    it "is on the page only with the Meta app credentials" do
+      stub_env("INSTAGRAM_APP_ID" => nil, "INSTAGRAM_APP_SECRET" => nil)
+      get "/connected-apps"
+      expect(response.body).not_to include("/connected-apps/instagram")
+
+      stub_env("INSTAGRAM_APP_ID" => "app-id", "INSTAGRAM_APP_SECRET" => "app-secret")
+      get "/connected-apps"
+      expect(response.body).to include(I18n.t("admin.connected_apps.summary.instagram"), "/connected-apps/instagram/authorize")
+    end
+
+    it "says so when the token expired" do
+      stub_env("INSTAGRAM_APP_ID" => "app-id", "INSTAGRAM_APP_SECRET" => "app-secret")
+      InstagramCredentials.store_account(access_token: "a-token", expires_in: 60, user_id: "1", username: "me")
+      $redis.hset(InstagramCredentials::REDIS_KEY, "expires_at", Time.utc(2026, 8, 20, 12).iso8601)
+      get "/connected-apps"
+
+      expect(response.body).to include("#{t_before("admin.connected_apps.instagram.expired_on", :date)}August 20, 2026")
+    end
+  end
+
   describe "the Threads card" do
     before do
       sign_in!
