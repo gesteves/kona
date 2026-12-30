@@ -8,8 +8,8 @@ RSpec.describe "redis:export and redis:import" do
   # ⚠️ WhoopCredentials holds no hash: the Whoop tokens are in the keys of Whoop#durable_keys.
   # Each other class with encrypted credentials keeps one hash at its REDIS_KEY.
   credential_classes = Dir[Rails.root.join("app/**/*.rb")]
-    .select { |path| File.read(path).include?("include EncryptedCredentials") }
-    .map { |path| File.read(path)[/^class (\w+)/, 1].constantize }
+    .select { |path| File.read(path).match?(/include (Encrypted|Meta)Credentials/) }
+    .filter_map { |path| File.read(path)[/^class (\w+)/, 1]&.constantize }
     .reject { |klass| klass == WhoopCredentials }
 
   let(:file) { Rails.root.join("tmp", "redis-rake-spec-#{SecureRandom.hex(4)}.json").to_s }
@@ -43,7 +43,7 @@ RSpec.describe "redis:export and redis:import" do
   end
 
   it "finds each class with encrypted credentials, thus this spec covers a new one" do
-    expect(credential_classes).to include(BlueskyCredentials, MastodonCredentials, StravaCredentials,
+    expect(credential_classes).to include(BlueskyCredentials, InstagramCredentials, MastodonCredentials, StravaCredentials,
                                           ThreadsCredentials, TrainerRoadCredentials)
   end
 

@@ -21,6 +21,10 @@ module Admin
     # The limits of the call to Claude in #summary, for the same rack-timeout.
     SUMMARY_LIMITS = { timeout: 15, max_retries: 0 }.freeze
 
+    # The key that the form of a story carries, and how long it stays spent.
+    STORY_KEY = /\A\h{32}\z/
+    STORY_LOCK_TTL = 1.day.to_i
+
     # GET /share-cards
     #
     # ⚠️ It makes no request to Intervals.icu. The frame of the page gets the list from #activities.
@@ -52,6 +56,8 @@ module Admin
       @card = ShareCardPresenter.new(id: id, record: store.activity(id), settings: settings_params || store.settings(id))
       @query = settings_params ? { settings: settings_params } : {}
       @worker_running = worker_running? if @card.processing?
+      instagram = Instagram.new
+      @instagram_account = instagram.account_label if instagram.usable?
     end
 
     # PATCH /share-cards/:id
@@ -137,20 +143,45 @@ module Admin
     #
     # Puts the card and its alt text in a new draft on the Social media page. It posts nothing.
     def compose
-      data = store.data(id)
-      return redirect_to(share_card_path(id), status: :see_other) if data.nil?
+      with_photo(params[:format_name]) do |photo|
+        redirect_to social_path(photo: photo), status: :see_other
+      end
+    end
 
-      settings = card_settings(data)
-      image = wait_for_image(data, settings, params[:format_name])
-      return redirect_to(share_card_path(id), status: :see_other, alert: t("admin.share_cards.show.render_failed")) unless image.is_a?(String)
+    # POST /share-cards/:id/story
+    #
+    # Posts the 9:16 card to the Instagram story. The page asks for a confirmation.
+    #
+    # ⚠️ The key of the form is good for one story, thus a double click posts one. The page gets a new
+    # key at each load, thus the owner can post the card again on purpose.
+    def story
+      key = params[:key].to_s
+      return head :unprocessable_content unless key.match?(STORY_KEY)
+      return redirect_to(share_card_path(id), status: :see_other, alert: t("admin.share_cards.show.story_disconnected")) unless Instagram.new.usable?
 
-      redirect_to social_path(photo: store_photo(image, ShareCardAltText.build(data, settings))), status: :see_other
+      with_photo("story") do |photo|
+        InstagramStoryJob.perform_async(photo, key) if $redis.set("instagram:story:#{key}", "1", nx: true, ex: STORY_LOCK_TTL)
+        redirect_to share_card_path(id), status: :see_other, notice: t("admin.share_cards.show.story_sent")
+      end
     end
 
     private
 
     # @return [ShareCardSettings] The settings of the request, or the stored ones.
     def card_settings(data) = ShareCardSettings.new(data, settings_params || store.settings(id))
+
+    # Makes the photo of a card, or sends the owner back to the page with a message when there is no image.
+    # @yieldparam photo [String] The id in SocialPhotos.
+    def with_photo(format)
+      data = store.data(id)
+      return redirect_to(share_card_path(id), status: :see_other) if data.nil?
+
+      settings = card_settings(data)
+      image = wait_for_image(data, settings, format)
+      return redirect_to(share_card_path(id), status: :see_other, alert: t("admin.share_cards.show.render_failed")) unless image.is_a?(String)
+
+      yield store_photo(image, ShareCardAltText.build(data, settings))
+    end
 
     # Makes the JPEG that the social networks take.
     # @return [String] The id in SocialPhotos.

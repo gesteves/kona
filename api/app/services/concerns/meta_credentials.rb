@@ -1,0 +1,84 @@
+# The access token of a connected account of Meta (Threads or Instagram), and the record of a refused
+# refresh. Redis holds them, and the OAuth round trip on the Connected apps page of the admin writes
+# them. An includer makes no network call, thus it is not an ApplicationService.
+#
+# An includer declares `REDIS_KEY` and `ENCRYPTION_SALT`, as EncryptedCredentials needs.
+#
+# ⚠️ The app credentials are not here: they come from the environment. This store holds the part that
+# belongs to the account.
+#
+# ⚠️ The access token is encrypted in the store (refer to EncryptedCredentials). It posts as the owner.
+module MetaCredentials
+  extend ActiveSupport::Concern
+  include EncryptedCredentials
+
+  # Meta refuses a refresh of a token that is less than 24 hours old. The margin keeps the app off
+  # that limit when the clocks do not agree.
+  MIN_TOKEN_AGE = 25.hours
+
+  # The life of a long-lived token, for a response with no `expires_in`. ⚠️ Without this default a
+  # missing value gives a token that expires at once, and `refresh!` then never touches it.
+  DEFAULT_TOKEN_LIFETIME = 60.days
+
+  Credentials = Data.define(:access_token, :user_id, :username, :issued_at, :expires_at, :refresh_error) do
+    # @return [Boolean] True if an account is connected now.
+    def usable? = access_token.present?
+
+    # ⚠️ The scheduled job must count a token below MIN_TOKEN_AGE as "not yet" and never as a
+    # failure, or the card says "Needs attention" for a connection that a person made minutes ago.
+    # @return [Boolean] True if the token is old enough to refresh.
+    def refreshable? = usable? && issued_at.present? && issued_at <= MIN_TOKEN_AGE.ago
+
+    # ⚠️ A token that expired is dead for all time: Meta gives no method to renew one, and the
+    # owner must authorize the app again.
+    # @return [Boolean] True if the token passed its expiry time.
+    def expired? = expires_at.present? && expires_at <= Time.current
+  end
+
+  class_methods do
+    # Everything that the flow stored.
+    # @return [Credentials] Its members are nil when the store has nothing.
+    def fetch
+      stored = $redis.hgetall(self::REDIS_KEY) || {}
+
+      Credentials.new(
+        access_token: decrypt(stored["access_token"]),
+        user_id: stored["user_id"].presence,
+        username: stored["username"].presence,
+        issued_at: parse_time(stored["issued_at"]),
+        expires_at: parse_time(stored["expires_at"]),
+        refresh_error: RefreshError.decode(stored["refresh_error"])
+      )
+    end
+
+    # @return [Boolean] True if an account is connected now.
+    def connected? = fetch.usable?
+
+    # Stores the account at the end of the OAuth round trip.
+    # @param access_token [String] The long-lived token.
+    # @param expires_in [Integer, nil] The seconds that Meta gives it.
+    def store_account(access_token:, expires_in:, user_id:, username:)
+      $redis.hset(self::REDIS_KEY, "user_id", user_id.to_s, "username", username.to_s)
+      store_access_token(access_token: access_token, expires_in: expires_in)
+    end
+
+    # Stores a token, and the times that go with it. A refresh gives a new token for the same
+    # account, thus this keeps the user id and the name.
+    #
+    # It also removes the record of a refused refresh: a token that arrives is the correction.
+    # @param expires_in [Integer, nil] The seconds that Meta gives it. With no value, or a value that
+    #   is not positive, the token gets DEFAULT_TOKEN_LIFETIME.
+    def store_access_token(access_token:, expires_in:)
+      now = Time.current
+      lifetime = expires_in.to_i.positive? ? expires_in.to_i.seconds : DEFAULT_TOKEN_LIFETIME
+
+      $redis.hset(
+        self::REDIS_KEY,
+        "access_token", encrypt(access_token),
+        "issued_at", now.utc.iso8601,
+        "expires_at", (now + lifetime).utc.iso8601
+      )
+      forget_refresh_error
+    end
+  end
+end

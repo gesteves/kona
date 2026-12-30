@@ -320,6 +320,54 @@ RSpec.describe "Admin share cards", type: :request do
         expect(flash[:alert]).to eq(I18n.t("admin.share_cards.show.render_failed"))
       end
 
+      describe "the Instagram story" do
+        let(:key) { "a" * 32 }
+        let(:png) { Vips::Image.black(108, 192, bands: 3).copy(interpretation: :srgb).pngsave_buffer }
+
+        before do
+          stub_env("INSTAGRAM_APP_ID" => "app-id", "INSTAGRAM_APP_SECRET" => "app-secret")
+          InstagramCredentials.store_account(access_token: "a-token", expires_in: 60.days.to_i, user_id: "1", username: "gtt")
+          InstagramStoryJob.jobs.clear
+          answer_with { |image_key| store.save_image(image_key, png) }
+        end
+
+        it "has a button on the 9:16 card only, and only with an account that can post" do
+          get "/share-cards/i1"
+          expect(response.body.scan('data-share-card-target="story"').size).to eq(1)
+          expect(response.body).to include(words("show.story_text", account: "@gtt"), 'action="/share-cards/i1/story"')
+
+          $redis.hset(InstagramCredentials::REDIS_KEY, "expires_at", 1.hour.ago.utc.iso8601)
+          get "/share-cards/i1"
+          expect(response.body).not_to include('data-share-card-target="story"', "/share-cards/i1/story")
+        end
+
+        it "posts the card with the settings of the page, one time for each key" do
+          2.times { post "/share-cards/i1/story?settings[title]=Mine", params: { key: key } }
+
+          expect(response).to redirect_to("/share-cards/i1")
+          expect(flash[:notice]).to eq(I18n.t("admin.share_cards.show.story_sent"))
+          expect(ShareCardRenderJob).to have_received(:perform_async).with("i1", "story", hash_including("title" => "Mine"), any_args)
+          expect(InstagramStoryJob.jobs.size).to eq(1)
+          photo, sent_key = InstagramStoryJob.jobs.first["args"]
+          expect(sent_key).to eq(key)
+          expect(SocialPhotos.new.fetch(photo)).to include(width: 108, height: 192)
+        end
+
+        it "posts nothing with no key, with no account, or with no image" do
+          post "/share-cards/i1/story"
+          expect(response).to have_http_status(:unprocessable_content)
+
+          answer_with { |image_key| store.fail_image(image_key) }
+          post "/share-cards/i1/story?settings[title]=Other", params: { key: key }
+          expect(flash[:alert]).to eq(I18n.t("admin.share_cards.show.render_failed"))
+
+          InstagramCredentials.clear
+          post "/share-cards/i1/story", params: { key: key }
+          expect(flash[:alert]).to eq(I18n.t("admin.share_cards.show.story_disconnected"))
+          expect(InstagramStoryJob.jobs).to be_empty
+        end
+      end
+
       it "gives an error when the render fails, when no worker answers, and when the data is gone" do
         answer_with { |key| store.fail_image(key) }
         get "/share-cards/i1/preview/story"

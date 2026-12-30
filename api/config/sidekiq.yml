@@ -29,3 +29,10 @@
       class: ThreadsTokenRefreshJob
       queue: default
       description: 'Renews the 60-day Threads token before it expires'
+
+    # ⚠️ The same rules as the Threads token.
+    instagram_token_refresh:
+      cron: '15 4 * * * UTC'
+      class: InstagramTokenRefreshJob
+      queue: default
+      description: 'Renews the 60-day Instagram token before it expires'

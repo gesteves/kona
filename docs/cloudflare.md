@@ -198,9 +198,9 @@ The reason for the skip rule, for each host:
 - **The public api host** — `web/src/api-proxy.ts` sends an `authorization` header only, on purpose,
   because the cache entry must have the same bytes for each viewer. That gives a "this is a machine"
   fingerprint. `/api/` also covers the callers at build time. Strava POSTs its events to
-  `/webhooks/` with no signature and no browser. ⚠️ **Meta also GETs each photo of a Threads post**
-  from `/api/social-photos/*` on this host. A challenge there stops each Threads post with photos,
-  and the only sign is an `ERROR` container in the job report.
+  `/webhooks/` with no signature and no browser. ⚠️ **Meta also GETs each photo of a Threads post
+  and each Instagram story** from `/api/social-photos/*` on this host. A challenge there stops each
+  of those posts, and the only sign is an `ERROR` container in the job report.
 - **The admin host** — SBFM stays on, because its traffic is a true browser that one person
   controls. The `/assets/*` files of the admin UI are also on this host, and the **static resource
   protection of SBFM is off**, which is what keeps them free of a challenge. ⚠️ Point each external
