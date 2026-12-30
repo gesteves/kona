@@ -242,10 +242,10 @@ Rails.application.routes.draw do
         post  "reload"           => "share_cards#reload",   as: :share_card_reload
         post  "reset"            => "share_cards#reset",    as: :share_card_reset
         post  "summary"          => "share_cards#summary",  as: :share_card_summary
-        get   "preview/:format_name"  => "share_cards#preview",  as: :share_card_preview,  constraints: { format_name: /story|post/ }
+        get   "preview/:format_name"  => "share_cards#preview",  as: :share_card_preview,  constraints: { format_name: /story|post|stats/ }
         get   "map/:format_name"      => "share_cards#map",      as: :share_card_map,      constraints: { format_name: /story|post/ }
         post  "post/:format_name"     => "share_cards#compose",  as: :share_card_compose,  constraints: { format_name: /story|post/ }
-        get   "download/:format_name" => "share_cards#download", as: :share_card_download, constraints: { format_name: /story|post/ }
+        get   "download/:format_name" => "share_cards#download", as: :share_card_download, constraints: { format_name: /story|post|stats/ }
       end
     end
   end

@@ -59,17 +59,18 @@ describe("share-card", () => {
     controller.selectStyle({ currentTarget: group });
 
     expect(document.querySelector("input").value).toBe("night");
+    expect([...document.querySelectorAll("[data-format]")].map((preview) => preview.dataset.style)).toEqual(["dark", "dark"]);
   });
 
-  it("shows only the controls that the stats style uses", () => {
+  it("shows only the controls that the stats format uses", () => {
     document.querySelector("textarea").insertAdjacentHTML("afterend", '<p data-share-card-target="cardOnly"></p><p data-share-card-target="limit"></p>');
     const [text, limit] = document.querySelectorAll("p");
-    const state = () => [text.hidden, limit.dataset.choiceLimitUnlimitedValue, document.querySelectorAll("[data-stats-only]").length];
+    const state = () => [text.hidden, limit.dataset.choiceLimitUnlimitedValue];
 
-    controller.selectStyle({ currentTarget: { value: "stats" } });
-    expect(state()).toEqual([true, "true", 2]);
-    controller.selectStyle({ currentTarget: { value: "light" } });
-    expect(state()).toEqual([false, "false", 0]);
+    controller.selectFormat({ currentTarget: { value: "stats" } });
+    expect(state()).toEqual([true, "true"]);
+    controller.selectFormat({ currentTarget: { value: "post" } });
+    expect(state()).toEqual([false, "false"]);
   });
 
   it("asks for one image again", () => {

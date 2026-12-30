@@ -41,27 +41,33 @@ export default class extends Controller {
     });
   }
 
-  /** @param {Event} event The `change` of the aspect ratio. */
-  selectFormat(event) {
-    this.previewTargets.forEach((preview) => {
-      preview.hidden = preview.dataset.format !== event.currentTarget.value;
-    });
-  }
-
   /**
-   * Shows the controls that the style uses, and gives the map the style that goes with it. The
-   * map-preview controller reads the form after a wait, thus it gets all the changes together.
-   * @param {Event} event The `change` of the style.
+   * Shows the card of the format and the controls that it uses.
+   * @param {Event} event The `change` of the format.
    */
-  selectStyle(event) {
-    const group = event.currentTarget;
-    const statsOnly = group.value === "stats";
-    this.previewTargets.forEach((preview) => preview.toggleAttribute("data-stats-only", statsOnly));
+  selectFormat(event) {
+    const format = event.currentTarget.value;
+    const statsOnly = format === "stats";
+    this.previewTargets.forEach((preview) => {
+      preview.hidden = preview.dataset.format !== format;
+    });
     this.cardOnlyTargets.forEach((details) => {
       details.hidden = statsOnly;
     });
     this.limitTargets.forEach((stats) => {
       stats.dataset.choiceLimitUnlimitedValue = statsOnly;
+    });
+  }
+
+  /**
+   * Gives the map the style that goes with the style of the card. The map-preview controller reads the
+   * form after a wait, thus it gets the two changes together.
+   * @param {Event} event The `change` of the style.
+   */
+  selectStyle(event) {
+    const group = event.currentTarget;
+    this.previewTargets.forEach((preview) => {
+      preview.dataset.style = group.value;
     });
     if (!this.hasMapStyleTarget) return;
 

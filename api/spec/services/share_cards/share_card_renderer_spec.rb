@@ -145,9 +145,12 @@ RSpec.describe ShareCardRenderer do
     expect(Nokogiri::XML(svgs.last).css("circle").map { |circle| circle["fill"] }).to eq(light_dots)
   end
 
-  describe "the stats style" do
+  describe "the stats format" do
+    # @return [Vips::Image]
+    def render_stats(stats, changes = {}, style: "light") = render(changes, { "format" => "stats", "style" => style, "stats" => stats }, format: "stats")
+
     it "shows the logo and each selected stat, on a transparent card" do
-      card = render({}, { "style" => "stats", "stats" => %w[time distance climbing power load] })
+      card = render_stats(%w[time distance climbing power load])
 
       expect(texts).to eq([ "TIME", "2:00:48", "DISTANCE", "72.4 km", "CLIMBING", "402 m", "AVG POWER", "212 W", "TSS", "116" ])
       expect([ card.size, card.bands, card.getpoint(5, 5).last ]).to eq([ [ 1080, 1920 ], 4, 0 ])
@@ -155,9 +158,17 @@ RSpec.describe ShareCardRenderer do
       expect(ShareCardMap).not_to have_received(:build)
     end
 
+    it "has white text in the light style, and black text in the dark style" do
+      colors = %w[light dark].map do |style|
+        card = render_stats(%w[time], style: style)
+        card.extract_band(0, n: 3).avg.zero? ? "black" : svgs.last.scan(/#\h{6}/).uniq
+      end
+      expect(colors).to eq([ %w[#FFFFFF], "black" ])
+    end
+
     it "makes many stats smaller, thus they stay between the controls of Instagram" do
       stats = ShareCardStats::KEYS.index_with { [ "1:23", nil ] }
-      card = render({ "stats" => stats }, { "style" => "stats", "stats" => stats.keys })
+      card = render_stats(stats.keys, { "stats" => stats })
       _, top, _, height = card.extract_band(3).find_trim(background: [ 0 ])
 
       expect(top).to be_between(249, 260)
@@ -166,9 +177,9 @@ RSpec.describe ShareCardRenderer do
 
     it "shows the logo with no stat, and has no map to move" do
       data = share_card_data
-      card = described_class.new(data: data, settings: ShareCardSettings.new(data, "style" => "stats", "stats" => []), format: "post")
+      card = described_class.new(data: data, settings: ShareCardSettings.new(data, "format" => "stats", "stats" => []), format: "stats")
 
-      expect(Vips::Image.new_from_buffer(card.render, "").size).to eq([ 1080, 1350 ])
+      expect(Vips::Image.new_from_buffer(card.render, "").size).to eq([ 1080, 1920 ])
       expect(card.render_map).to be_nil
     end
   end
@@ -176,7 +187,7 @@ RSpec.describe ShareCardRenderer do
   # ⚠️ The site and the cards must not have different colors.
   it "has only colors of the site" do
     site = Rails.root.join("../web/source/stylesheets/base/_props.scss").read.scan(/#\h{6}\b|#\h{3}\b/).map(&:upcase) + %w[#FFFFFF #000000 #666666]
-    colors = [ ShareCardTheme::LIGHT, ShareCardTheme::DARK, ShareCardTheme::STATS ].flat_map { |theme| theme.to_h.except(:fill).values.flatten.compact }
+    colors = [ ShareCardTheme::LIGHT, ShareCardTheme::DARK ].flat_map { |theme| theme.to_h.except(:fill).values.flatten }
     expect(colors - site).to be_empty
   end
 

@@ -462,7 +462,7 @@ en:
         appearance: "Appearance"
         back: "← Share cards"
         download: "Download image"
-        format: "Aspect ratio"
+        format: "Format"
         hide_first: "Hide first (%{unit})"
         hide_hint: "Hidden parts stay off the map. Stats and charts still cover the whole activity."
         hide_last: "Hide last (%{unit})"
@@ -518,14 +518,13 @@ en:
         # The pace of a pool swim, with one bar for each set.
         sets: "Pace"
         speed: "Speed"
-      # The aspect ratio of each size of a card.
       formats:
         post: "4:5"
+        stats: "Stats"
         story: "9:16"
       styles:
         dark: "Dark"
         light: "Light"
-        stats: "Stats"
       # The cause of a card with no data, from ShareCardStore#failed.
       errors:
         not_found: "Intervals.icu doesn't have this activity."

@@ -16,7 +16,9 @@ class ShareCardRenderer
 
   FORMATS = {
     "story" => Format.new(height: 1920, map_height: 828, clear_top: 250, map_padding: 70),
-    "post" => Format.new(height: 1350, map_height: 300, clear_top: 0, map_padding: 48)
+    "post" => Format.new(height: 1350, map_height: 300, clear_top: 0, map_padding: 48),
+    # The size of a Story, with no map.
+    ShareCardSettings::STATS_FORMAT => Format.new(height: 1920, map_height: 0, clear_top: 250, map_padding: 0)
   }.freeze
 
   # The map around the frame that #render_map adds, thus the owner can move the map and still see it.
@@ -30,7 +32,7 @@ class ShareCardRenderer
   SECTION = 56
   CONTENT_WIDTH = WIDTH - 2 * MARGIN
 
-  # The scale of the "stats" style, when its stats fit at that size.
+  # The scale of the "stats" format, when its stats fit at that size.
   STATS_SCALE = 1.75
 
   # The logo of the admin header. The view box gives its aspect ratio.
@@ -59,14 +61,15 @@ class ShareCardRenderer
     @data = data
     @settings = settings
     @format = FORMATS.fetch(format)
-    @view = settings.view(format)
-    @theme = ShareCardTheme.for(settings["style"])
+    @stats_only = format == ShareCardSettings::STATS_FORMAT
+    @view = settings.view(format) unless @stats_only
+    @theme = @stats_only ? ShareCardTheme.transparent(settings["style"]) : ShareCardTheme.for(settings["style"])
   end
 
   # @return [String] The bytes of the PNG.
   # @raise [ShareCardMap::Error] When the map is not available.
   def render
-    return render_stats if @settings.stats_only?
+    return render_stats if @stats_only
 
     measure
     map = draw_map
@@ -81,7 +84,7 @@ class ShareCardRenderer
   # @return [String, nil] The bytes of a JPEG, or nil for a card with no map.
   # @raise [ShareCardMap::Error] When the map is not available.
   def render_map
-    return if @settings.stats_only?
+    return if @stats_only
 
     measure
     map = draw_map(bleed_x: BLEED_X, bleed_y: BLEED_Y) or return

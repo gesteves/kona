@@ -4,15 +4,17 @@
     state: a page with no JavaScript must also show the card.
     ⚠️ The page has each format, and shows one. `loading="lazy"` is what stops the browser from getting
     the image of a hidden one, thus the worker does not render a card that nobody sees. %>
+<% views = ShareCardSettings::VIEWS[format] %>
 <% size = ShareCardRenderer::FORMATS.fetch(format) %>
-<div class="share-card" data-share-card-target="preview" data-state="loading" data-format="<%= format %>"
+<div class="share-card" data-share-card-target="preview" data-state="loading" data-format="<%= format %>" data-style="<%= card.setting("style") %>"
      <%= "hidden" unless card.setting("format") == format %>
+     <% if views %>
      data-controller="card-map" data-card-map-url-value="<%= share_card_map_path(card.id, format) %>"
      data-card-map-top-value="<%= size.clear_top %>"
      data-card-map-bleed-x-value="<%= ShareCardRenderer::BLEED_X %>" data-card-map-bleed-y-value="<%= ShareCardRenderer::BLEED_Y %>"
      data-action="share-card:reset@window->card-map#reset"
-     <%= "data-stats-only" if card.stats_only? %>
-     <%= "data-map-off" unless card.map? && card.setting("show_map") %>>
+     <%= "data-map-off" unless card.map? && card.setting("show_map") %>
+     <% end %>>
   <div class="share-card__frame">
     <img class="share-card__image" loading="lazy" data-map-preview-target="image" data-share-card-target="image" data-card-map-target="card"
          data-action="load->share-card#loaded error->share-card#failed load->card-map#settled error->card-map#settled"
@@ -20,7 +22,7 @@
          width="<%= ShareCardRenderer::WIDTH %>" height="<%= size.height %>"
          alt="<%= t("admin.share_cards.show.alt", title: card.setting("title")) %>">
 
-    <% if card.map? %>
+    <% if card.map? && views %>
       <%# The map that moves while the owner drags, above the map of the image. The controller puts the
           picture in the layer, and takes it away when the new image is there. %>
       <div class="share-card__map share-card__map--<%= format %>" data-card-map-target="map">
@@ -29,7 +31,7 @@
              data-card-map-target="handle"
              data-action="pointerenter->card-map#prepare focus->card-map#prepare pointerdown->card-map#grab pointermove->card-map#drag
                           pointerup->card-map#drop pointercancel->card-map#drop keydown->card-map#key wheel->card-map#wheel:!passive"></div>
-        <% ShareCardSettings::VIEWS.fetch(format).each do |name, key| %>
+        <% views.each do |name, key| %>
           <input type="hidden" form="share-card-settings" name="settings[<%= key %>]" value="<%= card.setting(key) %>" data-card-map-target="<%= name %>">
         <% end %>
       </div>
@@ -55,10 +57,13 @@
     <%= t("admin.share_cards.show.download") %>
   </wa-button>
 
-  <%= form_with url: share_card_compose_path(card.id, format, query), method: :post, data: { share_card_target: "compose" } do %>
-    <wa-button class="share-card__compose" type="submit" appearance="outlined" variant="neutral">
-      <%= slotted_icon_svg("classic", "light", "paper-plane") %>
-      <%= t("admin.share_cards.show.compose") %>
-    </wa-button>
+  <%# A social post takes a JPEG, which has no transparency. %>
+  <% if views %>
+    <%= form_with url: share_card_compose_path(card.id, format, query), method: :post, data: { share_card_target: "compose" } do %>
+      <wa-button class="share-card__compose" type="submit" appearance="outlined" variant="neutral">
+        <%= slotted_icon_svg("classic", "light", "paper-plane") %>
+        <%= t("admin.share_cards.show.compose") %>
+      </wa-button>
+    <% end %>
   <% end %>
 </div>

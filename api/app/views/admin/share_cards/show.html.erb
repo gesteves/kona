@@ -59,22 +59,22 @@
                   data: { map_preview_target: "form", turbo_action: "replace" } do %>
       <wa-details summary="<%= t(".appearance") %>" open>
         <div class="wa-stack wa-gap-m">
-          <wa-radio-group name="settings[style]" label="<%= t(".style") %>" value="<%= @card.setting("style") %>" orientation="horizontal"
-                          data-action="change->share-card#selectStyle">
-            <% ShareCardSettings::STYLES.each do |style, map_style| %>
-              <wa-radio value="<%= style %>" appearance="button" data-map-style="<%= map_style %>"><%= t("admin.share_cards.styles.#{style}") %></wa-radio>
-            <% end %>
-          </wa-radio-group>
           <wa-radio-group name="settings[format]" label="<%= t(".format") %>" value="<%= @card.setting("format") %>" orientation="horizontal"
                           data-action="change->share-card#selectFormat">
             <% ShareCardRenderer::FORMATS.each_key do |format| %>
               <wa-radio value="<%= format %>" appearance="button"><%= t("admin.share_cards.formats.#{format}") %></wa-radio>
             <% end %>
           </wa-radio-group>
+          <wa-radio-group name="settings[style]" label="<%= t(".style") %>" value="<%= @card.setting("style") %>" orientation="horizontal"
+                          data-action="change->share-card#selectStyle">
+            <% ShareCardSettings::STYLES.each do |style, map_style| %>
+              <wa-radio value="<%= style %>" appearance="button" data-map-style="<%= map_style %>"><%= t("admin.share_cards.styles.#{style}") %></wa-radio>
+            <% end %>
+          </wa-radio-group>
         </div>
       </wa-details>
 
-      <%# The stats style has no text, map, or chart. Their fields stay in the form, thus the other styles
+      <%# The stats format has no text, map, or chart. Their fields stay in the form, thus the other formats
           keep their values. %>
       <% card_only = %(data-share-card-target="cardOnly" #{"hidden" if @card.stats_only?}).html_safe %>
       <wa-details <%= card_only %> summary="<%= t(".text") %>" open>

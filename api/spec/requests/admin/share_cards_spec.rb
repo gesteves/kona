@@ -138,21 +138,22 @@ RSpec.describe "Admin share cards", type: :request do
         get "/share-cards/i1"
 
         cards = Nokogiri::HTML(response.body).css(".share-card")
-        expect(cards.to_h { |card| [ card["data-format"], card.key?("hidden") ] }).to eq("story" => true, "post" => false)
+        expect(cards.to_h { |card| [ card["data-format"], card.key?("hidden") ] }).to eq("story" => true, "post" => false, "stats" => true)
         expect(cards.css("img.share-card__image").map { |image| image["loading"] }).to all(eq("lazy"))
       end
 
-      it "hides the controls that the stats style does not use, and has no maximum of stats" do
+      it "hides the controls that the stats format does not use, and has no maximum of stats" do
         store.ready("i1", share_card_data)
         counts = lambda do
           get "/share-cards/i1"
           page = Nokogiri::HTML(response.body)
-          %w([data-share-card-target="cardOnly"][hidden] .share-card[data-stats-only] wa-switch[disabled]).map { |css| page.css(css).size }
+          %w([data-share-card-target="cardOnly"][hidden] .share-card[data-format="stats"]:not([hidden]) wa-switch[disabled]).map { |css| page.css(css).size }
         end
 
         expect(counts.call).to eq([ 0, 0, 2 ])
-        store.save_settings("i1", { "style" => "stats" })
-        expect(counts.call).to eq([ 3, 2, 0 ])
+        store.save_settings("i1", { "format" => "stats" })
+        expect(counts.call).to eq([ 3, 1, 0 ])
+        expect(response.body).not_to include("/share-cards/i1/map/stats", "/share-cards/i1/post/stats")
       end
 
       it "shows only the controls that the activity can use" do

@@ -31,9 +31,13 @@
     transition: opacity var(--wa-transition-normal);
   }
 
-  // The card of the stats style is white text on a transparent background, thus it needs a dark one here.
-  &[data-stats-only] &__image {
+  // The stats format is transparent, thus its text needs a background with the opposite color here.
+  &[data-format="stats"] &__image {
     background: repeating-conic-gradient(#4a4a4a 0% 25%, #5a5a5a 0% 50%) 0 0 / 1.5rem 1.5rem;
+  }
+
+  &[data-format="stats"][data-style="dark"] &__image {
+    background-image: repeating-conic-gradient(#d6d6d6 0% 25%, #ebebeb 0% 50%);
   }
 
   // It is on the map of the image, inside the border.
@@ -119,12 +123,6 @@
 
   &__compose {
     inline-size: 100%;
-  }
-
-  // The stats style has no map. A social post takes a JPEG, which has no transparency.
-  &[data-stats-only] &__map,
-  &[data-stats-only] &__compose {
-    display: none;
   }
 
   // A browser draws its own broken image and the alt text, and the message replaces both.
