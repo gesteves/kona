@@ -66,10 +66,11 @@
       aspect-ratio: 1080 / 300;
     }
 
-    // The left half of the card, inside its border.
+    // The right half of the card, inside its border.
     &--wide {
       aspect-ratio: 1;
-      inline-size: calc((100% - 2px) / 2);
+      inline-size: calc(50% - 1px);
+      justify-self: end;
     }
   }
 

@@ -13,14 +13,15 @@ module ShareCardMap
 
     # Puts the labels of the map on top of the route. The two images are different only where the
     # background shows, thus the difference is the share of the background in each pixel.
-    # @param drawn [Vips::Image] The map with the route on it, at the top left corner of the image.
+    # @param drawn [Vips::Image] The map with the route on it, at the top of the image.
+    # @param left [Integer] The position of the map in that image.
     # @return [Vips::Image]
-    def with_labels(drawn)
+    def with_labels(drawn, left: 0)
       return drawn if labels.nil?
 
       black, white = labels
-      area = drawn.crop(0, 0, black.width, black.height)
-      drawn.insert((area * ((white - black) / 255.0) + black).cast(:uchar).copy(interpretation: :srgb), 0, 0)
+      area = drawn.crop(left, 0, black.width, black.height)
+      drawn.insert((area * ((white - black) / 255.0) + black).cast(:uchar).copy(interpretation: :srgb), left, 0)
     end
   end
 

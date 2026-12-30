@@ -42,14 +42,25 @@ RSpec.describe ShareCardRenderer do
     # @return [Array<Integer>] The horizontal position of each text at the left of its column.
     def lefts = Nokogiri::XML(svgs.last).css("text:not([text-anchor])").map { |text| text["x"].to_i }
 
-    it "puts the map at the left of the text, also with no chart" do
-      [ {}, { "charts" => [] } ].each do |settings|
-        render({}, settings, format: "wide")
-        expect(lefts.min).to be_between(1140, 1152)
-      end
+    it "has a square map, also with no chart" do
+      [ {}, { "charts" => [] } ].each { |settings| render({}, settings, format: "wide") }
 
       expect(ShareCardMap).to have_received(:build).with(hash_including(frame: having_attributes(width: 1080, height: 1080))).twice
       expect(texts).to include("© Zwift")
+    end
+
+    # ⚠️ The labels of the map go on at the end, thus they need the same position as the map.
+    it "puts the map, its route, and its labels at the right of the text" do
+      allow(ShareCardMap).to receive(:build) do |frame:, **|
+        map = ->(*color) { (Vips::Image.black(frame.width, frame.height, bands: 3) + color).cast(:uchar).copy(interpretation: :srgb) }
+        ShareCardMap::Result.new(image: map.call(0, 0, 200), points: [ [ 100.0, 500.0 ], [ 900.0, 500.0 ] ], credit: nil, labels: [ map.call(0, 90, 0), map.call(0, 90, 0) ])
+      end
+      card = render(format: "wide")
+
+      expect([ card.getpoint(5, 5), card.getpoint(1085, 5), card.getpoint(2155, 1075) ]).to eq([ [ 255, 255, 255 ], [ 0, 90, 0 ], [ 0, 90, 0 ] ])
+      expect(svgs.last).to include('<g transform="translate(1080 0)"><clipPath id="map">')
+      expect(lefts.min).to be_between(60, 72)
+      expect(Nokogiri::XML(svgs.last).css("text").find { |text| text.text == "BLOG.TEST" }["x"]).to eq("1008")
     end
 
     it "gives the full width to the text when there is no map" do
