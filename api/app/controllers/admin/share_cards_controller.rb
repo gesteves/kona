@@ -67,7 +67,12 @@ module Admin
       data = store.data(id)
       return head :not_found if data.nil?
 
-      store.save_settings(id, ShareCardSettings.new(data, settings_params).changes)
+      settings = ShareCardSettings.new(data, settings_params)
+      before = ShareCardSettings.new(data, store.settings(id))
+      # Only a new choice counts. An edit of the title of an old card must not bring its style back.
+      selected = ShareCardStore::LAST_SETTINGS.reject { |key| settings[key] == before[key] }
+      store.remember(settings.to_h.slice(*selected)) if selected.any?
+      store.save_settings(id, settings.changes)
       head :no_content
     end
 

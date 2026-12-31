@@ -7,6 +7,8 @@ require "vips"
 # The vertical space has two values only, from a baseline to the top of the next capitals: GAP in a
 # group, and SECTION between two groups. The map has one height on each card of a format, and the charts
 # take the space that the text leaves. The map is above the text, or at its right on the "wide" format.
+# With no chart, a map above the text takes that space. If there is no such map, the title and the stats
+# get larger.
 class ShareCardRenderer
   # The width of a map, and of each card with no map at its right.
   WIDTH = 1080
@@ -44,6 +46,12 @@ class ShareCardRenderer
   MARGIN = 72
   GAP = 28
   SECTION = 56
+
+  # Large stats stay in one row when their size is at least this share of the size in two columns.
+  ONE_ROW = 0.8
+
+  # The space below the baseline that a letter such as "g" takes, as a share of the font size.
+  DESCENDER = 0.14
 
   # The dots at the start and at the finish of the route.
   DOT_RADIUS = 16
@@ -192,7 +200,7 @@ class ShareCardRenderer
     label = Text.capitals(Text::LABEL)
     @logo_top = @format.height - MARGIN - LOGO_HEIGHT
     # A descender in the last line of the title takes part of the gap below it.
-    @descender = @title_lines.last.to_s.match?(/[gjpqyQ,]/) ? (@title_size * 0.14).round : 0
+    @descender = descender
     text = label + GAP + Text.capitals(@title_size) + (@title_lines.size - 1) * @title_size + @descender
     text += GAP + Text.capitals(Text::SUBTITLE, Text::BODY) if @subtitle.present?
     stats = @stats.any? ? SECTION + Text.capitals(Text::STAT) + GAP + label : 0
@@ -206,8 +214,49 @@ class ShareCardRenderer
     elsif map? && !beside
       # With no chart, the map takes the space. Mapbox needs an even height.
       @top = @map_height += space - space % 2
+    else
+      enlarge
     end
   end
+
+  # Makes the title and the stats larger, for a card with no chart and no map above the text. The stats
+  # are at the bottom, thus the space that stays is between the two groups.
+  def enlarge
+    bottom = @logo_top - SECTION
+    @large_stats = large_stats
+    @stats_top = bottom - @large_stats[:height] if @large_stats
+    others = Text.capitals(Text::LABEL) + GAP
+    others += GAP + Text.capitals(Text::SUBTITLE, Text::BODY) if @subtitle.present?
+    # A line can have a descender, which is not in the height that Text.fill_title measures.
+    height = (@stats_top || bottom) - SECTION - @top - SECTION - others
+    size, lines = Text.fill_title(@settings["title"], @content_width, height - (Text::LARGE_TITLE * DESCENDER).round)
+    return if size.nil? || size < @title_size
+
+    @title_size, @title_lines = size, lines
+    @descender = descender
+  end
+
+  # The arrangement of the large stats: one row, or two columns when one row makes the text much smaller.
+  # @return [Hash, nil] :size, :rows, :column (the width of a column, with its gap), and :height. Nil with no stats.
+  def large_stats
+    return if @stats.empty?
+
+    stats = labeled_stats
+    label = Text.capitals(Text::STAT_LABEL, Text::MONO)
+    options = [ stats.size, 2 ].uniq.filter_map do |columns|
+      column = (@content_width + SECTION) / columns
+      size = Text::LARGE_STAT.step(Text::STAT_MIN, -6).find { |candidate| stat_widths(stats, candidate, Text::STAT_LABEL).max <= column - SECTION }
+      next if size.nil?
+
+      rows = stats.each_slice(columns).to_a
+      { size: size, rows: rows, column: column, height: rows.size * (Text.capitals(size) + GAP + label) + (rows.size - 1) * SECTION }
+    end
+    largest = options.pluck(:size).max
+    options.find { |option| option[:size] >= largest * ONE_ROW }
+  end
+
+  # @return [Integer] The space below the last line of the title.
+  def descender = @title_lines.last.to_s.match?(/[gjpqyQ,]/) ? (@title_size * DESCENDER).round : 0
 
   # @return [Array<ShareCardChart>] The charts that the owner selected.
   def charts
@@ -302,12 +351,12 @@ class ShareCardRenderer
   # thus all of them get smaller together.
   def stats_svg
     return if @stats.empty?
+    return large_stats_svg if @large_stats
 
     @y += SECTION + Text.capitals(Text::STAT)
-    stats = @stats.map { |key| [ stat_label(key), *@data["stats"][key] ] }
+    stats = labeled_stats
     sizes = Text::STAT.step(Text::STAT_MIN, -6)
     size = sizes.find { |candidate| stat_widths(stats, candidate).sum + GAP * (stats.size - 1) <= @content_width } || Text::STAT_MIN
-    unit_size = unit_size(size)
     widths = stat_widths(stats, size)
     # Fewer stats stay on the left, and do not go to the two edges.
     space = (@content_width - widths.sum) / [ stats.size - 1, ShareCardStats::COUNT - 1 ].max.to_f
@@ -315,8 +364,7 @@ class ShareCardRenderer
     x = MARGIN.to_f
     label_y = @y + GAP + Text.capitals(Text::LABEL)
     svg = stats.zip(widths).map do |(label, value, unit), width|
-      suffix = unit && %(<tspan font-size="#{unit_size}" font-weight="400" dx="10">#{unit}</tspan>)
-      stat = %(<text x="#{x.round}" y="#{@y}" class="heading" font-size="#{size}">#{value}#{suffix}</text>) +
+      stat = stat_value(value, unit, x.round, @y, size) +
         %(<text x="#{x.round}" y="#{label_y}" class="label">#{label.upcase}</text>)
       x += width + space
       stat
@@ -325,15 +373,40 @@ class ShareCardRenderer
     svg.join
   end
 
+  # The stats of #large_stats, in columns of the same width.
+  def large_stats_svg
+    size, rows, column = @large_stats.values_at(:size, :rows, :column)
+    @y = @stats_top - SECTION
+    rows.flat_map do |row|
+      @y += SECTION + Text.capitals(size)
+      value_y = @y
+      @y += GAP + Text.capitals(Text::STAT_LABEL, Text::MONO)
+      row.each_with_index.map do |(label, value, unit), index|
+        x = MARGIN + index * column
+        stat_value(value, unit, x, value_y, size) +
+          %(<text x="#{x}" y="#{@y}" class="label" style="font-size:#{Text::STAT_LABEL}px">#{label.upcase}</text>)
+      end
+    end.join
+  end
+
+  # @return [String] The value of a stat, and its unit in a smaller size.
+  def stat_value(value, unit, x, y, size)
+    suffix = unit && %(<tspan font-size="#{unit_size(size)}" font-weight="400" dx="10">#{unit}</tspan>)
+    %(<text x="#{x}" y="#{y}" class="heading" font-size="#{size}">#{value}#{suffix}</text>)
+  end
+
+  # @return [Array<Array(String, String, String)>] The label, the value, and the unit of each stat.
+  def labeled_stats = @stats.map { |key| [ stat_label(key), *@data["stats"][key] ] }
+
   # The load of a ride is the TSS, and the load of a run or of a swim comes from a different formula.
   def stat_label(key) = key == "load" && @data["sport"] == "Cycling" ? "TSS" : STAT_LABELS.fetch(key)
 
   # @return [Array<Integer>] The width of each stat: its value and its unit, or its label.
-  def stat_widths(stats, size)
+  def stat_widths(stats, size, label_size = Text::LABEL)
     stats.map do |label, value, unit|
       number = Text.width(value, size, Text::TITLE_FONT)
       number += 19 + Text.width(unit, unit_size(size), Text::UNIT_FONT) if unit
-      [ number, Text.width(label.upcase, Text::LABEL, Text::LABEL_FONT) ].max
+      [ number, Text.width(label.upcase, label_size, Text::LABEL_FONT) ].max
     end
   end
 

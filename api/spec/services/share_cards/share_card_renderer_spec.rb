@@ -100,6 +100,39 @@ RSpec.describe ShareCardRenderer do
     expect(texts).not_to include("POWER (W)")
   end
 
+  describe "a card with no chart" do
+    # @return [Array<Integer>] The font size of the title and of the first stat.
+    def sizes = Nokogiri::XML(svgs.last).css("text.heading").to_a.values_at(0, -1).map { |text| text["font-size"].to_i }
+
+    # @return [Array<Integer>] The vertical position of each value of the stats.
+    def rows = Nokogiri::XML(svgs.last).css("text.heading").to_a.last(4).map { |text| text["y"].to_i }.uniq
+
+    it "makes the title and the stats larger, when no map above the text takes the space" do
+      render({}, { "charts" => [] }, format: "square")
+      expect(sizes[0]).to be > ShareCardText::TITLE
+      expect(sizes[1]).to be > ShareCardText::STAT
+      expect(rows.size).to eq(2)
+
+      render({}, { "charts" => [] }, format: "story")
+      expect(sizes[0]).to be <= ShareCardText::TITLE
+      expect(sizes[1]).to be <= ShareCardText::STAT
+    end
+
+    it "has the stats in one row when the card is wide" do
+      render({}, { "charts" => [], "show_map" => "0" }, format: "wide")
+      expect(rows.size).to eq(1)
+    end
+
+    it "keeps each text above the logo and in its order, with a long title and with no stat" do
+      [ { "title" => "Ride" }, { "title" => "A long ride with a name " * 8 }, { "title" => "x" * 200 }, { "stats" => [] } ].each do |settings|
+        render({}, { "charts" => [], **settings }, format: "square")
+        positions = Nokogiri::XML(svgs.last).css("text").map { |text| text["y"].to_i }
+        expect(positions[0...-1].max).to be < 1080 - 72 - 66
+        expect(positions[0...3]).to eq(positions[0...3].sort)
+      end
+    end
+  end
+
   it "shows only the stats and the charts that the owner selected" do
     render({}, { "stats" => %w[distance], "charts" => %w[heart_rate] })
 
