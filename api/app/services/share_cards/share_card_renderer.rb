@@ -365,11 +365,12 @@ class ShareCardRenderer
     end.join
   end
 
-  # The logo and the domain of the site, on the same baseline.
+  # The logo and the domain of the site, with their vertical centers on one line.
   def footer_svg
     site = URI(ENV["SITE_URL"].to_s).host.to_s.delete_prefix("www.").upcase
+    baseline = @logo_top + (LOGO_HEIGHT + Text.capitals(Text::SITE, Text::MONO)) / 2
     logo_svg(MARGIN, @logo_top) +
-      %(<text x="#{MARGIN + @content_width}" y="#{@logo_top + LOGO_HEIGHT}" text-anchor="end" class="label" style="font-size:#{Text::SITE}px">#{Text.escape(site)}</text>)
+      %(<text x="#{MARGIN + @content_width}" y="#{baseline}" text-anchor="end" class="label" style="font-size:#{Text::SITE}px">#{Text.escape(site)}</text>)
   end
 
   def logo_svg(x, y)

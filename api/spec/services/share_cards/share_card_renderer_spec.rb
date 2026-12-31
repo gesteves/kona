@@ -76,6 +76,16 @@ RSpec.describe ShareCardRenderer do
                              "POWER (W)", "HEART RATE (BPM)", "© Zwift", "BLOG.TEST")
   end
 
+  it "puts the center of the domain at the center of the logo" do
+    card = render
+    logo, domain = [ [ 0, 540 ], [ 540, 540 ] ].map do |left, width|
+      _, top, _, height = card.crop(left, 1760, width, 160).find_trim(background: [ 255, 255, 255 ], threshold: 40)
+      top + height / 2.0
+    end
+
+    expect(domain).to be_within(1.5).of(logo)
+  end
+
   it "keeps the map at one height, with a long title and with a short one" do
     render
     render({ "title" => "Ironman 70.3 World Championship course recon with friends" })
