@@ -1,0 +1,33 @@
+// The wordmark of the site, from layouts/_logo.html.erb. Its height sets its size, because it is
+// wide (approximately 3.7 to 1).
+
+.admin-wordmark {
+  color: var(--admin-color-heading);
+  display: block;
+
+  // ⚠️ The SVG copy contains `fill="#020a0a"` on each path, and that color is invisible on the
+  // surface of the dark theme. A change to `currentColor` makes the mark follow the theme, and that
+  // is why the logo is in the page and not an image file.
+  svg {
+    block-size: 2.5625rem;
+    display: block;
+    fill: currentColor;
+
+    path {
+      fill: currentColor;
+    }
+  }
+
+  // The copy at the top of Home on a phone, which has no sidebar.
+  // ⚠️ A media query hides it, and not `wa-mobile-only`: the `view` of <wa-page> is wrong for the
+  // first frame, and the page would then move down.
+  &--phone {
+    @media (width >= 768px) {
+      display: none;
+    }
+
+    svg {
+      block-size: 2.1875rem;
+    }
+  }
+}

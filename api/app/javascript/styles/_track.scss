@@ -25,11 +25,9 @@
     flex-direction: column;
     gap: var(--wa-space-m);
     max-inline-size: 80rem;
-    // Keeps the preview visible while you go down a long settings column. ⚠️ The header is also
-    // sticky, thus this must be below it. At the top of the viewport, the map goes under the
-    // header.
+    // Keeps the preview visible while you go down a long settings column.
     position: sticky;
-    top: calc(var(--header-height, 0px) + var(--wa-space-m));
+    top: var(--wa-space-m);
   }
 
   // Removes the appearance of <wa-button>, thus the control is the image only. A native <button>

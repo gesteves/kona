@@ -1,81 +1,144 @@
-// The sidebar navigation. <wa-page> renders it as a column on the desktop and moves the same markup
-// into a drawer on a mobile screen. Thus these rules apply to both, and only the borders are
-// different for each view.
+// The admin nav. <wa-page> renders it as the sidebar on the desktop and moves the same markup into
+// the More sheet on a phone. Thus these rules apply to both, and the last block has the differences.
 
 .admin-nav {
-  border-inline-end: 1px solid var(--wa-color-surface-border);
-  height: 100%;
-  padding: var(--wa-space-m);
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  padding: var(--wa-space-xs) var(--wa-space-m) var(--wa-space-m);
 
-  // Each link is a <wa-button>, thus the hover state, the active state, the focus ring, the corner
-  // radius, and the spacing all come from the component. ⚠️ Only two rules are ours. The host is
-  // `inline-block` and only as wide as its content, thus it needs a width to fill the <li>. And
-  // the button centers its content, which looks incorrect in a column of links of different
-  // lengths.
+  // ⚠️ The inline padding here and on the caption is the padding of a link. It puts the wordmark,
+  // the captions, and the icons on one line.
+  &__home {
+    border-radius: var(--wa-border-radius-m);
+    margin: var(--wa-space-l) var(--wa-space-m) 1.25rem;
+    padding: var(--wa-space-2xs) var(--wa-space-s);
+  }
+
+  &__group-label {
+    color: var(--wa-color-text-quiet);
+    font-size: var(--wa-font-size-s);
+    padding: 0 var(--wa-space-s) 0.375rem;
+  }
+
+  // Each link is a <wa-button>, thus the focus ring and the states come from the component. ⚠️ The
+  // host is `inline-block` and the button centers its content, thus a link needs its own width and
+  // its own alignment.
   &__link {
+    --admin-nav-icon-size: 1.1875rem;
+
     width: 100%;
 
     &::part(base) {
+      border-radius: 0.5rem;
+      font-weight: var(--wa-font-weight-normal);
+      height: auto;
       justify-content: start;
+      min-height: 2.75rem;
+      padding-inline: var(--wa-space-s);
+    }
+
+    &::part(label) {
+      flex: 1 1 auto;
+      text-align: start;
+    }
+
+    // ⚠️ A fixed square box, in place of the `width: auto` that each inline SVG gets in _base.scss.
+    // The viewBox values of Font Awesome are not all square. Thus at an automatic width, the labels
+    // start at different x positions.
+    svg[slot="start"] {
+      height: var(--admin-nav-icon-size);
+      width: var(--admin-nav-icon-size);
+    }
+
+    &[appearance="filled"] {
+      &::part(base) {
+        background-color: var(--admin-nav-background-on);
+        font-weight: var(--wa-font-weight-bold);
+      }
+
+      svg[slot="start"] {
+        color: var(--wa-color-text-link);
+      }
     }
   }
 
-  // ⚠️ A fixed square box, in place of the `width: auto` that each inline SVG gets in _base.scss.
-  // The viewBox values of Font Awesome are not all square: `house` is 576×512 and `location-dot`
-  // is 384×512. Thus at an automatic width, the labels in the column start at different x
-  // positions. The default of `preserveAspectRatio` keeps the shape of the glyph in the box.
-  &__link svg[slot="start"] {
-    height: 1em;
-    width: 1em;
-  }
-
-  // The caption of each group. It names the links below it and it is not a link. Thus it is the one
-  // element in the sidebar that is not a <wa-button>.
-  //
-  // ⚠️ The inline padding is the value from <wa-button>, and not a value that a person selected. It
-  // is what puts the caption in line with the icons of the links below it.
-  &__group-label {
+  &__note {
     color: var(--wa-color-text-quiet);
-    padding-inline-start: var(--wa-form-control-padding-inline);
+    font-size: var(--wa-font-size-s);
+    font-weight: var(--wa-font-weight-normal);
   }
 
-  // The new-tab mark on an external destination, that is, Sidekiq. ⚠️ Use `inline-flex`, and not
-  // the default of inline. An inline SVG sits on the text baseline of its parent, thus the box of
-  // the span becomes taller by the descender space and the icon is too high beside the label.
-  &__hint {
-    display: inline-flex;
+  &__badge {
+    background-color: var(--color-sunglow);
+    border-color: transparent;
+    color: var(--color-oxford-blue);
+    font-size: var(--wa-font-size-s);
+    justify-content: center;
+    min-inline-size: 1.5rem;
   }
 
-  // The footer is a slot beside the nav, below it, and not a child of it. Thus it needs its own
-  // right border for the column. Without that border, the edge of the sidebar stops above the
-  // sign-out button.
-  // ⚠️ `width: 100%` is necessary on a mobile screen: this becomes a flex item in the footer of the
-  // drawer, where it would become as wide as the button and the divider would then cross half of
-  // the drawer.
   &__footer {
-    border-block-start: 1px solid var(--wa-color-surface-border);
-    border-inline-end: 1px solid var(--wa-color-surface-border);
-    padding: var(--wa-space-m);
+    display: flex;
+    flex-direction: column;
+    gap: var(--wa-space-s);
+    padding: 0 var(--wa-space-m) 1.25rem;
     width: 100%;
+  }
+
+  &__links {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  // The hover of <wa-button> is gray, and the nav is blue.
+  &__link,
+  &__minor-link {
+    @media (hover: hover) {
+      &::part(base):hover {
+        background-color: var(--admin-nav-background-on);
+      }
+    }
+  }
+
+  &__minor-link::part(base) {
+    font-size: var(--wa-font-size-s);
+    font-weight: var(--wa-font-weight-normal);
+    height: auto;
+    min-height: 2.75rem;
+    padding-inline: var(--wa-space-s);
+  }
+
+  &__title {
+    color: var(--admin-color-heading);
+    font-family: var(--wa-font-family-heading);
   }
 }
 
-// In the drawer there is no column, thus the vertical borders go away.
-// ⚠️ The drawer gives its body and its footer a padding of `--spacing`, and the nav has its own
-// padding. Thus the drawer sets a smaller `--spacing` and the nav has no inline padding, or the
-// two paddings add together.
+// The More sheet. ⚠️ The drawer gives its title, its body, and its footer a padding, thus the
+// elements in those slots have none, or the two paddings add together.
 wa-page[view="mobile"] {
-  &::part(drawer) {
-    --spacing: var(--wa-space-s);
-  }
-
   .admin-nav,
+  .admin-nav__title,
   .admin-nav__footer {
-    border-inline-end: none;
-    padding-inline: 0;
+    padding: 0;
   }
 
   .admin-nav {
-    padding-block: 0;
+    gap: var(--wa-space-3xs);
+  }
+
+  .admin-nav__link {
+    --admin-nav-icon-size: 1.3125rem;
+
+    &::part(base) {
+      font-size: 1.0625rem;
+      min-height: 3.25rem;
+    }
+  }
+
+  .admin-nav__minor-link::part(base) {
+    font-size: var(--wa-font-size-m);
+    min-height: 3rem;
   }
 }

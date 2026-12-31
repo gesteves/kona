@@ -14,57 +14,55 @@
   <body>
     <%# `disable-navigation-toggle` is here because the server renders this page. The component
         sets it by itself after it sees our [data-toggle-nav], but only after the browser upgrades
-        the component. Until then, its own menu button renders on a row with no styles, above the
-        header bar. `wa-cloak` hides the shell until each custom element has a definition. %>
-    <wa-page class="admin wa-cloak" disable-navigation-toggle mobile-breakpoint="768px">
-      <header slot="header" class="admin-header">
-        <%# ⚠️ The name is a visually-hidden span, and not an `aria-label`. <wa-button> renders its
-            own <button> in a shadow root and it sends no ARIA of the host to that button, and
-            `icon_svg` marks each SVG `aria-hidden`. Thus an aria-label here would leave the button
-            with no name. %>
-        <%# ⚠️ Do not add `wa-mobile-only`. `wa-base` already hides `[data-toggle-nav]` on the
-            desktop, and it does that *without* `!important`. That is what lets _page.scss show the
-            button on the first frame. The class adds an `!important` that no unlayered rule can
-            win against, and the wordmark then moves to the side at the load. %>
-        <wa-button data-toggle-nav appearance="plain">
-          <%= raw icon_svg("classic", "light", "bars") %>
-          <span class="wa-visually-hidden"><%= t("admin.layout.open_menu") %></span>
-        </wa-button>
-        <%= link_to root_path, class: "admin-header__home", aria: { label: t("admin.layout.home") } do %>
-          <%= render "layouts/logo" %>
-        <% end %>
-      </header>
+        the component. Until then, its own menu button renders on a row with no styles, at the top
+        of the page. `wa-cloak` hides the shell until each custom element has a definition. %>
+    <%# ⚠️ The documentation of <wa-page> gives `start` and `end` only for `navigation-placement`. The
+        component sends the value to its <wa-drawer>, which accepts `bottom`. Check the More sheet on
+        a phone after an update of Web Awesome. %>
+    <% groups = admin_nav_groups(@nav) %>
+    <wa-page class="admin wa-cloak" disable-navigation-toggle navigation-placement="bottom" mobile-breakpoint="768px">
+      <%# This slot is the top of the sidebar on the desktop, and the title of the More sheet on a
+          phone. %>
+      <%= link_to root_path, slot: "navigation-header", class: "admin-wordmark admin-nav__home wa-desktop-only",
+                  aria: { label: t("admin.layout.home") } do %>
+        <%= render "layouts/logo" %>
+      <% end %>
+      <span slot="navigation-header" class="admin-nav__title wa-mobile-only"><%= t("admin.nav.more") %></span>
 
       <%# This markup is here one time. <wa-page> renders it as the desktop sidebar and moves the
-          same copy into a drawer on a mobile screen. It never shows both at the same time, thus do
-          not put a copy in the header. %>
+          same copy into the More sheet on a phone. It never shows both at the same time, thus do not
+          add a second copy. %>
       <nav slot="navigation" class="admin-nav" aria-label="<%= t("admin.layout.nav_label") %>">
-        <%= render "layouts/admin_nav" %>
+        <%= render "layouts/admin_nav", groups: groups %>
       </nav>
 
       <div slot="navigation-footer" class="admin-nav__footer">
-        <%# This uses form_with with a <wa-button type="submit">, and not button_to, which writes a
-            native <button>. The button of Web Awesome is part of its form, thus it submits that
-            form as a native button does. %>
-        <%= form_with url: "/signout", method: :post do %>
-          <wa-button type="submit" appearance="outlined" variant="neutral">
-            <%= slotted_icon_svg("classic", "light", "arrow-right-from-bracket") %>
-            <%= t("admin.layout.sign_out") %>
+        <%= render "layouts/site_status" %>
+
+        <div class="admin-nav__links">
+          <wa-button class="admin-nav__minor-link" appearance="plain" size="s" href="/sidekiq" target="_blank" rel="noopener">
+            <%= t("admin.pages.sidekiq") %>
+            <span class="wa-visually-hidden"><%= t("admin.nav.new_tab") %></span>
+            <%= slotted_icon_svg("classic", "light", "arrow-up-right-from-square", slot: "end") %>
           </wa-button>
-        <% end %>
+          <%# This uses form_with with a <wa-button type="submit">, and not button_to, which writes a
+              native <button>. The button of Web Awesome is part of its form, thus it submits that
+              form as a native button does. %>
+          <%= form_with url: "/signout", method: :post do %>
+            <wa-button class="admin-nav__minor-link" type="submit" appearance="plain" size="s"><%= t("admin.layout.sign_out") %></wa-button>
+          <% end %>
+        </div>
       </div>
 
       <main class="admin-main wa-stack wa-gap-xl">
         <%= yield %>
       </main>
+
+      <%= render "layouts/admin_tab_bar", groups: groups %>
     </wa-page>
 
-    <%# The Republish dialog, which the nav item of the same name opens. It is outside <wa-page>, on
-        purpose: refer to the comment at the top of the partial. %>
-    <%= render "layouts/republish_dialog" %>
-
-    <%# The toast stack. It is a sibling of <wa-page> for the same reason as the dialog, and the
-        layout renders it one time, thus each page and the Republish dialog write into this stack.
+    <%# The toast stack. It is a sibling of <wa-page>, thus the sidebar and the More sheet do
+        not move it. The layout renders it one time, and each page writes into this stack.
         app/javascript/lib/toast.js finds it by this id.
         ⚠️ `wa-cloak` hides it until <wa-toast-item> has a definition. Without it, the words of a
         flash show as plain text at the end of the page for the time of that upgrade. %>

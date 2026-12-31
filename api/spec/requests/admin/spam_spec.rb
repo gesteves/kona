@@ -128,7 +128,7 @@ RSpec.describe "Admin spam quarantine", type: :request do
       get "/spam"
 
       expect(response.body).to include(I18n.t("admin.spam.index.empty"))
-      # The layout always holds the Republish dialog, thus this looks for a delete confirmation.
+      # The layout always holds the Republish form, thus this looks for a delete confirmation.
       expect(response.body).not_to include('id="spam-delete-')
     end
 

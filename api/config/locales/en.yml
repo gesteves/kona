@@ -26,42 +26,53 @@ en:
     pages:
       bluesky: "Bluesky"
       connected_apps: "Connected apps"
-      contentful_uploads: "Upload media"
+      contentful_uploads: "Images"
       course_maps: "Course maps"
       home: "Home"
       location: "Location"
       mastodon: "Mastodon"
-      share_cards: "Share cards"
+      share_cards: "Activity cards"
       sidekiq: "Sidekiq"
       sign_in: "Sign in"
-      social: "Social media"
+      social: "Posts"
       spam: "Spam"
 
-    # The shell: the header, the sidebar, and the sign-out button.
+    # The shell: the sidebar, the tab bar and the More sheet of a phone, and the sign-out button.
     layout:
       home: "Home"          # The accessible name of the wordmark link.
       nav_label: "Admin"    # The accessible name of the <nav>.
-      open_menu: "Open menu"
       sign_out: "Sign out"
+      tabs_label: "Main pages" # The accessible name of the tab bar of a phone.
 
-    # The sidebar. `groups` names a caption above a list of links.
+    # The sidebar. `groups` names a caption above a list of links, and `tabs` holds a label that is
+    # too long for the tab bar of a phone.
     nav:
+      attention:                          # Visually hidden, and it follows the label.
+        one: ", 1 needs attention"
+        other: ", %{count} need attention"
       current_page: ", current page"      # Visually hidden, and it follows the label.
+      current_section: ", current section" # The same, on a page below that item.
       groups:
-        messages: "Messages"
-        more: "More"
-        settings: "Settings"
-        tools: "Tools"
+        make: "Make"
+        site: "Site"
+      more: "More"                        # The button of the tab bar, and the title of its sheet.
+      more_attention: ", something needs attention" # Visually hidden, and it follows "More".
       new_tab: "(opens in a new tab)"     # Visually hidden.
-      republish: "Republish site"         # An action, thus it is not a page name.
-      waiting: "waiting"                  # Visually hidden, and it follows a count.
+      tabs:
+        share_cards: "Cards"
+      waiting: ", %{count} waiting"       # Visually hidden, and it follows the label.
 
-    # The Republish dialog, which the layout renders one time.
-    republish_dialog:
+    # The status of the web site at the end of the nav, and the Republish form below it.
+    # ⚠️ Each of the last three is a COMPLETE sentence. The nav can show two of them, one after the
+    # other.
+    site_status:
       cancel: "Cancel"
       minutes: "Delay (minutes)"
+      open: "Republish site"
       submit: "Republish"                 # ⚠️ republish_controller.js replaces this label.
-      title: "Republish site"
+      published_on: "Site published on %{date} at %{time}."
+      published_today: "Site published at %{time}."
+      scheduled: "The next publish is at %{time}."
 
     # The words that more than one page uses.
     actions:
@@ -133,7 +144,7 @@ en:
         submitted: "Submitted"
         user_agent: "User agent"
 
-    # The name of each network. ⚠️ Connected apps and the Social media page both read these, thus a
+    # The name of each network. ⚠️ Connected apps and the Posts page both read these, thus a
     # name is in one place.
     networks:
       bluesky: "Bluesky"
@@ -169,7 +180,7 @@ en:
         unnamed: "Connected."
       summary:
         bluesky: "Shares posts to Bluesky and publishes the site as Standard.site records."
-        instagram: "Posts photos and share cards to your Instagram story."
+        instagram: "Posts photos and activity cards to your Instagram story."
         mastodon: "Shares posts to Mastodon."
         strava: "Names and describes your activities, and powers the monthly totals widget."
         threads: "Shares posts to Threads."
@@ -277,11 +288,11 @@ en:
     oauth:
       invalid_state: "That authorization expired or isn't valid. Try connecting again."
 
-    # The flash messages of the Republish dialog.
+    # The messages of the Republish form.
     # ⚠️ Each key is a COMPLETE sentence. An earlier version made one from a verb and a plural word,
     # thus no reader could find the words of the message in the code.
     republish:
-      # The dialog posts with fetch and shows each of these in a toast. Refer to
+      # The form posts with fetch and shows each of these in a toast. Refer to
       # app/javascript/controllers/republish_controller.js.
       toast:
         already_started:
@@ -476,7 +487,7 @@ en:
       show:
         alt: "Card for %{title}"
         appearance: "Appearance"
-        back: "← Share cards"
+        back: "← Activity cards"
         format: "Format"
         hide_first: "Hide first (%{unit})"
         hide_hint: "Hidden parts stay off the map. Stats and charts still cover the whole activity."
@@ -559,7 +570,7 @@ en:
       errors:
         not_found: "Intervals.icu doesn't have this activity."
         unavailable: "Couldn't get this activity from Intervals.icu."
-        unsupported: "Share cards only work with rides, runs, swims, and RowErg and SkiErg sessions."
+        unsupported: "Activity cards only work with rides, runs, swims, and RowErg and SkiErg sessions."
       summary:
         failed: "Couldn't write a new summary. Try again in a moment."
 

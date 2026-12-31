@@ -81,12 +81,22 @@ RSpec.describe "Admin home", type: :request do
       expect(response.body).to include('<link rel="icon" href="/favicon.ico"')
     end
 
-    it "puts the site wordmark in the header, linking home" do
+    it "puts the site wordmark at the top of the sidebar, linking home" do
       get "/"
 
-      expect(response.body).to include('class="admin-header__home"')
+      link = response.body[/<a\b[^>]*slot="navigation-header"[^>]*>/]
+      expect(link).to include('href="/"')
+      expect(link).to include(%(aria-label="#{I18n.t("admin.layout.home")}"))
       expect(response.body).to include("741.59 202.81") # the logo's viewBox
-      expect(response.body).not_to include("admin-header__title")
+    end
+
+    # A phone has no sidebar, thus Home has its own copy of the mark. No other page has one.
+    it "puts a second wordmark on Home only" do
+      get "/"
+      expect(response.body).to include("admin-wordmark--phone")
+
+      get "/course-maps"
+      expect(response.body).not_to include("admin-wordmark--phone")
     end
 
     # ⚠️ Use a Web Awesome component in place of a native element wherever one exists. `button_to`
@@ -176,9 +186,9 @@ RSpec.describe "Admin home", type: :request do
 
         get "/"
 
-        expect(response.body).to match(
-          %r{<wa-badge[^>]*>\s*3\s*<span class="wa-visually-hidden">#{Regexp.escape(I18n.t("admin.nav.waiting"))}</span>}m
-        )
+        expect(response.body).to match(%r{<wa-badge[^>]*>3</wa-badge>})
+        expect(response.body).to include(%(<span class="wa-visually-hidden">#{I18n.t("admin.nav.waiting", count: 3)}</span>))
+        expect(response.body).to include(I18n.t("admin.nav.more_attention"))
       end
 
       # A badge with a zero gives no information.
@@ -188,7 +198,29 @@ RSpec.describe "Admin home", type: :request do
         get "/"
 
         expect(response.body).not_to include("<wa-badge")
+        expect(response.body).not_to include(I18n.t("admin.nav.more_attention"))
       end
+    end
+
+    it "counts the apps that need attention beside Connected apps" do
+      allow_any_instance_of(Whoop).to receive_messages(configured?: true, connected?: true,
+                                                       refresh_error: { code: 401, at: nil })
+
+      get "/"
+
+      expect(response.body).to match(%r{<wa-badge[^>]*>1</wa-badge>})
+        expect(response.body).to include(%(<span class="wa-visually-hidden">#{I18n.t("admin.nav.attention", count: 1)}</span>))
+      expect(response.body).to include(I18n.t("admin.nav.more_attention"))
+    end
+
+    it "names the stored location beside Location" do
+      stub_env("LOCATION" => nil)
+      $redis.set(Location::LOCATION_CACHE_KEY, "43.48,-110.76")
+      Location.store_name(43.48, -110.76, "Jackson Hole")
+
+      get "/"
+
+      expect(response.body).to include('<span slot="end" class="admin-nav__note">Jackson Hole</span>')
     end
 
     # <wa-page> moves one copy of the nav between the desktop sidebar and the mobile drawer. Thus a
@@ -216,12 +248,49 @@ RSpec.describe "Admin home", type: :request do
 
         # ⚠️ The id comes from the :key of the group, and NOT from the label. Thus a change to a
         # word cannot move an id, and this spec keeps the id as a literal.
-        %w[tools settings more].each do |key|
+        %w[make site].each do |key|
           id = "admin-nav-#{key}"
           label = I18n.t("admin.nav.groups.#{key}")
-          expect(response.body).to include(%(<div class="admin-nav__group-label wa-caption-s" id="#{id}">#{label}</div>))
+          expect(response.body).to include(%(<div class="admin-nav__group-label wa-desktop-only" id="#{id}">#{label}</div>))
           expect(response.body).to include(%(aria-labelledby="#{id}"))
         end
+      end
+    end
+
+    describe "the tab bar of a phone" do
+      # The tab bar, and the tags of its buttons.
+      def tab_bar = response.body[%r{<nav slot="footer".*?</nav>}m]
+      def tabs = tab_bar.scan(/<wa-button\b[^>]*>/)
+
+      it "links to the three main pages, and More opens the drawer" do
+        get "/"
+
+        expect(tabs.map { |tag| tag[/href="([^"]+)"/, 1] }).to eq([ "/", "/social", "/share-cards", nil ])
+        expect(tabs.last).to include("data-toggle-nav")
+        [ I18n.t("admin.pages.home"), I18n.t("admin.pages.social"), I18n.t("admin.nav.tabs.share_cards"),
+          I18n.t("admin.nav.more") ].each { |label| expect(tab_bar).to include(label) }
+      end
+
+      # ⚠️ The More sheet is the same markup as the sidebar. Without this class, a phone has each link
+      # of the tab bar two times.
+      it "keeps its three pages out of the More sheet" do
+        get "/"
+
+        nav = response.body[%r{<nav slot="navigation".*?</nav>}m]
+        items = nav.scan(%r{<li\b[^>]*>.*?</li>}m)
+        desktop_only = items.select { |item| item[/<li\b[^>]*>/].include?("wa-desktop-only") }
+
+        expect(desktop_only.map { |item| item[/href="([^"]+)"/, 1] }).to eq(%w[/ /social /share-cards])
+        expect(items.length).to eq(8)
+      end
+
+      it "marks More on a page that is in the sheet" do
+        get "/course-maps"
+        expect(tabs.last).to include("aria-current")
+
+        get "/"
+        expect(tabs.last).not_to include("aria-current")
+        expect(tabs.first).to include('aria-current="page"')
       end
     end
   end

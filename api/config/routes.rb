@@ -45,6 +45,9 @@ Rails.application.routes.draw do
     # rate, and rack-attack does not.
     post "build" => "build#create"
 
+    # Records the time of a deploy that completed. The deploy job of web.yml calls it.
+    post "build/published" => "build#published"
+
     # Changes the Font Awesome list that the web build posts into rendered SVGs.
     post "icons" => "icons#create"
 
@@ -52,7 +55,7 @@ Rails.application.routes.draw do
     # Like" section of each article.
     get "related" => "related#show"
 
-    # A photo of a draft on the Social media page, for Meta to GET. This is public, and the
+    # A photo of a draft on the Posts page, for Meta to GET. This is public, and the
     # signature is the permission. ⚠️ It has no extension, because zone rule 2 matches by extension.
     get "social-photos/:id/:signature" => "social_photos#show", as: :social_photo,
         constraints: { id: /\h{32}/, signature: /\h{64}/ }
@@ -173,7 +176,7 @@ Rails.application.routes.draw do
       # type. There is no page here: the nav opens a dialog, and the dialog posts to this path.
       post "republish" => "republish#create", as: :republish
 
-      # The Social media page, which drafts one post for the connected social accounts. The nav
+      # The Posts page, which drafts one post for the connected social accounts. The nav
       # always holds it, and the page renders with no account connected: each row is then disabled.
       # The POST adds one job for each network that the owner ticked.
       get  "social" => "social#show", as: :social

@@ -1,13 +1,12 @@
 module Admin
-  # Builds and deploys the static web site again, from the Republish dialog of the nav. That dialog
+  # Builds and deploys the static web site again, from the Republish form of the nav. That form
   # is in the admin layout, thus each admin page can start a build.
   #
-  # There is no page here, and there is no GET. The nav item opens the dialog, and the dialog posts
-  # to this one action.
+  # There is no page here, and there is no GET. The form of the nav posts to this one action.
   class RepublishController < BaseController
-    # The limits of the delay, in minutes. The dialog writes them into the number input, and this
+    # The limits of the delay, in minutes. The form writes them into the number input, and this
     # action checks them again, because a client can send any value.
-    # ⚠️ A delay of zero is "now", and it is the default. The dialog has no separate control for it:
+    # ⚠️ A delay of zero is "now", and it is the default. The form has no separate control for it:
     # the label of the submit button is what says which one the value gives.
     MIN_MINUTES = 0
     MAX_MINUTES = 60

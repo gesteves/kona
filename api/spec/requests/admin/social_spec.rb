@@ -652,7 +652,7 @@ RSpec.describe "Admin social media", type: :request do
       let(:on) { 10.days.from_now.strftime("%Y-%m-%d") }
 
       # ⚠️ A date and a time carry no zone. The browser sends its own IANA id, thus "09:00" has
-      # one meaning. This is the difference from the Republish dialog, which takes minutes from
+      # one meaning. This is the difference from the Republish form, which takes minutes from
       # now for exactly this reason.
       it "reads the date and the time in the zone that the browser sent" do
         post "/social", params: { posts: [ { text: "Hi.", link: url } ], networks: [ "bluesky" ],

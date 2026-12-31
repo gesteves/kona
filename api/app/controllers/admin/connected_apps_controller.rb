@@ -6,7 +6,7 @@ module Admin
     #
     # ConnectedAppList decides which cards are on the page.
     def show
-      @apps = ConnectedAppList.new.all
+      @apps = connected_apps.all
     end
   end
 end

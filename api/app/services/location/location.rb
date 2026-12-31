@@ -5,6 +5,9 @@
 class Location
   attr_reader :latitude, :longitude
   LOCATION_CACHE_KEY = "location:current"
+  # The name of the stored location, for the nav of the admin.
+  NAME_CACHE_KEY = "location:name"
+  NAME_CACHE_TTL = 1.year
 
   def initialize
     @latitude, @longitude = self.class.override || self.class.stored
@@ -82,6 +85,35 @@ class Location
   def self.store(latitude, longitude)
     $redis.set(LOCATION_CACHE_KEY, "#{latitude},#{longitude}")
     LocationSyncJob.perform_async(latitude, longitude)
+  end
+
+  # Stores the name of a pair of coordinates. LocationSync calls this, because it has the answer of
+  # the geocoder.
+  # @param name [String, nil] The name of the place. A blank name stores nothing.
+  # @return [void]
+  def self.store_name(latitude, longitude, name)
+    return if name.blank?
+
+    value = { coordinates: [ latitude, longitude ], name: name }.to_json
+    $redis.set(NAME_CACHE_KEY, value, ex: NAME_CACHE_TTL.to_i)
+  end
+
+  # The name of the stored location. It makes no request.
+  #
+  # ⚠️ The name goes into the store after the coordinates do. Thus the code compares the two pairs,
+  # and it never gives the name of the previous location.
+  # @return [String, nil] The name, or nil when it is not known or when LOCATION replaces the
+  #   stored location.
+  def self.stored_name
+    return if override
+
+    value = $redis.get(NAME_CACHE_KEY)
+    return if value.blank?
+
+    entry = JSON.parse(value)
+    entry["name"] if entry["coordinates"] == stored
+  rescue JSON::ParserError
+    nil
   end
 
   private_class_method :parse_pair

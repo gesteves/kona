@@ -129,8 +129,8 @@
     overflow-wrap: anywhere;
   }
 
-  // The map stays visible while you read a long list of races. It must be below the sticky header,
-  // as the preview of the course-map editor is.
+  // The map stays visible while you read a long list of races. The preview of the
+  // course-map editor does the same.
   //
   // ⚠️ This applies to a parent element, and not to the map element. Mapbox GL JS adds
   // `mapboxgl-map` to its container, and it adds its own stylesheet to the head after ours. Thus
@@ -140,7 +140,7 @@
   // controls below it.
   &__view {
     position: sticky;
-    top: calc(var(--header-height, 0px) + var(--wa-space-m));
+    top: var(--wa-space-m);
 
     @media (width < 60rem) {
       order: -1;

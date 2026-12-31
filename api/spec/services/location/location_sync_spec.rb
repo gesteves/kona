@@ -42,6 +42,15 @@ RSpec.describe LocationSync do
     expect(intervals).not_to have_received(:update_weather_config)
   end
 
+  # The nav of the admin shows this name, and it makes no request to the geocoder.
+  it "stores the city as the name of the location, also when Intervals.icu fails" do
+    allow(intervals).to receive(:athlete_profile).and_raise(StandardError)
+    allow(Location).to receive(:store_name)
+
+    expect { described_class.new(intervals: intervals).call(39.7, -104.9) }.to raise_error(StandardError)
+    expect(Location).to have_received(:store_name).with(39.7, -104.9, "Denver")
+  end
+
   context "when a profile field differs" do
     before { allow(intervals).to receive(:athlete_profile).and_return(profile.merge(city: "Boulder")) }
 

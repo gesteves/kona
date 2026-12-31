@@ -3,12 +3,12 @@ paths:
   - "api/app/views/admin/**"
   - "api/app/views/layouts/**"
   - "api/app/controllers/admin/**"
-  - "api/app/presenters/{connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,location_presenter,map_track_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
+  - "api/app/presenters/{admin_nav_presenter,connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,location_presenter,map_track_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
   - "api/app/helpers/{admin,icons}_helper.rb"
   - "api/app/javascript/**"
   - "api/config/locales/**"
   - "api/spec/requests/admin/**"
-  - "api/spec/presenters/{connected_app,contentful_upload,home,location,map_track,social,spam_message}_presenter_spec.rb"
+  - "api/spec/presenters/{admin_nav,connected_app,contentful_upload,home,location,map_track,social,spam_message}_presenter_spec.rb"
   - "api/spec/support/translation_helpers.rb"
 ---
 <!-- Last audited: 2026-12-12 -->
@@ -63,8 +63,9 @@ The styles are Sass, with one BEM block in each partial below `app/javascript/st
   its own `<button>` or `<a>`, and it sends `href`, `target`, `rel`, and `type` to that element but
   no ARIA. `icon_svg` also marks each SVG `aria-hidden`. Thus an `aria-label` or an `aria-current`
   on the host does nothing for a screen reader. Put the name or the state in the content of the
-  slot, in a `wa-visually-hidden` span. The button in the header and the current item of the nav
-  both do that. Turbo is different: it *does* go into a shadow root and out of it. It finds the
+  slot, in a `wa-visually-hidden` span. The current item of the nav and the More button of the tab
+  bar both do that. `<wa-badge>` has the `status` role, thus the name of a link does not include its
+  content: put those words beside the badge. Turbo is different: it *does* go into a shadow root and out of it. It finds the
   anchor in a `wa-button` through the composed path of the click, and it then finds
   `data-turbo="false"` on the host. Thus a `<wa-button href>` navigates with Drive, as a plain link
   does.
@@ -103,6 +104,20 @@ installed:
 - When neither one has the answer, read the source and the styles of the component
   (`dist/components/<name>/` and `dist/chunks/*.js`). That is the only place with the shadow-DOM
   behavior above.
+
+The nav. `AdminHelper#admin_nav_groups` has each link one time, and `AdminNavPresenter` has the state
+that the nav shows. `Admin::BaseController` makes that presenter for each page, thus each value in it
+must come from Redis or from the environment.
+
+- The desktop shows the nav as the sidebar. A phone shows a tab bar (`layouts/_admin_tab_bar`) and a
+  More sheet, which is the drawer of `<wa-page>` with the same markup as the sidebar.
+- An item with `:tab` is in the tab bar, and `wa-desktop-only` keeps it out of the sheet. Thus a phone
+  has each link one time. Do not add a second drawer or a second copy of the nav.
+- The status of the site and the Republish form are in `layouts/_site_status`, at the end of the nav.
+
+The look. `_tokens.scss` sets the colors and the fonts, on the tokens of Web Awesome. Lato and IBM Plex
+Sans Condensed have the weights 400 and 700 only, and they come from the bundle, because the CSP permits
+no other host.
 
 Each admin page uses the same three parts. Keep a new page the same:
 

@@ -1,8 +1,15 @@
-// The brand color. It is the same firebrick as on the public site (`--color-firebrick` in
-// web/source/stylesheets/base/_props.scss), thus the admin looks like part of the same product.
+// The look of the admin. The palette, the brand color, and the fonts are those of the public site
+// (web/source/stylesheets/base/_props.scss), thus the admin looks like part of the same product.
+//
+// ⚠️ Set a token of Web Awesome wherever one exists, and add one of ours only when none does. The
+// components then change with the page, and no rule must reach into a shadow root.
 
 :root {
   --color-firebrick: #bf0222;
+
+  // The yellow of a count, and the text on it. Both are the same in the two themes.
+  --color-sunglow: #f9cb40;
+  --color-oxford-blue: #092034;
 
   // Web Awesome makes each brand surface from the `--wa-color-brand-NN` set of colors: the fill of
   // an accent button, a border, the text of a link, and a focus ring. The layouts put
@@ -12,4 +19,48 @@
   // ⚠️ Change `-50` only. A change to the full set would need ten colors that a person selects,
   // and the palette exists to select them correctly.
   --wa-color-brand-50: var(--color-firebrick);
+
+  // admin.js imports the files of these fonts, in the weights 400 and 700 only. ⚠️ Web Awesome uses
+  // 500 and 600 for a label, a button, and a heading, thus each one must be 700 here.
+  --wa-font-family-body: "Lato", "Helvetica Neue", arial, sans-serif;
+  --wa-font-family-heading: "IBM Plex Sans Condensed", "Arial Narrow", arial, sans-serif;
+  --wa-font-weight-semibold: 700;
+  --wa-font-weight-bold: 700;
+
+  // The surfaces of the nav, the lines in it, and the text of a heading.
+  --admin-nav-background: #eef5fc;
+  --admin-nav-background-on: #dcecf9;
+  --admin-nav-border: #bad8f3;
+  --admin-color-heading: #092034;
+
+  --wa-color-surface-lowered: #f6fafe;
+  --wa-color-surface-border: #dcecf9;
+  --wa-color-text-normal: #292929;
+  --wa-color-text-quiet: #5c6670;
+  --wa-color-text-link: var(--color-firebrick);
+  --wa-color-neutral-on-quiet: #092034;
+  --wa-color-neutral-on-normal: #092034;
+  --wa-color-neutral-border-loud: #8aa0b4;
+  --wa-form-control-border-color: #9fb6ca;
+}
+
+// ⚠️ The dark-mode script of the layouts puts this class on <html>, thus this rule has the same
+// specificity as `:root` and it must come after it.
+.wa-dark {
+  --admin-nav-background: #061523;
+  --admin-nav-background-on: #0f3557;
+  --admin-nav-border: #1d4a72;
+  --admin-color-heading: #eef5fc;
+
+  --wa-color-surface-default: #030b11;
+  --wa-color-surface-raised: #0a1e30;
+  --wa-color-surface-lowered: #061523;
+  --wa-color-surface-border: #12304a;
+  --wa-color-text-normal: #ebebeb;
+  --wa-color-text-quiet: #a9b7c4;
+  --wa-color-text-link: #ff8a97;
+  --wa-color-neutral-on-quiet: #dcecf9;
+  --wa-color-neutral-on-normal: #dcecf9;
+  --wa-color-neutral-border-loud: #4a6b88;
+  --wa-form-control-border-color: #3a5c7a;
 }

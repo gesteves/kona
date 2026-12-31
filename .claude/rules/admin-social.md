@@ -14,9 +14,9 @@ paths:
 ---
 <!-- Last audited: 2026-12-12 -->
 
-# The Social media page of the admin
+# The Posts page of the admin
 
-Social media (`/social`) drafts a post, or a thread of them, for Bluesky, Mastodon, and Threads, now
+Posts (`/social`) drafts a post, or a thread of them, for Bluesky, Mastodon, and Threads, now
 or at a date and a time. The Story form of the page posts photos to the Instagram story.
 
 - A story is not a row of "Post to": the API of Meta takes only an image for one, with no words, no link,

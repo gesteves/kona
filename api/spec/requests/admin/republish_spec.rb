@@ -16,47 +16,53 @@ RSpec.describe "Admin republish", type: :request do
     sign_in_as(email: owner_email)
   end
 
-  # The words that the dialog puts in a toast.
+  # The words that the form puts in a toast.
   def message
     response.parsed_body["message"]
   end
 
-  describe "the nav item and the dialog" do
+  describe "the form in the nav" do
     before { sign_in! }
 
-    it "opens the dialog instead of going to a page" do
-      get "/"
-
-      trigger = response.body.scan(/<wa-button\b[^>]*>/).find { |tag| tag.include?('data-dialog="open republish-site"') }
-      expect(trigger).to be_present
-      expect(trigger).not_to include("href=")
-      # ⚠️ The mobile drawer stops a click at data-drawer="close", thus the dialog would never open.
-      # The dialog controller closes the drawer.
-      expect(trigger).not_to include("data-drawer=")
-    end
-
-    it "renders the dialog and its form once, on every admin page" do
+    it "renders once, hidden, on every admin page" do
       allow(quarantine).to receive(:all).and_return([])
 
       get "/spam"
 
-      expect(response.body.scan('id="republish-site"').length).to eq(1)
-      expect(response.body).to match(%r{<form[^>]*action="/republish"})
-      expect(response.body).to include('form="republish-form"')
+      forms = response.body.scan(%r{<form[^>]*action="/republish"[^>]*>})
+      expect(forms.length).to eq(1)
+      expect(forms.first).to include('hidden="hidden"')
+      # ⚠️ The submit is a fetch, thus the page stays.
+      expect(forms.first).to include(ERB::Util.html_escape("submit->republish#submit"))
       # One control, and no radio group: a delay of zero is "now".
       expect(response.body).to include('<wa-number-input name="minutes"')
-      # ⚠️ The submit is a fetch, thus the page below the dialog stays.
-      expect(response.body).to include(ERB::Util.html_escape("submit->republish#submit"))
       expect(response.body).not_to include("<wa-radio")
       # wa-button renders its own button in a shadow root, thus no code here has a native one.
       expect(response.body).not_to include("<button")
+    end
+
+    it "shows when the site was published" do
+      travel_to(Time.utc(2026, 12, 31, 18, 6)) do
+        allow(SiteBuildJob).to receive(:published_at).and_return(Time.now)
+        stub_env("TIME_ZONE" => "America/Denver")
+
+        get "/"
+      end
+
+      expect(response.body).to include(I18n.t("admin.site_status.published_today", time: "11:06 AM"))
+    end
+
+    it "hides the status line when it knows no time" do
+      get "/"
+
+      expect(response.body).to match(/<p\b[^>]*class="site-status__text"[^>]*hidden/)
     end
   end
 
   describe "POST /republish" do
     before { sign_in! }
 
-    # ⚠️ The dialog posts with fetch and the page below it stays. Thus the answer is JSON and there
+    # ⚠️ The form posts with fetch and the page stays. Thus the answer is JSON and there
     # is no redirect and no flash: a flash would appear at the next navigation of that page.
     it "builds now for a delay of zero, and takes the shared lock" do
       expect($redis).to receive(:set).with("build:trigger_lock", "1", nx: true, ex: 60).and_return(true)
@@ -69,7 +75,7 @@ RSpec.describe "Admin republish", type: :request do
       expect(message).to eq(I18n.t("admin.republish.toast.now"))
     end
 
-    it "answers with JSON and never a redirect, thus the page below the dialog stays" do
+    it "answers with JSON and never a redirect, thus the page stays" do
       post "/republish", params: { minutes: "0" }, headers: { "HTTP_REFERER" => "http://www.example.com/spam" }
 
       expect(response.media_type).to eq("application/json")

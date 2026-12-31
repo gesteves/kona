@@ -4,13 +4,14 @@ import { toast } from "../lib/toast";
 import { csrfHeader } from "../lib/csrf";
 
 /**
- * The Republish dialog: one delay in minutes, where zero is "now".
+ * The status of the site at the end of the nav, and its Republish form: one delay in minutes, where
+ * zero is "now".
  *
  * The label of the submit button says what the current value does. That label is the only thing
  * that tells the owner "now" from "later", thus it must follow each edit of the field.
  */
 export default class extends Controller {
-  static targets = ["form", "minutes", "label"];
+  static targets = ["summary", "status", "trigger", "form", "minutes", "label"];
 
   connect() {
     // ⚠️ The words come from the locale file, through the `data-admin-i18n` attribute. Read the
@@ -24,11 +25,24 @@ export default class extends Controller {
     customElements.whenDefined("wa-number-input").then(() => this.relabel());
   }
 
+  /** Shows the form in place of the status, and moves the focus into its field. */
+  open() {
+    this.summaryTarget.hidden = true;
+    this.formTarget.hidden = false;
+    this.minutesTarget.focus();
+  }
+
+  /** Shows the status again, and moves the focus back to the button that opened the form. */
+  cancel() {
+    this.reset();
+    this.triggerTarget.focus();
+  }
+
   /**
    * Writes what the submit button does into its label.
    *
    * A value outside the limits gets the plain word, because the delay is then unknown. The field is
-   * `required` and it has a min and a max, thus the browser stops that submit.
+   * `required` and it has a min, a max, and a step, thus the browser stops that submit.
    */
   relabel() {
     const minutes = this.minutes;
@@ -43,52 +57,55 @@ export default class extends Controller {
   }
 
   /**
-   * Submits the form from the field, because the submit button is in a slot outside that form.
+   * Starts the republish with fetch, and puts the answer in a toast and in the status line.
    *
-   * ⚠️ It stops the default action first. Thus one Enter gives one submit, and it does that whether
-   * or not the browser finds the button through its `form` attribute.
-   */
-  submitOnEnter(event) {
-    if (event.key !== "Enter") return;
-
-    event.preventDefault();
-    this.formTarget.requestSubmit();
-  }
-
-  /**
-   * Starts the republish with fetch, closes the dialog, and puts the answer in a toast.
+   * ⚠️ It stops the native submit. A native submit navigates the admin, and this form is on each
+   * admin page. Thus that navigation would remove an unsaved draft of the Posts page.
    *
-   * ⚠️ It stops the native submit. A native submit navigates the admin, and the owner opens this
-   * dialog from each admin page. Thus that navigation would remove an unsaved draft of the Social
-   * media page.
+   * ⚠️ It closes the More sheet of a phone. That sheet is modal, thus the toast behind it would be
+   * inert, and a screen reader would not read it.
    *
    * ⚠️ It sends the CSRF token in a header. The admin does not skip the forgery protection.
    */
   async submit(event) {
     event.preventDefault();
-    this.close();
+    // ⚠️ Read the form before the reset, which puts the delay back to its default.
+    const body = new FormData(this.formTarget);
+    this.cancel();
+    this.element.closest("wa-page")?.hideNavigation?.();
 
     try {
       const response = await fetch(this.formTarget.action, {
         method: "POST",
         headers: { Accept: "application/json", ...csrfHeader() },
-        body: new FormData(this.formTarget),
+        body,
       });
       const answer = await response.json().catch(() => ({}));
       toast(answer.message || t(this.words, "unreachable"), response.ok ? "success" : "danger");
+      if (response.ok && answer.message) this.showStatus(answer.message);
     } catch {
       toast(t(this.words, "unreachable"), "danger");
     }
   }
 
   /**
-   * Closes the dialog and puts the delay back to the value of the server.
-   *
-   * ⚠️ The dialog stays in the DOM after a submit, thus a delay that the owner picked one time
-   * would still be there the next time that they open it.
+   * Writes one sentence into the status line, which is hidden when the server knows no time.
+   * @param {string} message The sentence.
    */
-  close() {
-    this.element.open = false;
+  showStatus(message) {
+    this.statusTarget.textContent = message;
+    this.statusTarget.hidden = false;
+  }
+
+  /**
+   * Hides the form and puts the delay back to the value of the server.
+   *
+   * ⚠️ The form stays in the DOM after a submit, thus a delay that the owner picked one time would
+   * still be there the next time that they open it.
+   */
+  reset() {
+    this.formTarget.hidden = true;
+    this.summaryTarget.hidden = false;
     this.minutesTarget.value = this.defaultMinutes;
     this.relabel();
   }
@@ -99,12 +116,11 @@ export default class extends Controller {
    */
   get minutes() {
     const value = this.minutesTarget.value;
-    if (value === "") return null;
+    if (value === "" || value == null) return null;
 
     const minutes = Number(value);
-    const min = Number(this.minutesTarget.getAttribute("min"));
-    const max = Number(this.minutesTarget.getAttribute("max"));
-    if (!Number.isInteger(minutes) || minutes < min || minutes > max) return null;
+    const [min, max, step] = ["min", "max", "step"].map((name) => Number(this.minutesTarget.getAttribute(name)));
+    if (!Number.isInteger(minutes) || minutes < min || minutes > max || (minutes - min) % step !== 0) return null;
 
     return minutes;
   }
