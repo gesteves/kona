@@ -10,8 +10,17 @@ RSpec.describe ShareCardChart do
   # @return [Array<Float>] The vertical position of each point of the lines.
   def heights(...) = svg(...).scan(/<path d="M([^"]+)" fill="none"/).flatten.flat_map { |path| path.scan(/,([\d.]+)/).flatten.map(&:to_f) }
 
-  it "starts the power at zero" do
-    expect(labels({ "kind" => "power", "values" => [ 150.0, 210.0 ] }).first).to eq("0")
+  it "has three round labels on each axis, and all the values are between them" do
+    {
+      [ "power", [ 150.0, 187.0 ] ] => %w[0 100 200],
+      [ "heart_rate", [ 112.0, 141.0 ] ] => %w[110 130 150],
+      [ "heart_rate", [ 68.0, 167.0 ] ] => %w[60 120 180],
+      [ "cadence", [ 0.0, 92.0 ] ] => %w[0 50 100],
+      [ "elevation", [ -80.0, 40.0 ] ] => %w[-80 -20 40],
+      [ "elevation", [ 1210.0, 2890.0 ] ] => %w[1200 2200 3200]
+    }.each do |(kind, values), expected|
+      [ 120, 500 ].each { |height| expect(labels({ "kind" => kind, "values" => values }, height: height)).to eq(expected) }
+    end
   end
 
   it "puts a stop of a run on the baseline, and does not cut the line" do
@@ -21,15 +30,23 @@ RSpec.describe ShareCardChart do
     expect(points.min).to be >= 0
   end
 
-  it "labels a speed with paces, the fastest one first, and none too slow for the axis" do
-    expect(labels({ "kind" => "pace", "values" => [ 3.0, 0.0, 3.0 ] })).to start_with("5:30")
-    expect(labels({ "kind" => "pace", "values" => [ 3.0, 0.0, 3.0 ] }, height: 400)).to all(match(/\A\d:\d\d\z/))
+  it "fits the pace axis to the run, and not to its slow start or its stops" do
+    run = [ 0.5, 1.5, *[ 1000 / 345.0 ] * 60, *[ 1000 / 271.0 ] * 30, 0.0, *[ 1000 / 345.0 ] * 7 ]
+    chart = { "kind" => "pace", "values" => run }
+
+    expect(labels(chart)).to eq(%w[4:30 5:15 6:00])
+    expect(heights(chart).first(2)).to eq([ 120.0, 120.0 ])
+    expect(heights(chart)).to all(be_between(0, 120))
+  end
+
+  it "draws a run with no movement" do
+    expect(heights({ "kind" => "pace", "values" => [ 0.01, 0.0, 0.0 ] })).to all(be_finite)
   end
 
   it "starts the heart rate at a round value that has a label" do
     chart = { "kind" => "heart_rate", "values" => [ 93.0, 150.0, 158.0 ] }
 
-    expect(labels(chart).first.to_i).to be <= 93
+    expect(labels(chart).first.to_i).to be_between(50, 93)
     expect(heights(chart)).to all(be_between(0, 120))
   end
 
@@ -42,7 +59,7 @@ RSpec.describe ShareCardChart do
     chart = described_class.new({ "kind" => "speed", "values" => [ 10.0 ] * 3 }, pace: {}, duration: 60, imperial: true)
 
     expect(chart.label).to eq("Speed (mph)")
-    expect(chart.svg(x: 0, y: 0, width: 100, height: 150)).to include(">20<")
+    expect(chart.svg(x: 0, y: 0, width: 100, height: 150)).to include(">15<", ">30<")
   end
 
   it "breaks the line at a gap" do

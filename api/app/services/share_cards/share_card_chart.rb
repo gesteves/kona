@@ -1,30 +1,32 @@
 # One chart of a share card, as SVG. ShareCardCharts makes its data.
 #
-# Power, pace, speed, and cadence start at zero, thus a red light or a break on the trainer is a dip to
-# the baseline. The heart rate and the elevation start at a round value with a label, because zero would
-# make them flat.
+# Each axis has three labels with round values: at the top, in the middle, and at the bottom.
+#
+# Power, speed, and cadence start at zero, thus a red light or a break on the trainer is a dip to the
+# baseline. The heart rate, the elevation, and the pace start at a round value, because zero would make
+# them flat.
 class ShareCardChart
-  # The space between two labels of the axis, and the space of the axis at the right of a chart.
-  LABEL_SPACE = 34
+  # The space of the axis at the right of a chart.
   AXIS_WIDTH = 90
 
-  # The steps of the axis of a value.
-  STEPS = [ 5, 10, 20, 25, 50, 100, 200, 500, 1000, 2000 ].freeze
-  # A chart below this height has at most three gridlines.
-  SMALL_HEIGHT = 200
+  # The steps between two labels of an axis. The second list is for a pace, in seconds.
+  STEPS = [ 10, 15, 20, 25, 30, 40, 50, 60, 75, 80, 100, 125, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000 ].freeze
+  PACE_STEPS = [ 15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 600, 900, 1800 ].freeze
+  # The first label is a multiple of the first of these that divides the step.
+  ROUND = [ 100, 50, 25, 10, 5 ].freeze
+  PACE_ROUND = [ 30, 15 ].freeze
+
+  # The share of the line of a pace that can be slower than the axis, and the slowest pace of the axis as
+  # a multiple of the median. Without them, the first steps of a run would make the full line flat.
+  SLOW_SHARE = 0.1
+  MAX_SLOW = 2
 
   LINE_WIDTH = 5
-  # The smallest range of the elevation axis. Without it, a flat course looks like a climb.
-  MIN_CLIMB = 20
-
-  # The kinds that start at a round value with a label, and not at zero.
+  # The kinds that start at a round value, and not at zero.
   FLOATING = %w[heart_rate elevation].freeze
 
   # The narrowest bar of a swim.
   MIN_BAR = 6
-
-  # The slowest pace that gets a label. "10:00" is too wide for the axis.
-  MAX_PACE_LABEL = 599
 
   # @param chart [Hash] One chart of ShareCardCharts.
   # @param pace [Hash] The unit of a pace, from ShareCardStats.pace_unit.
@@ -39,10 +41,12 @@ class ShareCardChart
     @duration = duration.to_f
     @sport = sport
     @imperial = imperial
-    # ⚠️ A bar has a pace, and a line has the SPEED. The pace of a stop is infinite, thus a line of the
-    # pace would leave the chart at each stop. Only the labels of that line are paces.
-    @sets = chart["sets"]&.map { |from, to, speed| [ from, to, pace[:meters] / speed ] }
-    @values = @sets ? @sets.map(&:last) : chart["values"].map { |value| value && value * factor }
+    @sets = chart["sets"]
+    # The data has speeds, and a stop has no pace.
+    @values = if @sets then @sets.map { |_, _, speed| pace_of(speed) }
+    elsif @kind == "pace" then chart["values"].map { |speed| speed && pace_of(speed) }
+    else chart["values"].map { |value| value && value * factor }
+    end
   end
 
   # @return [String] The title of the chart.
@@ -81,64 +85,62 @@ class ShareCardChart
 
   def color = @kind == "heart_rate" ? @theme.accent : @theme.line
 
-  # Sets the two ends of the axis, and its step. For the bars, @low is the fastest pace.
+  # @param speed [Float] Meters for each second.
+  # @return [Float] The seconds of one unit of the pace. It is infinite for a stop.
+  def pace_of(speed) = speed.positive? ? @pace[:meters] / speed : Float::INFINITY
+
+  def pace? = @sets.present? || @kind == "pace"
+
+  # Sets the lowest value of the axis, and the step between two of its three labels. For a pace, the
+  # lowest value is the fastest one.
   def set_scale
     values = @values.compact
-    most = @height < SMALL_HEIGHT ? 3 : 5
-    if @sets
-      # The bars stand on a round, slow pace, thus the slowest set still has a clear height.
-      @low = ((values.min - 2) / 15).floor * 15.0
-      @high = ((values.max + 10) / 15).ceil * 15.0
-      @step = [ 15, 30, 60, 120 ].find { |step| marks(step) <= most } || 300
+    if pace?
+      fit(values.min, slowest(values), PACE_STEPS, PACE_ROUND)
     elsif FLOATING.include?(@kind)
-      @low, @high = values.min, values.max + 2
-      @high = [ @high, @low + MIN_CLIMB ].max if @kind == "elevation"
-      @step = STEPS.find { |step| marks(step, :floor).between?(2, most) } || 50
-      @low = (@low / @step).floor * @step
+      fit(*values.minmax, STEPS, ROUND)
     else
-      @low, @high = 0.0, values.max * 1.02
-      @step = STEPS.find { |step| marks(step).between?(2, most) } || STEPS.last
+      fit(0, values.max, STEPS, ROUND)
     end
   end
 
-  # @return [Integer] The number of gridlines with a step.
-  def marks(step, start = :ceil) = (@high / step).floor - (@low / step).public_send(start) + 1
+  # Selects the smallest step that has all the values between the first label and the third one.
+  def fit(least, most, steps, round)
+    @step = steps.find do |step|
+      unit = round.find { |candidate| (step % candidate).zero? }
+      @low = (least / unit).floor * unit
+      @low + 2 * step >= most
+    end || steps.last
+  end
 
-  # @return [Float] The vertical position of a value. A faster pace is higher, in the two forms.
+  # @return [Float] The slowest pace that the axis must show. Each set of a swim is a bar, thus it needs a
+  #   clear height.
+  def slowest(paces)
+    return paces.max + 5 if @sets
+
+    moving = paces.select(&:finite?).sort
+    return paces.min if moving.empty?
+
+    [ moving[((moving.size - 1) * (1 - SLOW_SHARE)).round], moving[moving.size / 2] * MAX_SLOW ].min
+  end
+
+  # @return [Float] The vertical position of a value. A faster pace is higher, and a pace that is slower than
+  #   the axis is on the baseline.
   def position(value)
-    share = (value - @low) / (@high - @low)
-    @sets ? @y + share * @height : @y + @height - share * @height
+    share = ((value - @low) / (2.0 * @step)).clamp(0, 1)
+    pace? ? @y + share * @height : @y + @height - share * @height
   end
 
-  # @return [Array<Array(Float, String)>] Each gridline and its label.
+  # @return [Array<Array(Integer, String)>] Each gridline and its label.
   def grid
-    return [ [ 0.0, nil ], *pace_grid ] if @kind == "pace"
-
-    ((@low / @step).ceil * @step..@high).step(@step).map { |value| [ value, @sets ? ShareCardStats.clock(value) : value.to_i.to_s ] }
-  end
-
-  # Round paces, from the fastest one down, with sufficient space for each label. The space between
-  # two paces is not constant, because the axis is a speed.
-  def pace_grid
-    unit = @pace[:meters] >= 1000 ? 30 : 15
-    fastest = (@pace[:meters] / @high / unit).ceil * unit
-    (fastest..[ fastest, MAX_PACE_LABEL ].max).step(unit).each_with_object([]) do |seconds, all|
-      speed = @pace[:meters] / seconds.to_f
-      next if position(0) - position(speed) < LABEL_SPACE
-      # After the first label, only full minutes.
-      next if all.any? && ((seconds % 60).nonzero? || position(speed) - position(all.last[0]) < LABEL_SPACE)
-
-      all << [ speed, ShareCardStats.clock(seconds) ]
-    end
+    [ @low, @low + @step, @low + 2 * @step ].map { |value| [ value, pace? ? ShareCardStats.clock(value) : value.to_s ] }
   end
 
   def gridline(value, text)
     y = position(value).round
     baseline = y >= @y + @height
-    line = %(<line x1="#{@x}" x2="#{@x + @width}" y1="#{y}" y2="#{y}" stroke="#{baseline ? @theme.baseline : @theme.grid}" stroke-width="2"/>)
-    return line if text.nil?
-
-    %(#{line}<text x="#{@x + @width + AXIS_WIDTH}" y="#{y + 10}" text-anchor="end" class="label">#{text}</text>)
+    %(<line x1="#{@x}" x2="#{@x + @width}" y1="#{y}" y2="#{y}" stroke="#{baseline ? @theme.baseline : @theme.grid}" stroke-width="2"/>) +
+      %(<text x="#{@x + @width + AXIS_WIDTH}" y="#{y + 10}" text-anchor="end" class="label">#{text}</text>)
   end
 
   # One line for each part of the activity with data, with a light fill to the baseline.
@@ -156,7 +158,7 @@ class ShareCardChart
   # One bar for each set of a pool swim. Its width is the time of the set.
   def bars
     bottom = @y + @height
-    @sets.map do |from, to, pace|
+    @sets.zip(@values).map do |(from, to), pace|
       left = @x + from / @duration * @width
       width = [ (to - from) / @duration * @width, MIN_BAR ].max
       radius = [ LINE_WIDTH, width / 2 ].min
