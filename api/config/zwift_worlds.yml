@@ -1,6 +1,9 @@
 # The worlds of Zwift, for the maps of the share cards: the name, the map image, and its bounds, as the
 # latitude and the longitude of the northwest corner and of the southeast corner. The values come from
 # the `zwift-data` npm package. A new world needs an entry here, or its activities get no map.
+#
+# ⚠️ `turned` marks an image that Zwift publishes a quarter turn clockwise from north. Its bounds are for
+# the map with north at the top. Compare a track of a new world with its roads to know if it needs this.
 - name: "Watopia"
   image: "https://cdn.zwift.com/static/images/maps/MiniMap_Watopia_2.png"
   northwest: [-11.62597, 166.87747]
@@ -37,15 +40,19 @@
   image: "https://cdn.zwift.com/static/images/maps/MiniMap_Japan.png"
   northwest: [-10.73746, 165.76591]
   southeast: [-10.85234, 165.88222]
+  turned: true
 - name: "France"
   image: "https://cdn.zwift.com/static/images/maps/MiniMap_France.png"
   northwest: [-21.64155, 166.1384]
   southeast: [-21.7564, 166.26125]
+  turned: true
 - name: "Paris"
   image: "https://cdn.zwift.com/static/images/maps/MiniMap_Champs.png"
   northwest: [48.9058, 2.2561]
   southeast: [48.82945, 2.3722]
+  turned: true
 - name: "Scotland"
   image: "https://cdn.zwift.com/static/images/maps/MiniMap_Scotland.png"
   northwest: [55.67595, -5.2802]
   southeast: [55.61845, -5.17798]
+  turned: true
