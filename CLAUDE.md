@@ -71,6 +71,12 @@ compares the outer element of the collection only.
   probable "improvement" would break. Use one sentence or two, with a ⚠️.
 - Each warning has one home: a comment at the code that it guards.
 
+## Commit messages and PR titles
+
+⚠️ Never start a commit message or a PR title with a Conventional Commits prefix, for example
+`fix(api):`, `feat:`, or `chore(deps):`. Start with a capital letter and a verb: "Center the domain on
+the logo of the share cards". Many older commits have a prefix. Do not copy them.
+
 ## Production domains — never hardcode
 
 ⚠️ Never write a production host name at any place: not in the code, a comment, a document, an
