@@ -542,12 +542,12 @@ en:
         sets: "Pace"
         speed: "Speed"
       formats:
-        post: "4:5"
-        square: "1:1"
+        post: "4:5 (Post)"
+        square: "1:1 (Square)"
         stats: "Stats (vertical)"
         stats_row: "Stats (horizontal)"
-        story: "9:16"
-        wide: "2:1"
+        story: "9:16 (Story)"
+        wide: "2:1 (Wide)"
       styles:
         dark: "Dark"
         light: "Light"

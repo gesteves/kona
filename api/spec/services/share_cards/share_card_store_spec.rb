@@ -20,11 +20,21 @@ RSpec.describe ShareCardStore do
     expect(store.summary("i1")).to eq("2 hours easy")
   end
 
+  it "starts a new card with the last style and format, and does not change a card with settings" do
+    store.save_settings("i1", {})
+    store.remember("style" => "dark", "title" => "Mine")
+    store.remember("format" => "post")
+
+    expect(store.settings("i2")).to eq("style" => "dark", "format" => "post")
+    expect(store.settings("i1")).to eq({})
+  end
+
   # ⚠️ `volatile-lru` and the backup both depend on this: a key with no TTL is a durable record.
   it "gives each key a TTL" do
     store.claim("i1")
     store.failed("i2", "unavailable")
     store.save_settings("i1", {})
+    store.remember("style" => "dark")
     store.save_image("a", "png")
     store.fail_image("b")
     store.basemap("mapbox", "path") { "map" }

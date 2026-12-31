@@ -30,6 +30,28 @@ RSpec.describe ShareCardData do
     expect(JSON.parse(data.to_json)).to eq(data)
   end
 
+  it "removes the prefix of each app from the title, and keeps TrainerRoad" do
+    {
+      "Zwift - Intervals icu: Threshold Run" => "Threshold Run",
+      "Zwift - Intervals.icu: Long Run: Hills" => "Long Run: Hills",
+      "Intervals icu: Threshold Run" => "Threshold Run",
+      "Zwift - Stride: Tempo" => "Tempo",
+      "Zwift - : Treadmill Medley" => "Treadmill Medley",
+      "Rouvy - TrainerRoad: Gabriel" => "TrainerRoad: Gabriel",
+      "Zwift - TrainerRoad: Gabriel" => "TrainerRoad: Gabriel",
+      "Zwift - Group Ride: Stage 3" => "Group Ride: Stage 3"
+    }.each { |name, title| expect(described_class.title(name: name)).to eq(title) }
+  end
+
+  it "moves a run in London to the road, and not a ride" do
+    latitudes.replace([ 51.5 ] * 3)
+    longitudes.replace([ -0.12, -0.121, -0.122 ])
+    expect(build["route"].first.first).to eq(51.5)
+
+    activity[:type] = "VirtualRun"
+    expect(build["route"].first.first).to be_within(0.00001).of(51.49926)
+  end
+
   it "gives the time of the start in the time of the athlete" do
     activity[:start_date_local] = "2026-12-26T17:05:09"
     expect(build["start_time"]).to eq("5:05 PM")

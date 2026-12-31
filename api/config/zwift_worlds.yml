@@ -4,6 +4,9 @@
 #
 # ⚠️ `turned` marks an image that Zwift publishes a quarter turn clockwise from north. Its bounds are for
 # the map with north at the top. Compare a track of a new world with its roads to know if it needs this.
+#
+# ⚠️ `run_shift` moves the runs only. In London, Zwift records a run north of the road, but a ride is on it.
+# Thus do not change the bounds to correct a run.
 - name: "Watopia"
   image: "https://cdn.zwift.com/static/images/maps/MiniMap_Watopia_2.png"
   northwest: [-11.62597, 166.87747]
@@ -16,6 +19,7 @@
   image: "https://cdn.zwift.com/static/images/maps/MiniMap_London.png"
   northwest: [51.5362, -0.1776]
   southeast: [51.4601, -0.0555]
+  run_shift: -0.00074
 - name: "New York"
   image: "https://cdn.zwift.com/static/images/maps/MiniMap_NewYork_2.png"
   northwest: [40.817257, -74.022655]

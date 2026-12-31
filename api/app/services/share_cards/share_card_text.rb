@@ -10,7 +10,12 @@ module ShareCardText
 
   TITLE = 108
   TITLE_MIN = 66
+  # The largest title and the most lines of it, on a card with no chart.
+  LARGE_TITLE = 216
+  MAX_LINES = 3
   STAT = 66
+  # The largest stat on a card with no chart.
+  LARGE_STAT = 144
   STAT_MIN = 48
   UNIT = 44
   SUBTITLE = 33
@@ -50,12 +55,32 @@ module ShareCardText
     size = TITLE.step(TITLE_MIN, -6).find { |candidate| width(title, candidate, TITLE_FONT) <= max }
     return [ size, [ title ] ] if size
 
-    lines = title.split.each_with_object([]) do |word, all|
-      longer = [ all.last, word ].compact.join(" ")
-      all.any? && width(longer, TITLE_MIN, TITLE_FONT) <= max ? all[-1] = longer : all << word
-    end
+    lines = wrap(title.split, TITLE_MIN, max)
     lines = [ lines[0], lines[1..].join(" ") ].compact_blank if lines.size > 2
     [ TITLE_MIN, lines.map { |line| truncate(line, TITLE_MIN, TITLE_FONT, max) } ]
+  end
+
+  # The largest size that puts the full title in a space, on MAX_LINES lines at the most.
+  # @param max [Integer] The width of the space.
+  # @param height [Integer] The height of the space, from the top of the capitals to the last baseline.
+  # @return [Array(Integer, Array<String>), nil] The size and the lines, or nil when the title does not fit.
+  def fill_title(title, max, height)
+    words = clean(title).split
+    LARGE_TITLE.step(TITLE_MIN, -6) do |size|
+      lines = wrap(words, size, max)
+      fits = lines.size <= MAX_LINES && capitals(size) + (lines.size - 1) * size <= height
+      return [ size, lines ] if fits && lines.all? { |line| width(line, size, TITLE_FONT) <= max }
+    end
+    nil
+  end
+
+  # Puts as many words on each line as the width permits.
+  # @return [Array<String>]
+  def wrap(words, size, max)
+    words.each_with_object([]) do |word, lines|
+      longer = [ lines.last, word ].compact.join(" ")
+      lines.any? && width(longer, size, TITLE_FONT) <= max ? lines[-1] = longer : lines << word
+    end
   end
 
   # @return [String] The text, or its start and an ellipsis when it is wider than `max`.
@@ -72,5 +97,5 @@ module ShareCardText
 
   def clean(text) = text.to_s.gsub(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}[:cntrl:]&&[^©®™]]/, " ").squish
 
-  private_class_method :clean
+  private_class_method :clean, :wrap
 end

@@ -10,9 +10,9 @@ class ShareCardData
 
   STREAMS = %w[time watts heartrate velocity_smooth cadence altitude latlng].freeze
 
-  # What Zwift puts before the name of a workout or of a route. ⚠️ "TrainerRoad: " stays, because the
-  # owner wants it on the card.
-  ZWIFT_PREFIX = /\AZwift - (?:Stride: )?/
+  # What an app puts before the name of a workout or of a route. ⚠️ "TrainerRoad: " stays: the name of its
+  # workout, for example "Gabriel", tells nothing without it.
+  APP_PREFIX = /\A(?:(?:Zwift|Rouvy) - )?(?:(?:Stride|Intervals[. ]icu|MySwimPro)?: )?/
 
   # The activity has a type that no card supports, or no time.
   class Unsupported < StandardError; end
@@ -31,9 +31,9 @@ class ShareCardData
     SPORTS.include?(ActivityMatcher.normalize_type(activity[:type])) && !activity.key?(:_note)
   end
 
-  # @return [String] The name of the activity with no Zwift prefix.
+  # @return [String] The name of the activity with no prefix of an app.
   def self.title(activity)
-    ActivityDescription::Composer.clean_name(activity[:name].to_s.sub(ZWIFT_PREFIX, "").squish).to_s
+    ActivityDescription::Composer.clean_name(activity[:name].to_s.sub(APP_PREFIX, "").squish).to_s
   end
 
   # @param activity_id [String] The Intervals.icu activity id.
@@ -53,6 +53,7 @@ class ShareCardData
     zwift = ActivityDescription::Generator.zwift?(activity) || ShareCardSubtitle.app(activity) == "Zwift"
     route = ShareCardRoute.build(streams)
     world = ZwiftWorld.at(*route.first.first(2)) if zwift && route.any?
+    route = world.align(route) if world && sport == "Running"
     planned = @planned_workout.find(activity)
     title = self.class.title(activity)
 

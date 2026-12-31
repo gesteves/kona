@@ -9,6 +9,9 @@ require "digest"
 class ShareCardStore
   PREFIX = "share_cards:".freeze
 
+  LAST_KEY = "#{PREFIX}last".freeze
+  LAST_SETTINGS = %w[style format].freeze
+
   ACTIVITY_TTL = 6.hours
   SETTINGS_TTL = 90.days
   IMAGE_TTL = 10.minutes
@@ -45,8 +48,15 @@ class ShareCardStore
   # Removes the data, the settings, and the workout summary, thus the card starts again.
   def reset(id) = $redis.del(key("activity", id), key("settings", id))
 
-  # @return [Hash] The settings that the owner changed.
-  def settings(id) = read_json(key("settings", id))["settings"] || {}
+  # @return [Hash] The settings that the owner changed. A card with no saved settings starts with the last
+  #   style and format. ⚠️ A card with saved settings does not, because its image would change.
+  def settings(id) = read_json(key("settings", id))["settings"] || read_json(LAST_KEY)
+
+  # Keeps the style and the format that the owner selected, for the next card.
+  # @param choices [Hash] Some of LAST_SETTINGS.
+  def remember(choices)
+    write_json(LAST_KEY, read_json(LAST_KEY).merge(choices.slice(*LAST_SETTINGS)), SETTINGS_TTL)
+  end
 
   # @return [String, nil] The workout summary that Claude wrote.
   def summary(id) = read_json(key("settings", id))["summary"]

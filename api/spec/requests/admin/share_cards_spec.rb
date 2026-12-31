@@ -216,6 +216,18 @@ RSpec.describe "Admin share cards", type: :request do
       expect(store.settings("i1")).to eq("title" => "Mine", "stats" => %w[time])
     end
 
+    it "starts the next card with the style and the format that the owner selected last" do
+      %w[i1 i2 i3].each { |id| store.ready(id, share_card_data) }
+      patch = ->(id, settings) { post "/share-cards/#{id}", params: { _method: "patch", settings: settings } }
+      patch.("i1", { title: "Old", style: "light", format: "story" })
+      patch.("i2", { style: "dark", format: "square" })
+      # An edit of the text of the old card is not a new choice.
+      patch.("i1", { title: "New", style: "light", format: "story" })
+
+      expect(store.settings("i3")).to eq("style" => "dark", "format" => "square")
+      expect(store.settings("i1")).to eq("title" => "New")
+    end
+
     describe "POST /share-cards/:id/summary" do
       before { store.ready("i1", share_card_data("planned" => "2x20 @ 90%")) }
 
