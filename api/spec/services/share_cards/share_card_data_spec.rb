@@ -52,6 +52,17 @@ RSpec.describe ShareCardData do
     expect(build["route"].first.first).to be_within(0.00001).of(51.49926)
   end
 
+  it "gives the data of a session on an erg" do
+    activity.merge!(type: "Rowing", source: "CONCEPT2", trainer: true, name: "0:20 row", Location: nil, distance: 80, moving_time: 20, elapsed_time: 20)
+    streams.replace([ { type: "time", data: [ 0, 10, 20 ] }, { type: "watts", data: [ 0, 100, 200 ] } ])
+
+    data = build
+    expect(data).to include("sport" => "RowErg", "title" => "RowErg", "subtitle" => "20-sec row", "duration" => 20, "route" => [], "workout" => false)
+    expect(data["stats"]).to include("power" => [ "105", "W" ], "pace" => [ "2:05", "/500m" ])
+    expect(data["charts"].pluck("kind")).to eq(%w[power pace])
+    expect(JSON.parse(data.to_json)).to eq(data)
+  end
+
   it "gives the time of the start in the time of the athlete" do
     activity[:start_date_local] = "2026-12-26T17:05:09"
     expect(build["start_time"]).to eq("5:05 PM")

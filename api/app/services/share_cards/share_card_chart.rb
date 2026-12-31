@@ -31,7 +31,7 @@ class ShareCardChart
   # @param chart [Hash] One chart of ShareCardCharts.
   # @param pace [Hash] The unit of a pace, from ShareCardStats.pace_unit.
   # @param duration [Integer] The seconds of the time axis.
-  # @param sport [String] The cadence of a run is in steps.
+  # @param sport [String] The cadence of a run is in steps, and that of an erg is in strokes.
   # @param imperial [Boolean]
   # @param theme [ShareCardTheme]
   def initialize(chart, pace:, duration:, sport: "Cycling", imperial: false, theme: ShareCardTheme::LIGHT)
@@ -55,7 +55,7 @@ class ShareCardChart
     when "power" then "Power (W)"
     when "heart_rate" then "Heart rate (bpm)"
     when "speed" then "Speed (#{@imperial ? 'mph' : 'km/h'})"
-    when "cadence" then "Cadence (#{@sport == 'Running' ? 'spm' : 'rpm'})"
+    when "cadence" then cadence_label
     when "elevation" then "Elevation (#{@imperial ? 'ft' : 'm'})"
     else "Pace (min/#{@pace[:name]})"
     end
@@ -73,6 +73,12 @@ class ShareCardChart
   end
 
   private
+
+  def cadence_label
+    return "Stroke rate (spm)" if ShareCardErg::SPORTS.include?(@sport)
+
+    "Cadence (#{@sport == 'Running' ? 'spm' : 'rpm'})"
+  end
 
   # @return [Float] Changes the stored unit into the unit of the axis.
   def factor

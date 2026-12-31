@@ -399,7 +399,12 @@ class ShareCardRenderer
   def labeled_stats = @stats.map { |key| [ stat_label(key), *@data["stats"][key] ] }
 
   # The load of a ride is the TSS, and the load of a run or of a swim comes from a different formula.
-  def stat_label(key) = key == "load" && @data["sport"] == "Cycling" ? "TSS" : STAT_LABELS.fetch(key)
+  def stat_label(key)
+    return "TSS" if key == "load" && @data["sport"] == "Cycling"
+    return "Stroke rate" if key == "cadence" && ShareCardErg::SPORTS.include?(@data["sport"])
+
+    STAT_LABELS.fetch(key)
+  end
 
   # @return [Array<Integer>] The width of each stat: its value and its unit, or its label.
   def stat_widths(stats, size, label_size = Text::LABEL)

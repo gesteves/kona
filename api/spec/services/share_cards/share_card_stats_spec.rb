@@ -24,6 +24,15 @@ RSpec.describe ShareCardStats do
     expect(build("Swimming", unit: :imperial, moving_time: 2427, distance: 2000)["distance"]).to eq([ "2,187", "yd" ])
   end
 
+  it "gives an erg meters, a pace for 500 m, and strokes, in each unit system" do
+    %i[metric imperial].each do |unit|
+      stats = build("RowErg", unit: unit, moving_time: 901, elapsed_time: 908, distance: 3255, average_cadence: 28.01)
+      expect(stats).to include("distance" => [ "3,255", "m" ], "pace" => [ "2:18", "/500m" ], "cadence" => [ "28", "spm" ])
+      expect(stats.keys).not_to include("speed", "climbing")
+      expect(described_class.defaults(stats, sport: "RowErg", workout: false)).to eq(%w[time distance pace heart_rate])
+    end
+  end
+
   it "gives only the stats that agree with the sport" do
     expect(build).not_to have_key("pace")
     expect(build("Running")).to include("cadence" => [ "173", "spm" ])

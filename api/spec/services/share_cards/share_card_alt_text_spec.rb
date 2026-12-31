@@ -23,6 +23,12 @@ RSpec.describe ShareCardAltText do
     expect(alt({}, "hide_first" => "400000")).not_to include("Map")
   end
 
+  it "names the strokes of an erg" do
+    text = alt({ "sport" => "RowErg", "stats" => { "cadence" => [ "28", "spm" ], "pace" => [ "2:18", "/500m" ] } }, "stats" => %w[pace cadence], "charts" => [])
+
+    expect(text).to include("Summary of a RowErg session", "Average pace 2:18 per 500 meters, average stroke rate 28 strokes per minute.")
+  end
+
   # ⚠️ A key with no words here would raise when the owner starts a post.
   it "has words for each stat, each chart, and each sport" do
     expect(described_class::STATS.keys).to match_array(ShareCardStats::KEYS)

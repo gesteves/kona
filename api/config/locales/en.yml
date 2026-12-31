@@ -451,17 +451,17 @@ en:
 
     share_cards:
       index:
-        lead: "Turn a ride, run, or swim into an image for social media."
+        lead: "Turn a ride, run, swim, or erg session into an image for social media."
         loading: "Loading your activities…"
         search: "Search"
         search_label: "Title, Intervals.icu ID, or URL"
         searching: "Searching your activities…"
       # The list of the activities, which loads in a frame.
       activities:
-        empty: "No rides, runs, or swims in these two weeks."
+        empty: "No rides, runs, swims, or erg sessions in these two weeks."
         failed: "Couldn't load your activities from Intervals.icu."
         newer: "Newer"
-        no_match: "No rides, runs, or swims match “%{search}”."
+        no_match: "No rides, runs, swims, or erg sessions match “%{search}”."
         older: "Older"
         open: "Make card"
         recent: "Show recent activities"
@@ -469,7 +469,9 @@ en:
         summary: "%{sport}, %{duration}"
       sports:
         cycling: "Ride"
+        rowerg: "RowErg"
         running: "Run"
+        skierg: "SkiErg"
         swimming: "Swim"
       show:
         alt: "Card for %{title}"
@@ -529,6 +531,7 @@ en:
         pace: "Average pace"
         power: "Average power"
         speed: "Average speed"
+        stroke_rate: "Average stroke rate"
         time: "Time"
       charts:
         heading: "Charts"
@@ -541,6 +544,7 @@ en:
         # The pace of a pool swim, with one bar for each set.
         sets: "Pace"
         speed: "Speed"
+        stroke_rate: "Stroke rate"
       formats:
         post: "4:5 (Post)"
         square: "1:1 (Square)"
@@ -555,7 +559,7 @@ en:
       errors:
         not_found: "Intervals.icu doesn't have this activity."
         unavailable: "Couldn't get this activity from Intervals.icu."
-        unsupported: "Share cards only work with rides, runs, and swims."
+        unsupported: "Share cards only work with rides, runs, swims, and RowErg and SkiErg sessions."
       summary:
         failed: "Couldn't write a new summary. Try again in a moment."
 

@@ -17,7 +17,9 @@ module ShareCardStats
     workout: %w[time power intensity load heart_rate distance],
     "Cycling" => %w[time distance climbing power heart_rate],
     "Running" => %w[time distance climbing pace heart_rate],
-    "Swimming" => %w[time distance pace heart_rate]
+    "Swimming" => %w[time distance pace heart_rate],
+    ShareCardErg::ROW => %w[time distance pace heart_rate],
+    ShareCardErg::SKI => %w[time distance pace heart_rate]
   }.freeze
 
   # A device can lose the moving time. Below this share of the elapsed time, it is not correct.
@@ -39,7 +41,7 @@ module ShareCardStats
       "time" => ([ clock(seconds), nil ] if seconds.positive?),
       "distance" => (distance(meters, sport, imperial) if meters.positive?),
       "speed" => (speed(meters / seconds, imperial) if sport == "Cycling" && meters.positive? && seconds.positive?),
-      "climbing" => (climbing(activity[:total_elevation_gain], imperial) unless sport == "Swimming"),
+      "climbing" => (climbing(activity[:total_elevation_gain], imperial) if %w[Cycling Running].include?(sport)),
       "pace" => ([ clock((seconds / meters * pace[:meters]).round), "/#{pace[:name]}" ] if sport != "Cycling" && meters.positive? && seconds.positive?),
       "power" => rounded(activity[:icu_average_watts], "W"),
       "normalized_power" => rounded(activity[:icu_weighted_avg_watts], "W"),
@@ -64,6 +66,9 @@ module ShareCardStats
   def pace_unit(sport, imperial)
     if sport == "Swimming"
       imperial ? { meters: 100 * METERS_PER_YARD, name: "100yd" } : { meters: 100.0, name: "100m" }
+    elsif ShareCardErg::SPORTS.include?(sport)
+      # ⚠️ The monitor of an erg always shows meters.
+      { meters: 500.0, name: "500m" }
     else
       imperial ? { meters: METERS_PER_MILE, name: "mi" } : { meters: 1000.0, name: "km" }
     end
@@ -86,6 +91,8 @@ module ShareCardStats
   end
 
   def distance(meters, sport, imperial)
+    return [ delimited(meters), "m" ] if ShareCardErg::SPORTS.include?(sport)
+
     if sport == "Swimming"
       return [ delimited(meters / METERS_PER_YARD), "yd" ] if imperial
 
@@ -111,6 +118,7 @@ module ShareCardStats
     case sport
     when "Cycling" then rounded(value, "rpm")
     when "Running" then rounded(value && value * ShareCardCharts::STEPS_PER_CADENCE, "spm")
+    when *ShareCardErg::SPORTS then rounded(value, "spm")
     end
   end
 

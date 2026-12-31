@@ -15,7 +15,7 @@
       <% keys.each do |key| %>
         <wa-switch name="settings[<%= name %>][]" value="<%= key %>" data-choice-limit-target="choice"
                    <%= "checked" if chosen.include?(key) %> <%= "disabled" if !unlimited && chosen.size >= max && chosen.exclude?(key) %>>
-          <%= t("admin.share_cards.#{name}.#{key}") %>
+          <%= card.choice_label(name, key) %>
         </wa-switch>
       <% end %>
     </div>

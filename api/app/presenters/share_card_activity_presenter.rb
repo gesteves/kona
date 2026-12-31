@@ -1,6 +1,7 @@
 # Presents one activity in the list of the Share cards page.
 class ShareCardActivityPresenter
-  ICONS = { "Cycling" => "person-biking", "Running" => "person-running", "Swimming" => "person-swimming" }.freeze
+  ICONS = { "Cycling" => "person-biking", "Running" => "person-running", "Swimming" => "person-swimming",
+            ShareCardErg::ROW => "oar", ShareCardErg::SKI => "person-skiing-nordic" }.freeze
 
   attr_reader :path
 
@@ -28,5 +29,5 @@ class ShareCardActivityPresenter
 
   private
 
-  def sport = ActivityMatcher.normalize_type(@activity[:type])
+  def sport = ShareCardData.sport(@activity)
 end

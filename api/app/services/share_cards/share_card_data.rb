@@ -6,7 +6,7 @@
 class ShareCardData
   include UpstreamIsolation
 
-  SPORTS = %w[Cycling Running Swimming].freeze
+  SPORTS = [ "Cycling", "Running", "Swimming", *ShareCardErg::SPORTS ].freeze
 
   STREAMS = %w[time watts heartrate velocity_smooth cadence altitude latlng].freeze
 
@@ -28,12 +28,16 @@ class ShareCardData
   # @return [Boolean] True for an activity that a card supports. Intervals.icu gives no data of an
   #   activity that came from Strava only, and it says so in `_note`.
   def self.supported?(activity)
-    SPORTS.include?(ActivityMatcher.normalize_type(activity[:type])) && !activity.key?(:_note)
+    SPORTS.include?(sport(activity)) && !activity.key?(:_note)
   end
 
-  # @return [String] The name of the activity with no prefix of an app.
+  # @return [String] The sport of the card. It is one of SPORTS for an activity that a card supports.
+  def self.sport(activity) = ShareCardErg.sport(activity) || ActivityMatcher.normalize_type(activity[:type])
+
+  # @return [String] The name of the activity with no prefix of an app, or readable words for a
+  #   name of the Concept2 logbook.
   def self.title(activity)
-    ActivityDescription::Composer.clean_name(activity[:name].to_s.sub(APP_PREFIX, "").squish).to_s
+    ShareCardErg.title(activity) || ActivityDescription::Composer.clean_name(activity[:name].to_s.sub(APP_PREFIX, "").squish).to_s
   end
 
   # @param activity_id [String] The Intervals.icu activity id.
@@ -45,10 +49,14 @@ class ShareCardData
     activity = @intervals.activity!(activity_id)
     raise Unsupported, "activity #{activity_id} is a #{activity[:type]}" unless self.class.supported?(activity)
 
-    sport = ActivityMatcher.normalize_type(activity[:type])
+    sport = self.class.sport(activity)
     unit = @intervals.distance_unit
     streams = Array(@intervals.activity_streams(activity_id, types: STREAMS))
     series = streams.to_h { |stream| [ stream[:type], stream[:data] ] }
+    if ShareCardErg::SPORTS.include?(sport)
+      series = ShareCardErg.clean(series, activity)
+      activity = activity.merge(icu_average_watts: activity[:icu_average_watts] || ShareCardErg.average_watts(series))
+    end
     # A Zwift file that came through a different service has a different source.
     zwift = ActivityDescription::Generator.zwift?(activity) || ShareCardSubtitle.app(activity) == "Zwift"
     route = ShareCardRoute.build(streams)
@@ -64,7 +72,7 @@ class ShareCardData
       "date" => ActivityMatcher.local_date(activity)&.iso8601,
       "start_time" => start_time(activity),
       "title" => title,
-      "subtitle" => ShareCardSubtitle.build(activity, location: location(activity, title: title, zwift: zwift, world: world, route: route)),
+      "subtitle" => ShareCardSubtitle.build(activity, location: location(activity, title: title, zwift: zwift, world: world, route: route), times: series["time"]),
       "workout" => workout?(activity, sport, planned),
       "planned" => (planned[:description].presence if planned && @planned_workout.completed?(activity, planned)),
       "stats" => ShareCardStats.build(activity, sport: sport, unit: unit),

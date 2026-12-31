@@ -43,6 +43,13 @@ class ShareCardPresenter
   # @return [Array<String>] The kinds of the charts that the activity has.
   def charts = @data["charts"].pluck("kind")
 
+  # @param group [String] "stats" or "charts".
+  # @return [String] The name of the switch of a stat or of a chart.
+  def choice_label(group, key)
+    key = "stroke_rate" if key == "cadence" && ShareCardErg::SPORTS.include?(@data["sport"])
+    I18n.t("admin.share_cards.#{group}.#{key}")
+  end
+
   # @return [String] The unit of the hidden distance.
   def distance_unit = @data["unit"] == "imperial" ? "ft" : "m"
 end

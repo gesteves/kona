@@ -20,10 +20,14 @@ module ShareCardSubtitle
 
   # @param activity [Hash] The raw Intervals.icu activity.
   # @param location [String, nil] The place, or the route and the world.
+  # @param times [Array<Integer>, nil] The time stream, for the intervals of a session on an erg.
   # @return [String] Blank when the sport and the location are not known.
-  def build(activity, location:)
+  def build(activity, location:, times: nil)
+    session = ShareCardErg.description(activity, times: times)
+    return [ session, location ].compact_blank.join(SEPARATOR) if session
+
     type = ActivityMatcher.normalize_type(activity[:type])
-    sport = SPORTS[type]
+    sport = SPORTS[type] || ShareCardErg.sport(activity)
     indoor = indoor?(activity, type)
 
     [ (indoor ? "Indoor #{sport}" : sport), (app(activity) if indoor), location ].compact_blank.join(SEPARATOR)
