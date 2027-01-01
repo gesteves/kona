@@ -34,10 +34,11 @@ class ShareCardData
   # @return [String] The sport of the card. It is one of SPORTS for an activity that a card supports.
   def self.sport(activity) = ShareCardErg.sport(activity) || ActivityMatcher.normalize_type(activity[:type])
 
-  # @return [String] The name of the activity with no prefix of an app, or readable words for a
-  #   name of the Concept2 logbook.
+  # @return [String] The name of the activity with no prefix of an app and with the typography of the
+  #   site, or readable words for a name of the Concept2 logbook.
   def self.title(activity)
-    ShareCardErg.title(activity) || ActivityDescription::Composer.clean_name(activity[:name].to_s.sub(APP_PREFIX, "").squish).to_s
+    ShareCardErg.title(activity) ||
+      Typography.apply(ActivityDescription::Composer.clean_name(activity[:name].to_s.sub(APP_PREFIX, "").squish))
   end
 
   # @return [Boolean] True for an activity in Zwift. A Zwift file that came through a different service
@@ -124,7 +125,7 @@ class ShareCardData
     line = activity[:Location].presence
     # When the title already has the Zwift route, the world alone is sufficient. The name of a route
     # can also contain " in ", thus the world is after the last one.
-    return world&.name || line&.rpartition(" in ")&.last if zwift && (line.nil? || title.include?(line))
+    return world&.name || line&.rpartition(" in ")&.last if zwift && (line.nil? || title.include?(Typography.apply(line)))
     return line if line
     return if route.empty?
 

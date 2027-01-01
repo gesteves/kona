@@ -24,7 +24,7 @@ RSpec.describe ShareCardData do
   it "gives the data of a Zwift workout, and it survives JSON" do
     data = build
 
-    expect(data).to include("title" => "TrainerRoad: Boarstone +1", "subtitle" => "Indoor Ride · Zwift · Tempus Fugit in Watopia", "world" => "Watopia",
+    expect(data).to include("title" => "TrainerRoad: Boarstone +1", "subtitle" => "Indoor ride · Zwift · Tempus Fugit in Watopia", "world" => "Watopia",
                             "workout" => true, "date" => "2026-12-26", "start_time" => "10:00 AM", "duration" => 120)
     expect(data["route"].size).to eq(3)
     expect(JSON.parse(data.to_json)).to eq(data)
@@ -41,6 +41,17 @@ RSpec.describe ShareCardData do
       "Zwift - TrainerRoad: Gabriel" => "TrainerRoad: Gabriel",
       "Zwift - Group Ride: Stage 3" => "Group Ride: Stage 3"
     }.each { |name, title| expect(described_class.title(name: name)).to eq(title) }
+  end
+
+  it "applies the typography of the site to the title" do
+    expect(described_class.title(name: '"The Comb" Workout')).to eq("“The Comb” Workout")
+    expect(described_class.title(name: "Rock 'n' Roll & Coffee")).to include("&").and(satisfy { |title| !title.include?("&amp;") })
+    expect(described_class.title(name: nil)).to eq("")
+  end
+
+  it "gives the world alone when the title has the route, with an apostrophe" do
+    activity.merge!(name: "Zwift - Surrey's Loop in Watopia", Location: "Surrey's Loop in Watopia")
+    expect(build).to include("title" => "Surrey’s Loop in Watopia", "subtitle" => "Indoor ride · Zwift · Watopia")
   end
 
   it "moves a run in London to the road, and not a ride" do
@@ -76,22 +87,22 @@ RSpec.describe ShareCardData do
 
   it "uses the world when the title already has the route, or when there is no route" do
     activity[:name] = "Zwift - Tempus Fugit in Watopia"
-    expect(build["subtitle"]).to eq("Indoor Ride · Zwift · Watopia")
+    expect(build["subtitle"]).to eq("Indoor ride · Zwift · Watopia")
 
     activity.merge!(name: "Ride", Location: nil)
-    expect(build["subtitle"]).to eq("Indoor Ride · Zwift · Watopia")
+    expect(build["subtitle"]).to eq("Indoor ride · Zwift · Watopia")
   end
 
   it "gets the world from the Location when no map has the coordinates" do
     activity.merge!(name: "Zwift - Three Laps in Reverse in Atlantis", Location: "Three Laps in Reverse in Atlantis")
     latitudes.map!(&:abs)
 
-    expect(build).to include("subtitle" => "Indoor Ride · Zwift · Atlantis", "world" => nil)
+    expect(build).to include("subtitle" => "Indoor ride · Zwift · Atlantis", "world" => nil)
   end
 
   it "knows a Zwift activity that came through a different service" do
     activity.merge!(source: "DROPBOX", device_name: "ZWIFT", Location: nil)
-    expect(build).to include("subtitle" => "Indoor Ride · Zwift · Watopia", "world" => "Watopia")
+    expect(build).to include("subtitle" => "Indoor ride · Zwift · Watopia", "world" => "Watopia")
   end
 
   context "with an outdoor ride" do
