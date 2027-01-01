@@ -29,7 +29,8 @@ RSpec.describe "Admin home", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("<wa-page")
-      expect(response.body).to include('<h1 class="admin-main__title">Home</h1>')
+      # The page shows no title, and a screen reader still gets it.
+      expect(response.body).to match(%r{<header class="[^"]*wa-visually-hidden">\s*<h1 class="admin-main__title">Home</h1>})
     end
 
     # ⚠️ The fragment views have the data-live-update-* attributes. An admin page must never have
@@ -153,31 +154,65 @@ RSpec.describe "Admin home", type: :request do
       end
     end
 
-    describe "the overview cards" do
-      it "links to each part of the admin with its status" do
-        allow_any_instance_of(SpamQuarantine).to receive(:count).and_return(2)
+    # ⚠️ Home is the destination of a sign-in, thus only the frame reads Intervals.icu.
+    it "loads the newest activities in a frame, with no upstream request" do
+      expect(Intervals).not_to receive(:new)
+
+      get "/"
+
+      expect(response.body).to match(%r{<turbo-frame id="latest-activities" src="/share-cards/latest" target="_top">})
+    end
+
+    it "says so when nothing is scheduled, and shows no alert" do
+      get "/"
+
+      expect(response.body).to include(I18n.t("admin.home.show.scheduled.empty"))
+      expect(response.body).not_to include("alert-panel")
+    end
+
+    it "shows what needs the owner" do
+      allow_any_instance_of(SpamQuarantine).to receive(:count).and_return(2)
+      allow_any_instance_of(Whoop).to receive_messages(configured?: true, connected?: true, refresh_error: { code: 401, at: nil })
+
+      get "/"
+
+      panel = response.body[%r{<section class="alert-panel".*?</section>}m]
+      expect(panel).to include(I18n.t("admin.home.show.alerts.spam.title", count: 2), I18n.t("admin.connected_apps.whoop.impact"),
+                               I18n.t("admin.home.show.alerts.app.title", name: I18n.t("admin.networks.whoop")), 'href="/spam"', 'href="/connected-apps"')
+    end
+
+    describe "the menu of a scheduled item" do
+      it "asks before it posts or cancels a post" do
+        text = "<b>Race</b> day"
+        allow(ScheduledPost).to receive(:all).and_return([ instance_double(ScheduledPost, id: "3aaa", at: 1.day.from_now, story?: false, text: text, photo_count: 0, networks: %w[Bluesky]) ])
 
         get "/"
 
-        expect(response.body).to include(I18n.t("admin.home.show.spam.waiting", count: 2))
-        expect(response.body).to include(I18n.t("admin.home.show.uploads.idle"))
-        expect(response.body).to include(I18n.t("admin.home.show.tracks.idle"))
-        %w[/contentful/uploads /course-maps /spam /connected-apps].each do |path|
-          expect(response.body).to match(/<wa-button href="#{Regexp.escape(path)}"/)
+        %w[now cancel].each do |action|
+          expect(response.body).to include(%(<wa-dropdown-item value="schedule-3aaa-#{action}">), %(<wa-dialog id="schedule-3aaa-#{action}"))
         end
+        expect(response.body.scan('action="/social/scheduled/3aaa"').length).to eq(2)
+        expect(response.body).to include(ERB::Util.html_escape(text))
+        expect(response.body).not_to include(text)
       end
 
-      # ⚠️ The cards say the same thing as the Connected apps page, because both read one list.
-      it "names an app that needs attention" do
-        allow_any_instance_of(Whoop).to receive_messages(configured?: true, connected?: true,
-                                                         refresh_error: { code: 401, at: nil })
+      it "acts at once on a republish" do
+        allow(SiteBuildJob).to receive(:scheduled_at).and_return(10.minutes.from_now)
 
         get "/"
 
-        expect(response.body).to include(
-          ERB::Util.html_escape(I18n.t("admin.home.show.apps.attention", count: 1, names: I18n.t("admin.networks.whoop")))
-        )
+        expect(response.body).to match(%r{<form id="schedule-republish-now" hidden="hidden" action="/republish/now"})
+        expect(response.body).to match(%r{<form id="schedule-republish-cancel" hidden="hidden" action="/republish"})
       end
+    end
+
+    it "gets a status for each record that publishes" do
+      id = TrackLibrary.new.stage(instance_double(GpxTrack, id: "run", title: "Run course", activity_type: nil, activity_start: nil, bounds: {}, start_coord: nil, end_coord: nil, start_icon: "bicycle", coordinates: []))
+
+      get "/"
+
+      expect(response.body).to include("Run course", 'data-job-status-url-value="/course-maps/status"',
+                                       %(data-job-status-id="#{id}" data-job-status-state="processing"))
     end
 
     describe "the Spam badge" do
@@ -209,7 +244,7 @@ RSpec.describe "Admin home", type: :request do
       get "/"
 
       expect(response.body).to match(%r{<wa-badge[^>]*>1</wa-badge>})
-        expect(response.body).to include(%(<span class="wa-visually-hidden">#{I18n.t("admin.nav.attention", count: 1)}</span>))
+      expect(response.body).to include(%(<span class="wa-visually-hidden">#{I18n.t("admin.nav.attention", count: 1)}</span>))
       expect(response.body).to include(I18n.t("admin.nav.more_attention"))
     end
 

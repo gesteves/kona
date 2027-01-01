@@ -1,6 +1,7 @@
 ---
 paths:
   - "api/app/**/*social*"
+  - "api/app/**/*scheduled_post*"
   - "api/app/**/*mention*"
   - "api/app/**/*story*"
   - "api/app/**/*stories*"
@@ -9,6 +10,7 @@ paths:
   - "api/app/services/social/{bluesky,mastodon,threads,open_graph}.rb"
   - "api/app/jobs/*_post_job.rb"
   - "api/spec/**/*social*"
+  - "api/spec/**/*scheduled_post*"
   - "api/spec/**/*mention*"
   - "api/spec/jobs/*_post_job_spec.rb"
 ---
@@ -19,6 +21,9 @@ paths:
 Posts (`/social`) drafts a post, or a thread of them, for Bluesky, Mastodon, and Threads, now
 or at a date and a time. The Story form of the page posts photos to the Instagram story.
 
+- `ScheduledPost` reads the scheduled set of Sidekiq for the Home page, where the owner can post an
+  item now or cancel it. The jobs of one post have the same `key`, and that key makes them one row.
+  ⚠️ That set is the only copy of a scheduled post.
 - A story is not a row of "Post to": the API of Meta takes only an image for one, with no words, no link,
   and no alt text. Thus it has its own form, its own controller, and its own job.
 - Each photo is one story, because Meta has no carousel for stories. The job of one story adds the job of

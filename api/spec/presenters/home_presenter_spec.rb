@@ -1,70 +1,89 @@
 require "rails_helper"
 
 RSpec.describe HomePresenter do
-  subject(:presenter) do
-    described_class.new(quarantine_count: quarantine_count, apps: apps,
-                        uploads_processing: uploads_processing, tracks_processing: tracks_processing)
-  end
+  include ActiveSupport::Testing::TimeHelpers
 
-  let(:quarantine_count) { 0 }
-  let(:uploads_processing) { 0 }
-  let(:tracks_processing) { 0 }
+  let(:now) { Time.utc(2026, 12, 31, 18, 0) } # 11:00 AM in Denver.
   let(:broken) { [] }
-  let(:connected_count) { 2 }
-  let(:apps) { instance_double(ConnectedAppList, needing_attention: broken, connected_count: connected_count) }
+  let(:values) { {} }
 
-  def card(path)
-    presenter.cards.find { |c| c.path == path }
+  around { |example| travel_to(now) { example.run } }
+
+  def presenter
+    described_class.new(**{ quarantine_count: 0, quarantine_expires_at: nil, apps: instance_double(ConnectedAppList, needing_attention: broken),
+                            uploads: [], tracks: [], posts: [], republish_at: nil, published_at: nil, time_zone: "America/Denver" }.merge(values))
   end
 
-  it "gives one card for each part, in the order of the nav" do
-    expect(presenter.cards.map(&:path)).to eq(%w[/contentful/uploads /course-maps /spam /connected-apps])
+  def words(key, **options) = I18n.t("admin.home.show.#{key}", **options)
+
+  it "is empty when nothing happens" do
+    expect(presenter).to have_attributes(alerts: [], publishing: [], scheduled: [], done_today: [])
   end
 
-  context "when nothing needs the owner" do
-    it "says so on each card, and no card asks for attention" do
-      expect(card("/contentful/uploads").status).to eq(I18n.t("admin.home.show.uploads.idle"))
-      expect(card("/course-maps").status).to eq(I18n.t("admin.home.show.tracks.idle"))
-      expect(card("/spam").status).to eq(I18n.t("admin.home.show.spam.empty"))
-      expect(card("/connected-apps").status).to eq(I18n.t("admin.home.show.apps.connected", count: 2))
-      expect(presenter.cards.map(&:attention)).to all(be(false))
+  describe "#alerts" do
+    let(:broken) { [ instance_double(ConnectedAppPresenter, name: "Whoop", impact: "Paused.") ] }
+
+    it "gives each app that does not work, and then the spam" do
+      values.merge!(quarantine_count: 3, quarantine_expires_at: now + 5.5.days)
+
+      expect(presenter.alerts.map(&:to_h)).to match([
+        hash_including(title: words("alerts.app.title", name: "Whoop"), text: "Paused.", path: "/connected-apps"),
+        hash_including(title: words("alerts.spam.title", count: 3), text: words("alerts.spam.oldest", count: 6), path: "/spam")
+      ])
+    end
+
+    it "does not say \"the oldest\" for one message, and never counts below zero" do
+      values.merge!(quarantine_count: 1, quarantine_expires_at: now - 1.minute)
+
+      expect(presenter.alerts.last.text).to eq(words("alerts.spam.only_one", count: 0))
     end
   end
 
-  context "when jobs are running" do
-    let(:uploads_processing) { 3 }
-    let(:tracks_processing) { 1 }
+  describe "#publishing" do
+    it "gives a row for each track, and one row for all the images" do
+      values[:tracks] = [ { "id" => "t1", "title" => "Run course", "status" => "processing" }, { "id" => "t2", "status" => "ready" } ]
+      values[:uploads] = [ { "id" => "u1", "status" => "processing" }, { "id" => "u2", "status" => "processing" } ]
 
-    it "counts them" do
-      expect(card("/contentful/uploads").status).to eq(I18n.t("admin.home.show.uploads.processing", count: 3))
-      expect(card("/course-maps").status).to eq(I18n.t("admin.home.show.tracks.processing", count: 1))
+      tracks, uploads = presenter.publishing
+      expect(tracks).to have_attributes(status_path: "/course-maps/status", rows: [ described_class::Row.new(title: "Run course", text: words("publishing.track"), ids: [ "t1" ]) ])
+      expect(uploads.status_path).to eq("/contentful/uploads/status")
+      expect(uploads.rows.sole).to have_attributes(title: words("publishing.uploads.title", count: 2), ids: %w[u1 u2])
     end
   end
 
-  context "when spam is waiting" do
-    let(:quarantine_count) { 4 }
+  describe "#scheduled" do
+    def scheduled(**attributes)
+      instance_double(ScheduledPost, id: "a", at: now + 1.day, story?: false, text: "Hello", photo_count: 0, networks: %w[Bluesky Threads], **attributes)
+    end
 
-    it "counts it and asks for attention" do
-      expect(card("/spam").status).to eq(I18n.t("admin.home.show.spam.waiting", count: 4))
-      expect(card("/spam").attention).to be(true)
+    it "gives the republish and the posts in the order of their times" do
+      values.merge!(republish_at: now + 23.minutes, posts: [ scheduled, scheduled(id: "b", at: now + 1.minute, story?: true, text: "", photo_count: 2, networks: %w[Instagram]) ])
+
+      expect(presenter.scheduled.map(&:to_h)).to match([
+        hash_including(kind: :story, id: "b", title: words("scheduled.story", count: 2), detail: "Instagram"),
+        hash_including(kind: :republish, id: nil, day: I18n.t("admin.days.today"), time: "11:23 AM", detail: words("scheduled.republish.detail", count: 23)),
+        hash_including(kind: :post, id: "a", day: I18n.t("admin.days.tomorrow"), title: "Hello", detail: "Bluesky and Threads")
+      ])
+    end
+
+    it "names a post with photos and no words, and cuts a long one" do
+      values[:posts] = [ scheduled(text: "", photo_count: 1), scheduled(text: "word " * 100) ]
+
+      expect(presenter.scheduled.first.title).to eq(words("scheduled.photos", count: 1))
+      expect(presenter.scheduled.last.title.length).to be <= described_class::TEXT_LENGTH
     end
   end
 
-  context "when apps need attention" do
-    let(:broken) { [ instance_double(ConnectedAppPresenter, name: "Whoop"), instance_double(ConnectedAppPresenter, name: "Strava") ] }
+  describe "#done_today" do
+    # ⚠️ The day is the day of the owner. 06:00 UTC is yesterday in Denver.
+    it "counts what is done since midnight in the timezone of the owner" do
+      values[:uploads] = [ "2026-12-31T17:00:00Z", "2026-12-31T17:30:00Z", "2026-12-31T06:00:00Z", nil ].map { |at| { "status" => "published", "published_at" => at } }
+      values[:tracks] = [ { "status" => "ready", "published_at" => "2026-12-31T17:45:00Z" }, { "status" => "failed", "published_at" => "2026-12-31T17:45:00Z" } ]
+      values[:published_at] = now - 2.hours
 
-    it "names them and asks for attention" do
-      expect(card("/connected-apps").status)
-        .to eq(I18n.t("admin.home.show.apps.attention", count: 2, names: "Whoop and Strava"))
-      expect(card("/connected-apps").attention).to be(true)
-    end
-  end
-
-  context "when no app is connected" do
-    let(:connected_count) { 0 }
-
-    it "says so" do
-      expect(card("/connected-apps").status).to eq(I18n.t("admin.home.show.apps.none"))
+      expect(presenter.done_today.map { |done| [ done.time, done.title ] }).to eq([
+        [ "9:00 AM", words("done.site") ], [ "10:30 AM", words("done.uploads", count: 2) ], [ "10:45 AM", words("done.tracks", count: 1) ]
+      ])
     end
   end
 end

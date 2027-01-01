@@ -8,7 +8,7 @@ RSpec.describe "Admin share cards", type: :request do
   def words(key, **options) = ERB::Util.html_escape(I18n.t("admin.share_cards.#{key}", **options))
 
   it "needs the owner" do
-    %w[/share-cards /share-cards/activities /share-cards/i1].each do |path|
+    %w[/share-cards /share-cards/activities /share-cards/latest /share-cards/i1 /share-cards/i1/thumbnail].each do |path|
       get path
       expect(response).to redirect_to("/signin")
     end
@@ -53,6 +53,59 @@ RSpec.describe "Admin share cards", type: :request do
         get "/share-cards/activities"
         expect(response).to have_http_status(:ok)
         expect(response.body).to include(words("activities.failed"), '<turbo-frame id="share-card-activities"')
+      end
+    end
+
+    describe "GET /share-cards/latest" do
+      let(:activities) do
+        (1..6).map { |day| { id: "i#{day}", type: "Ride", name: "Ride #{day}", start_date_local: "2026-12-0#{day}T10:00:00", moving_time: 3600, stream_types: %w[latlng] } }
+      end
+      let(:intervals) { instance_double(Intervals, activities!: activities, distance_unit: :metric) }
+
+      before { allow(Intervals).to receive(:new).and_return(intervals) }
+
+      it "gives the four newest, with a map for the first only" do
+        store.save_settings("i5", {})
+        get "/share-cards/latest"
+
+        expect(response.body.scan(/>Ride (\d)<\/h3>/).flatten).to eq(%w[6 5 4 3])
+        expect(response.body.scan(/<img src="([^"]+)"/).flatten).to eq([ "/share-cards/i6/thumbnail" ])
+        expect(response.body.scan(words("latest.open")).length).to eq(1)
+        # A visit starts the job of a card.
+        expect(response.body).to include('data-turbo-prefetch="false"')
+      end
+
+      it "says so when there are none, and when Intervals.icu fails" do
+        allow(intervals).to receive(:activities!).and_return([])
+        get "/share-cards/latest"
+        expect(response.body).to include(words("latest.empty"))
+
+        allow(intervals).to receive(:activities!).and_raise(SocketError)
+        get "/share-cards/latest"
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(words("activities.failed"), '<turbo-frame id="latest-activities"')
+      end
+    end
+
+    describe "GET /share-cards/:id/thumbnail" do
+      it "sends the map, and starts no job for one that is there" do
+        store.save_thumbnail("i1", "jpeg")
+        get "/share-cards/i1/thumbnail"
+
+        expect(response.media_type).to eq("image/jpeg")
+        expect(response.headers["Cache-Control"]).to eq("no-store")
+        expect(ActivityMapJob.jobs).to be_empty
+      end
+
+      it "gives a 404 for an activity with no map, and a 504 when no worker answers" do
+        stub_const("Admin::ShareCardsController::RENDER_WAIT", 0)
+        get "/share-cards/i1/thumbnail"
+        expect(response).to have_http_status(:gateway_timeout)
+        expect(ActivityMapJob.jobs.sole["args"]).to eq([ "i1" ])
+
+        store.fail_thumbnail("i1")
+        get "/share-cards/i1/thumbnail"
+        expect(response).to have_http_status(:not_found)
       end
     end
 

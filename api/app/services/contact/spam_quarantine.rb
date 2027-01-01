@@ -85,6 +85,12 @@ class SpamQuarantine
     records.delete(id).positive?
   end
 
+  # @return [Time, nil] The time that the oldest message goes away, or nil with no message.
+  def next_expiry
+    oldest = records.read_all.values.filter_map { |payload| received_at(payload) }.min
+    oldest && oldest + RETENTION
+  end
+
   # @return [Integer] The number of messages that this class holds, and this includes each old
   #   message that the code did not remove.
   def count

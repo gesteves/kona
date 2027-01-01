@@ -53,12 +53,6 @@ class ShareCardRenderer
   # The space below the baseline that a letter such as "g" takes, as a share of the font size.
   DESCENDER = 0.14
 
-  # The dots at the start and at the finish of the route.
-  DOT_RADIUS = 16
-  DOT_OUTLINE = 5
-  DOT_DARK = "#061523".freeze
-  DOT_START = "#9DD665".freeze
-
   # The scale of the two stats formats, when the stats fit at that size.
   STATS_SCALE = 1.75
   # The space between two stats in a row, before the scale.
@@ -286,40 +280,9 @@ class ShareCardRenderer
     %(<g transform="translate(#{@map_left} 0)">#{route_svg(map, WIDTH, @map_height)}#{credit_svg(map.credit) if map.credit}</g>)
   end
 
-  # The route in its color, with a white outline, and its two dots. The dots go at the ends of the part
-  # that shows, also when the owner hid the true start or the true end.
-  # ⚠️ The clip keeps the route in the map: after a zoom, a part of it is outside, and it would go
-  # across the text.
+  # @return [String]
   def route_svg(map, map_width, map_height)
-    line = map.points.map { |point| point.map { |value| value.round(1) }.join(",") }.join(" ")
-    width = @settings["route_width"]
-    svg = +%(<clipPath id="map"><rect width="#{map_width}" height="#{map_height}"/></clipPath><g clip-path="url(#map)">)
-    svg << %(<polyline points="#{line}" class="route" stroke="#fff" stroke-width="#{width + 7}"/>)
-    svg << %(<polyline points="#{line}" class="route" stroke="#{@settings['route_color']}" stroke-width="#{width}"/>)
-    svg << start_dot(*map.points.first)
-    svg << finish_dot(*map.points.last)
-    svg << "</g>"
-  end
-
-  # A green dot with a white outline.
-  # @return [String]
-  def start_dot(x, y)
-    x, y = x.round(1), y.round(1)
-    %(<circle cx="#{x}" cy="#{y}" r="#{DOT_RADIUS + DOT_OUTLINE}" fill="#fff"/><circle cx="#{x}" cy="#{y}" r="#{DOT_RADIUS}" fill="#{DOT_START}"/>)
-  end
-
-  # A dark dot with the squares of a checkered flag, thus the two dots are different by more than
-  # their color.
-  # @return [String]
-  def finish_dot(x, y)
-    x, y = x.round(1), y.round(1)
-    cell = DOT_RADIUS * 0.47
-    squares = [ [ -1, -1 ], [ 1, -1 ], [ 0, 0 ], [ -1, 1 ], [ 1, 1 ] ].map do |column, row|
-      %(<rect x="#{(x + (column - 0.5) * cell).round(2)}" y="#{(y + (row - 0.5) * cell).round(2)}" width="#{cell.round(2)}" height="#{cell.round(2)}"/>)
-    end
-    %(<circle cx="#{x}" cy="#{y}" r="#{DOT_RADIUS + DOT_OUTLINE}" fill="#fff"/><circle cx="#{x}" cy="#{y}" r="#{DOT_RADIUS}" fill="#{DOT_DARK}"/>) +
-      %(<clipPath id="flag"><circle cx="#{x}" cy="#{y}" r="#{DOT_RADIUS - 3}"/></clipPath>) +
-      %(<g clip-path="url(#flag)" fill="#fff">#{squares.join}</g>)
+    ShareCardRouteSvg.draw(map.points, width: map_width, height: map_height, color: @settings["route_color"], line_width: @settings["route_width"])
   end
 
   def credit_svg(credit)
@@ -461,7 +424,7 @@ class ShareCardRenderer
       <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}">
         <defs><linearGradient id="heading" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#{@theme.heading.first}"/><stop offset="1" stop-color="#{@theme.heading.last}"/></linearGradient></defs>
         <style>
-          .route { fill: none; stroke-linejoin: round; stroke-linecap: round }
+          #{ShareCardRouteSvg::STYLE}
           .label { font: 300 #{Text::LABEL}px "#{Text::MONO}"; fill: #{@theme.secondary} }
           .heading { font-family: "#{Text::SANS}"; font-weight: 700; fill: url(#heading) }
         </style>

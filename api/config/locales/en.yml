@@ -87,37 +87,100 @@ en:
       forbidden: "Not authorized."
       google: "Sign in with Google"
 
-    # The cards of the Home page. Each card has the words of its button and one status line.
+    # The Home page. ⚠️ Each title and each text of an alert is a COMPLETE sentence, and the page shows
+    # the two one after the other.
     home:
       show:
-        apps:
-          action: "Manage apps"
-          # ⚠️ `names` is a list of names that `to_sentence` joins, for example "Whoop and Strava".
-          attention:
-            one: "%{names} needs attention."
-            other: "%{names} need attention."
-          connected:
-            one: "1 app connected."
-            other: "%{count} apps connected."
-          none: "No apps connected."
-        spam:
-          action: "Review spam"
-          empty: "No spam waiting."
-          waiting:
-            one: "1 message waiting."
-            other: "%{count} messages waiting."
-        tracks:
-          action: "View tracks"
-          idle: "No tracks in progress."
-          processing:
-            one: "Publishing 1 track…"
-            other: "Publishing %{count} tracks…"
-        uploads:
-          action: "Upload images"
-          idle: "No uploads in progress."
-          processing:
-            one: "Publishing 1 image…"
-            other: "Publishing %{count} images…"
+        alerts:
+          title: "Needs attention"          # Visually hidden.
+          app:
+            action: "Reconnect"
+            title: "%{name} needs to be reconnected."
+          spam:
+            action: "Review"
+            title:
+              one: "1 contact message was flagged."
+              other: "%{count} contact messages were flagged."
+            # The time that is left before the quarantine deletes the message.
+            only_one:
+              zero: "It's deleted today."
+              one: "It's deleted in 1 day."
+              other: "It's deleted in %{count} days."
+            oldest:
+              zero: "The oldest is deleted today."
+              one: "The oldest is deleted in 1 day."
+              other: "The oldest is deleted in %{count} days."
+        latest:
+          all: "All activities"
+          loading: "Loading your activities…"
+          title: "Latest activities"
+        publishing:
+          track: "Publishing to Mapbox. Takes a minute or two."
+          uploads:
+            text: "Publishing to Contentful."
+            title:
+              one: "1 image"
+              other: "%{count} images"
+        scheduled:
+          empty: "Nothing is scheduled. Posts, stories, and republishes that you set for later show up here."
+          # The words of a post that has photos and no text.
+          photos:
+            one: "Post with 1 photo"
+            other: "Post with %{count} photos"
+          republish:
+            detail:
+              one: "In 1 minute"
+              other: "In %{count} minutes"
+            title: "Republish site"
+          story:
+            one: "Story with 1 photo"
+            other: "Story with %{count} photos"
+          title: "Going out"
+        # The menu of a scheduled item, and the two dialogs of a post and of a story.
+        menu:
+          label: "Options for “%{title}”"  # Visually hidden.
+          republish:
+            now: "Republish now"
+            cancel: "Cancel"
+          post:
+            now: "Post now"
+            now_title: "Post this now?"
+            now_body: "This publishes the post to %{networks}."
+            cancel: "Cancel post"
+            cancel_title: "Cancel this post?"
+            cancel_body: "This permanently deletes the scheduled post."
+            keep: "Keep post"
+          story:
+            now: "Post now"
+            now_title: "Post this story now?"
+            now_body: "This publishes the story to %{networks}."
+            cancel: "Cancel story"
+            cancel_title: "Cancel this story?"
+            cancel_body: "This permanently deletes the scheduled story."
+            keep: "Keep story"
+        done:
+          site: "Site republished"
+          title: "Done today"
+          tracks:
+            one: "1 course map published"
+            other: "%{count} course maps published"
+          uploads:
+            one: "1 image added to Contentful"
+            other: "%{count} images added to Contentful"
+
+    # The names of the days that are near today. Ruby gives each other day its name.
+    days:
+      today: "Today"
+      tomorrow: "Tomorrow"
+      yesterday: "Yesterday"
+
+    # The answers of the menu of a scheduled post or story, on the Home page.
+    scheduled_posts:
+      flash:
+        gone: "That already went out, or it was canceled."
+        post_canceled: "Post canceled."
+        sent: "Posting to %{networks}."
+        story_canceled: "Story canceled."
 
     spam:
       flash:
@@ -197,9 +260,16 @@ en:
         expired: "The Instagram token expired. Reconnect to keep posting."
         expired_on: "The Instagram token expired on %{date}. Reconnect to keep posting."
       strava:
+        impact: "Activity descriptions and the monthly totals widget are paused." # On the Home page.
         consequence: "Activity descriptions and the monthly totals widget are paused until you reconnect."
       whoop:
+        impact: "The widget and the strain in activity descriptions are paused." # On the Home page.
         consequence: "The Whoop widget and the strain in activity descriptions are paused until you reconnect."
+      # What the Home page says about Threads or Instagram. A token that was refused is good until it
+      # expires.
+      meta_impact:
+        expired: "Posting is paused."
+        refused: "Posting stops when its token expires."
       refresh_error:
         on_date: "%{name} rejected the last token refresh on %{date} (HTTP %{code}). %{consequence}"
         plain: "%{name} rejected the last token refresh (HTTP %{code}). %{consequence}"
@@ -298,6 +368,8 @@ en:
         already_started:
           one: "The site started republishing 1 second ago."
           other: "The site started republishing %{count} seconds ago."
+        canceled: "Republish canceled."
+        gone: "That republish already started, or it was canceled."
         now: "Republishing now."
         now_canceled: "Republishing now instead of later."
         out_of_range: "Enter %{min} to %{max} minutes."
@@ -478,6 +550,12 @@ en:
         recent: "Show recent activities"
         retry: "Try again"
         summary: "%{sport}, %{duration}"
+      # The newest activities on the Home page.
+      latest:
+        empty: "No rides, runs, swims, or erg sessions in the last two weeks."
+        make: "Make card"
+        open: "Open card"                 # The owner changed the card already.
+        started: "%{day}, %{time}"
       sports:
         cycling: "Ride"
         rowerg: "RowErg"

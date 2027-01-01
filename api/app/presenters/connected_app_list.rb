@@ -21,12 +21,6 @@ class ConnectedAppList
     all.select { |app| app.state == :error }
   end
 
-  # @return [Integer] The number of apps with stored credentials, and this includes each app that
-  #   needs attention.
-  def connected_count
-    all.count { |app| app.state != :disconnected }
-  end
-
   private
 
   def bluesky_app = card(:bluesky, StandardSite.new, connect_path: bluesky_connection_path)
@@ -39,7 +33,8 @@ class ConnectedAppList
     service = Strava.new
     return unless service.configured?
 
-    card(:strava, service, connect_path: strava_authorize_path, disconnect_path: strava_connection_path) do
+    card(:strava, service, connect_path: strava_authorize_path, disconnect_path: strava_connection_path,
+         impact: I18n.t("admin.connected_apps.strava.impact")) do
       refresh_error_message(:strava, service.refresh_error)
     end
   end
@@ -48,7 +43,8 @@ class ConnectedAppList
     service = Threads.new
     return unless service.configured?
 
-    card(:threads, service, connect_path: threads_authorize_path, disconnect_path: threads_connection_path) do
+    card(:threads, service, connect_path: threads_authorize_path, disconnect_path: threads_connection_path,
+         impact: meta_impact(service)) do
       meta_error_message(:threads, service)
     end
   end
@@ -57,7 +53,8 @@ class ConnectedAppList
     service = Instagram.new
     return unless service.configured?
 
-    card(:instagram, service, connect_path: instagram_authorize_path, disconnect_path: instagram_connection_path) do
+    card(:instagram, service, connect_path: instagram_authorize_path, disconnect_path: instagram_connection_path,
+         impact: meta_impact(service)) do
       meta_error_message(:instagram, service)
     end
   end
@@ -66,7 +63,8 @@ class ConnectedAppList
     service = Whoop.new
     return unless service.configured?
 
-    card(:whoop, service, connect_path: whoop_authorize_path, disconnect_path: whoop_connection_path) do
+    card(:whoop, service, connect_path: whoop_authorize_path, disconnect_path: whoop_connection_path,
+         impact: I18n.t("admin.connected_apps.whoop.impact")) do
       refresh_error_message(:whoop, service.refresh_error)
     end
   end
@@ -75,10 +73,11 @@ class ConnectedAppList
   # @param key [Symbol] The key of the app in `admin.networks` and `admin.connected_apps.summary`.
   # @param service [#connected?, #account_label] The service of the app.
   # @param disconnect_path [String] The same path as `connect_path` for an app with a form.
+  # @param impact [String, nil] What stops, or will stop, while the app does not work.
   # @yieldreturn [String, nil] The error sentence of a connected app. The block runs only for a
   #   connected app.
   # @return [ConnectedAppPresenter]
-  def card(key, service, connect_path:, disconnect_path: connect_path)
+  def card(key, service, connect_path:, disconnect_path: connect_path, impact: nil)
     connected = service.connected?
 
     ConnectedAppPresenter.new(
@@ -88,7 +87,8 @@ class ConnectedAppList
       connected: connected,
       connect_path: connect_path,
       disconnect_path: disconnect_path,
-      error: (yield if connected && block_given?)
+      error: (yield if connected && block_given?),
+      impact: impact
     )
   end
 
@@ -114,6 +114,11 @@ class ConnectedAppList
       refresh_error_message(key, service.refresh_error)
     end
   end
+
+  # A token that Meta refused to refresh is good until it expires.
+  # @param service [MetaAccount]
+  # @return [String]
+  def meta_impact(service) = I18n.t("admin.connected_apps.meta_impact.#{service.expired? ? "expired" : "refused"}")
 
   # The one line of a card. A connected app names its account, thus the page says which account
   # it holds and not what the integration does.

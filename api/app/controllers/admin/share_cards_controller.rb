@@ -8,6 +8,12 @@ module Admin
     # The days in one page of the list.
     WINDOW_DAYS = 14
 
+    # The activities on the Home page.
+    LATEST_COUNT = 4
+
+    # A failure of Intervals.icu, which a frame shows as a message.
+    UPSTREAM_ERRORS = [ ApplicationService::HttpError, HTTParty::Error, SocketError, SystemCallError, Timeout::Error ].freeze
+
     MAX_SEARCH_LENGTH = 200
 
     # The page of an activity on Intervals.icu, with or without a scheme and a tab at its end.
@@ -37,13 +43,30 @@ module Admin
     def activities
       @search = search_param
       found = @search ? search(@search) : page_of_activities
-      @activities = found.select { |activity| ShareCardData.supported?(activity) }
-                         .sort_by { |activity| activity[:start_date_local].to_s }.reverse
-                         .map { |activity| ShareCardActivityPresenter.new(activity, path: share_card_path(activity[:id])) }
+      @activities = supported(found).map { |activity| ShareCardActivityPresenter.new(activity, path: share_card_path(activity[:id])) }
       render layout: false
-    rescue ApplicationService::HttpError, HTTParty::Error, SocketError, SystemCallError, Timeout::Error => e
+    rescue *UPSTREAM_ERRORS => e
       Rails.logger.error("Share cards: no activities (#{e.class}: #{e.message})")
       render :activities_failed, layout: false
+    end
+
+    # GET /share-cards/latest
+    #
+    # The newest activities, for a frame of the Home page.
+    def latest
+      intervals = Intervals.new
+      today = Time.current.in_time_zone(TimeZoneResolver.default).to_date
+      found = intervals.activities!(oldest: today - (WINDOW_DAYS - 1), newest: today + 1)
+      unit = intervals.distance_unit
+      @activities = supported(found).first(LATEST_COUNT).map do |activity|
+        id = activity[:id]
+        LatestActivityPresenter.new(activity, path: share_card_path(id), map_path: share_card_thumbnail_path(id),
+                                    unit: unit, saved: store.saved?(id), today: today)
+      end
+      render layout: false
+    rescue *UPSTREAM_ERRORS => e
+      Rails.logger.error("Home: no activities (#{e.class}: #{e.message})")
+      render :latest_failed, layout: false
     end
 
     # GET /share-cards/:id
@@ -144,6 +167,16 @@ module Admin
       send_data image, type: "image/jpeg", disposition: "inline"
     end
 
+    # GET /share-cards/:id/thumbnail
+    #
+    # The map of an activity, for the Home page. The worker makes it one time, and this waits for it.
+    def thumbnail
+      image = wait_for_thumbnail
+      return head(image == :failed ? :not_found : :gateway_timeout) unless image.is_a?(String)
+
+      send_data image, type: "image/jpeg", disposition: "inline"
+    end
+
     # POST /share-cards/:id/post/:format_name
     #
     # Puts the card and its alt text in a new draft on the Social media page. It posts nothing.
@@ -203,6 +236,13 @@ module Admin
     def store = @store ||= ShareCardStore.new
 
     def id = params[:id]
+
+    # @param activities [Array<Hash>]
+    # @return [Array<Hash>] The ones that a card supports, with the newest first.
+    def supported(activities)
+      activities.select { |activity| ShareCardData.supported?(activity) }
+                .sort_by { |activity| activity[:start_date_local].to_s }.reverse
+    end
 
     # @return [String, nil] The text to find, from the query string.
     def search_param = params[:q].to_s.scrub.squish.first(MAX_SEARCH_LENGTH).presence
@@ -285,6 +325,17 @@ module Admin
       until (image = store.image(key)) || monotonic > deadline || !store.image_wanted?(id, slot, key)
         sleep RENDER_CHECK
       end
+      image
+    end
+
+    # @return [String, Symbol, nil] The image, :failed, or nil with no answer in RENDER_WAIT seconds.
+    def wait_for_thumbnail
+      image = store.thumbnail(id)
+      return image if image
+
+      ActivityMapJob.perform_async(id)
+      deadline = monotonic + RENDER_WAIT
+      sleep RENDER_CHECK until (image = store.thumbnail(id)) || monotonic > deadline
       image
     end
 

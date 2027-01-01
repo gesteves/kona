@@ -34,6 +34,9 @@ import "@web.awesome.me/webawesome-pro/dist/components/badge/badge.js";
 import "@web.awesome.me/webawesome-pro/dist/components/details/details.js";
 import "@web.awesome.me/webawesome-pro/dist/components/dialog/dialog.js";
 import "@web.awesome.me/webawesome-pro/dist/components/relative-time/relative-time.js";
+// The menu of a scheduled item on Home.
+import "@web.awesome.me/webawesome-pro/dist/components/dropdown/dropdown.js";
+import "@web.awesome.me/webawesome-pro/dist/components/dropdown-item/dropdown-item.js";
 // The form controls. Each one is part of its form, thus it submits and appears in FormData as a
 // native control does.
 import "@web.awesome.me/webawesome-pro/dist/components/file-input/file-input.js";
@@ -75,6 +78,7 @@ import CardMapController from "./controllers/card_map_controller";
 import ChoiceLimitController from "./controllers/choice_limit_controller";
 import MapPreviewController from "./controllers/map_preview_controller";
 import ShareCardController from "./controllers/share_card_controller";
+import MenuController from "./controllers/menu_controller";
 import LinkedSidesController from "./controllers/linked_sides_controller";
 import RepublishController from "./controllers/republish_controller";
 import ToastController from "./controllers/toast_controller";
@@ -97,6 +101,7 @@ application.register("card-map", CardMapController);
 application.register("choice-limit", ChoiceLimitController);
 application.register("map-preview", MapPreviewController);
 application.register("share-card", ShareCardController);
+application.register("menu", MenuController);
 application.register("linked-sides", LinkedSidesController);
 application.register("republish", RepublishController);
 application.register("toast", ToastController);

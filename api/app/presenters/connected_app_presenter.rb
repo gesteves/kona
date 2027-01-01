@@ -3,18 +3,20 @@
 # Each integration holds its credentials in Redis, thus "connected" is a live check and not a
 # stored flag. The caller gives the state, thus the view makes no service call.
 class ConnectedAppPresenter
-  attr_reader :name, :description, :connect_path, :disconnect_path, :error
+  attr_reader :name, :description, :connect_path, :disconnect_path, :error, :impact
 
   # @param connected [Boolean] True if an account is connected now.
   # @param error [String, nil] The cause of a failure of a connected account, for example
   #   credentials that the service refuses. It is nil when the account works.
-  def initialize(name:, description:, connected:, connect_path:, disconnect_path:, error: nil)
+  # @param impact [String, nil] What stops, or will stop, while the app does not work. The Home page shows it.
+  def initialize(name:, description:, connected:, connect_path:, disconnect_path:, error: nil, impact: nil)
     @name = name
     @description = description
     @connected = connected
     @connect_path = connect_path
     @disconnect_path = disconnect_path
     @error = error
+    @impact = impact
   end
 
   # The DOM id of the Disconnect confirmation dialog of this card.

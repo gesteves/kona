@@ -4,7 +4,7 @@ RSpec.describe "Admin republish", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
   include_context "the admin UI"
-  let(:quarantine) { instance_double(SpamQuarantine, count: 0) }
+  let(:quarantine) { instance_double(SpamQuarantine, count: 0, next_expiry: nil) }
 
   before do
     allow(SpamQuarantine).to receive(:new).and_return(quarantine)
@@ -56,6 +56,31 @@ RSpec.describe "Admin republish", type: :request do
       get "/"
 
       expect(response.body).to match(/<p\b[^>]*class="site-status__text"[^>]*hidden/)
+    end
+  end
+
+  # The menu of the scheduled republish on the Home page.
+  describe "the actions of the Home page" do
+    before { sign_in! }
+
+    it "starts the scheduled republish now" do
+      allow(SiteBuildJob).to receive(:cancel_scheduled).and_return(true)
+
+      expect { post "/republish/now" }.to change(SiteBuildJob.jobs, :size).by(1)
+
+      expect(response).to redirect_to("/")
+      expect(flash[:notice]).to eq(I18n.t("admin.republish.toast.now_canceled"))
+    end
+
+    it "cancels it, and says so when it is gone" do
+      allow(SiteBuildJob).to receive(:cancel_scheduled).and_return(true, false)
+
+      delete "/republish"
+      expect(response).to redirect_to("/")
+      expect(flash[:notice]).to eq(I18n.t("admin.republish.toast.canceled"))
+
+      delete "/republish"
+      expect(flash[:alert]).to eq(I18n.t("admin.republish.toast.gone"))
     end
   end
 

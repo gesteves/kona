@@ -1,0 +1,15 @@
+<turbo-frame id="latest-activities" target="_top">
+  <div class="wa-stack wa-gap-m">
+    <wa-callout variant="danger">
+      <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
+      <%= t("admin.share_cards.activities.failed") %>
+    </wa-callout>
+
+    <div>
+      <wa-button href="<%= root_path %>" appearance="outlined" variant="neutral">
+        <%= slotted_icon_svg("classic", "light", "arrows-rotate") %>
+        <%= t("admin.share_cards.activities.retry") %>
+      </wa-button>
+    </div>
+  </div>
+</turbo-frame>

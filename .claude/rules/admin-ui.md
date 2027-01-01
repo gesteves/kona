@@ -3,12 +3,12 @@ paths:
   - "api/app/views/admin/**"
   - "api/app/views/layouts/**"
   - "api/app/controllers/admin/**"
-  - "api/app/presenters/{admin_nav_presenter,connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,location_presenter,map_track_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
+  - "api/app/presenters/{admin_nav_presenter,connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,latest_activity_presenter,location_presenter,map_track_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
   - "api/app/helpers/{admin,icons}_helper.rb"
   - "api/app/javascript/**"
   - "api/config/locales/**"
   - "api/spec/requests/admin/**"
-  - "api/spec/presenters/{admin_nav,connected_app,contentful_upload,home,location,map_track,social,spam_message}_presenter_spec.rb"
+  - "api/spec/presenters/{admin_nav,connected_app,contentful_upload,home,latest_activity,location,map_track,social,spam_message}_presenter_spec.rb"
   - "api/spec/support/translation_helpers.rb"
 ---
 <!-- Last audited: 2026-12-12 -->
@@ -119,10 +119,21 @@ The look. `_tokens.scss` sets the colors and the fonts, on the tokens of Web Awe
 Sans Condensed have the weights 400 and 700 only, and they come from the bundle, because the CSP permits
 no other host.
 
+The Home page. It shows what needs the owner, the newest activities, and what goes out next.
+
+- ⚠️ Home is the destination of each sign-in. `HomePresenter` takes values from Redis or from the
+  environment only, and a frame gets the activities from Intervals.icu.
+- The entries of a `<wa-dropdown>` name a form or a dialog by its id, and `menu_controller.js` submits
+  the one and opens the other. An action that publishes in public, or that deletes the only copy, gets
+  a dialog.
+- "Done today" and "Going out" add no record: each time comes from a record that a different part of
+  the app writes.
+
 Each admin page uses the same three parts. Keep a new page the same:
 
 - `<main>` is a `wa-stack wa-gap-xl`. Thus a page sets no margin between its blocks.
 - `layouts/_page_header` makes the tab title, the back link, the `<h1>`, and the lead text.
+  Home hides its title with `visually_hidden`.
 - A list of items is an `admin-card-list plain-list wa-grid wa-gap-m` of `admin-card` cards. Refer to
   `_admin-card.scss`.
 

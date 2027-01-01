@@ -1,0 +1,31 @@
+// The panel at the top of Home with each thing that needs the owner, from home/_alerts.html.erb.
+
+.alert-panel {
+  background-color: var(--admin-alert-background);
+  border: 1px solid var(--admin-alert-border);
+  border-radius: var(--wa-border-radius-l);
+  padding: 0.375rem 1.25rem;
+
+  &__item {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wa-space-xs) var(--wa-space-m);
+    margin: 0;
+    padding-block: 0.875rem;
+
+    & + & {
+      border-block-start: 1px solid var(--admin-alert-border);
+    }
+
+    > svg {
+      block-size: 1.25rem;
+    }
+  }
+
+  // The button goes below the text when the line has no room for both.
+  &__text {
+    flex: 1 1 15rem;
+    margin: 0;
+  }
+}

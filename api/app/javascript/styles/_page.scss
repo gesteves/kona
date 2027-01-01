@@ -13,6 +13,14 @@ wa-page {
     }
   }
 
+  // ⚠️ <wa-page> gives the nav the height of the window, and a taller nav then goes below the status
+  // of the site. With these two, the sidebar is as tall as its content, and it scrolls.
+  &::part(navigation-desktop) {
+    block-size: auto;
+    grid-template-rows: auto 1fr auto;
+    min-block-size: 100%;
+  }
+
   // The More sheet. It is as tall as its content.
   &::part(drawer) {
     --size: auto;

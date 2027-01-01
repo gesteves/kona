@@ -1,0 +1,52 @@
+<turbo-frame id="latest-activities" target="_top">
+  <% if @activities.empty? %>
+    <p class="latest-activities__quiet"><%= t(".empty") %></p>
+  <% else %>
+    <% lead, *others = @activities %>
+    <%# ⚠️ No prefetch: a visit starts the job of a card, and a pointer on a link must not. %>
+    <div class="latest-activities" data-turbo-prefetch="false">
+      <article class="latest-activities__lead">
+        <% if lead.map? %>
+          <div class="latest-activities__map"><img src="<%= lead.map_path %>" alt=""></div>
+        <% end %>
+        <div class="latest-activities__text">
+          <h3 class="latest-activities__title"><%= lead.title %></h3>
+          <p class="latest-activities__quiet"><%= lead.started %></p>
+          <p class="latest-activities__stats"><%= lead.stats %></p>
+          <div>
+            <wa-button href="<%= lead.path %>" variant="brand" appearance="accent">
+              <%= lead.saved? ? t(".open") : t(".make") %>
+              <span class="wa-visually-hidden"><%= lead.title %></span>
+            </wa-button>
+          </div>
+        </div>
+      </article>
+
+      <% if others.any? %>
+        <ul class="plain-list">
+          <% others.each do |activity| %>
+            <li class="latest-activities__item">
+              <span class="latest-activities__sport">
+                <%= raw icon_svg("classic", "light", activity.icon) %>
+                <span class="wa-visually-hidden"><%= activity.sport_name %></span>
+              </span>
+              <div class="latest-activities__body">
+                <h3 class="latest-activities__name"><%= activity.title %></h3>
+                <p class="latest-activities__quiet"><%= activity.summary %></p>
+              </div>
+              <wa-button href="<%= activity.path %>" size="s" variant="neutral" appearance="<%= activity.saved? ? "plain" : "outlined" %>">
+                <% if activity.saved? %>
+                  <%= slotted_icon_svg("classic", "light", "circle-check") %>
+                  <%= t(".open") %>
+                <% else %>
+                  <%= t(".make") %>
+                <% end %>
+                <span class="wa-visually-hidden"><%= activity.title %></span>
+              </wa-button>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </div>
+  <% end %>
+</turbo-frame>

@@ -16,6 +16,9 @@ class ShareCardStore
   SETTINGS_TTL = 90.days
   IMAGE_TTL = 10.minutes
   BASEMAP_TTL = 1.hour
+  THUMBNAIL_TTL = 7.days
+  # An activity with no map must not start a job at each load of the Home page.
+  THUMBNAIL_FAILURE_TTL = 10.minutes
 
   # A job that stops with no trace must not leave the page at "processing" for all time.
   PROCESSING_TTL = 3.minutes
@@ -58,6 +61,9 @@ class ShareCardStore
     write_json(LAST_KEY, read_json(LAST_KEY).merge(choices.slice(*LAST_SETTINGS)), SETTINGS_TTL)
   end
 
+  # @return [Boolean] True when the owner changed the card.
+  def saved?(id) = read_json(key("settings", id)).key?("settings")
+
   # @return [String, nil] The workout summary that Claude wrote.
   def summary(id) = read_json(key("settings", id))["summary"]
 
@@ -81,6 +87,19 @@ class ShareCardStore
   def save_image(image_key, png) = $redis.setex(key("image", image_key), IMAGE_TTL.to_i, png)
 
   def fail_image(image_key) = $redis.setex(key("image", image_key), FAILURE_TTL.to_i, IMAGE_FAILED)
+
+  # The map of an activity on the Home page.
+  # @return [String, Symbol, nil] The JPEG, :failed, or nil when no job made it yet.
+  def thumbnail(id)
+    bytes = $redis.get(key("thumbnail", id))
+    return if bytes.nil?
+
+    bytes == IMAGE_FAILED ? :failed : bytes.b
+  end
+
+  def save_thumbnail(id, jpeg) = $redis.setex(key("thumbnail", id), THUMBNAIL_TTL.to_i, jpeg)
+
+  def fail_thumbnail(id) = $redis.setex(key("thumbnail", id), THUMBNAIL_FAILURE_TTL.to_i, IMAGE_FAILED)
 
   # Records the last image that the page asked for, in each slot: one for each format, and one for the
   # map of each format.

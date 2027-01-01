@@ -5,6 +5,9 @@
 class AdminNavPresenter
   attr_reader :quarantine_count, :apps_needing_attention, :place
 
+  # @return [ActiveSupport::TimeWithZone, nil] The two times of the web site, which Home shows also.
+  attr_reader :published_at, :scheduled_at
+
   # @param quarantine_count [Integer] The number of messages in the spam quarantine.
   # @param apps_needing_attention [Integer] The number of apps that are connected but do not work.
   # @param place [String, nil] The name of the stored location.

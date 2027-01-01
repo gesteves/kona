@@ -173,8 +173,11 @@ Rails.application.routes.draw do
 
       # Builds and deploys the static site again, now or at a time that the owner picks. It adds
       # the same SiteBuildJob that a Contentful publish and POST /api/build add, with its own event
-      # type. There is no page here: the nav opens a dialog, and the dialog posts to this path.
-      post "republish" => "republish#create", as: :republish
+      # type. There is no page here: the form of the nav posts to the first path, and the menu of
+      # the Home page uses the other two.
+      post   "republish"     => "republish#create", as: :republish
+      post   "republish/now" => "republish#now",    as: :republish_now
+      delete "republish"     => "republish#destroy"
 
       # The Posts page, which drafts one post for the connected social accounts. The nav
       # always holds it, and the page renders with no account connected: each row is then disabled.
@@ -183,6 +186,11 @@ Rails.application.routes.draw do
       post "social" => "social#create"
       # The Story form of that page, which posts photos to the Instagram story.
       post "social/story" => "social_stories#create", as: :social_story
+
+      # A post or a story that waits for its time: post it now, or cancel it. The Home page has both.
+      post   "social/scheduled/:id" => "scheduled_posts#create", as: :scheduled_post,
+             constraints: { id: /[\w-]+/ }
+      delete "social/scheduled/:id" => "scheduled_posts#destroy", constraints: { id: /[\w-]+/ }
 
       # The photos of a draft. The composer uploads each one at the moment the owner picks it, and
       # the form then carries the id.
@@ -241,14 +249,16 @@ Rails.application.routes.draw do
 
       # The share cards: one activity of Intervals.icu as an image for social media. The id is the
       # one of Intervals.icu, for example "i228238799".
-      # ⚠️ `share-cards/activities` is the frame of the index, thus an upstream failure is not in the
-      # path of the page.
+      # ⚠️ `share-cards/activities` is the frame of the index, and `share-cards/latest` is the frame of
+      # the Home page. Thus an upstream failure is not in the path of a page.
       get "share-cards"            => "share_cards#index",      as: :share_cards
       get "share-cards/activities" => "share_cards#activities", as: :share_card_activities
+      get "share-cards/latest"     => "share_cards#latest",     as: :latest_share_card_activities
       scope "share-cards/:id", constraints: { id: /i?\d+/ } do
         get   "/"                => "share_cards#show",     as: :share_card
         patch "/"                => "share_cards#update"
         get   "status"           => "share_cards#status",   as: :share_card_status
+        get   "thumbnail"        => "share_cards#thumbnail", as: :share_card_thumbnail
         post  "reload"           => "share_cards#reload",   as: :share_card_reload
         post  "reset"            => "share_cards#reset",    as: :share_card_reset
         post  "summary"          => "share_cards#summary",  as: :share_card_summary
