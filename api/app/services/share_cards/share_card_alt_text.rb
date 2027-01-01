@@ -30,7 +30,7 @@ module ShareCardAltText
   # @param settings [ShareCardSettings]
   # @return [String] At most SocialNetwork::ALT_LIMIT characters.
   def build(data, settings)
-    [ sentence(settings["title"]), sentence(settings["subtitle"]), activity(data), map(data, settings), stats(data, settings), charts(data, settings) ]
+    [ activity(data), sentence(settings["title"]), sentence(settings["subtitle"]), map(data, settings), stats(data, settings), charts(data, settings) ]
       .compact.join(" ").truncate(SocialNetwork::ALT_LIMIT, separator: " ", omission: "…")
   end
 

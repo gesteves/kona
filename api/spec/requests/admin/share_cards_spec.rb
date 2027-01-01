@@ -439,7 +439,7 @@ RSpec.describe "Admin share cards", type: :request do
         id = response.location[/photo=(\h{32})\z/, 1]
         expect(response).to redirect_to("/social?photo=#{id}")
         expect(SocialPhotos.new.fetch(id)).to include(width: 108, height: 135, image: start_with("\xFF\xD8".b))
-        expect(SocialPhotos.new.alt(id)).to start_with("Mine")
+        expect(SocialPhotos.new.alt(id)).to start_with("Summary of a ").and include(" Mine. ")
       end
 
       it "names no map in the alt text of the square card" do
