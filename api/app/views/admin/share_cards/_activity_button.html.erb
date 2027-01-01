@@ -1,6 +1,7 @@
-<%# One button of a row: it opens a card or a course map. `saved` is true when the owner changed it already. %>
-<wa-button href="<%= path %>" variant="neutral" appearance="<%= saved ? "plain" : "outlined" %>">
+<%# One button of a row: it opens a card or a course map. `saved` is true when the owner changed it already.
+    `size` is optional, for example "s". %>
+<%= tag.wa_button href: path, size: local_assigns[:size], variant: "neutral", appearance: saved ? "plain" : "outlined" do %>
   <%= slotted_icon_svg("classic", "light", "circle-check") if saved %>
   <%= label %>
   <span class="wa-visually-hidden"><%= title %></span>
-</wa-button>
+<% end %>

@@ -119,9 +119,28 @@ RSpec.describe "Admin share cards", type: :request do
         expect(response.body.scan(/>Ride (\d)<\/h3>/).flatten).to eq(%w[6 5 4 3])
         expect(response.body.scan(/<img src="([^"]+)"/).flatten).to eq([ "/activities/i6/thumbnail" ])
         expect(response.body.scan(words("latest.open")).length).to eq(1)
-        expect(response.body).not_to include("course-map")
         # A visit starts the job of a card.
         expect(response.body).to include('data-turbo-prefetch="false"')
+      end
+
+      it "gives the button of the course map to an activity with GPS data only" do
+        activities.last(2).each { |activity| activity[:stream_types] = %w[time] }
+        CourseMapStore.new.save_settings("i3", {})
+        get "/activities/latest"
+
+        page = Nokogiri::HTML(response.body)
+        expect(page.css('wa-button[href$="/course-map"]').pluck("href")).to eq(%w[/activities/i4/course-map /activities/i3/course-map])
+        expect(page.at_css('wa-button[href="/activities/i4/course-map"]').text).to include(words("latest.make_map"), "Ride 4")
+        expect(page.at_css('wa-button[href="/activities/i3/course-map"]').text).to include(words("latest.open_map"), "Ride 3")
+        # A card and a map of one activity have separate settings.
+        expect(response.body).not_to include(words("latest.open"))
+      end
+
+      it "puts the map button of the newest activity after its card button" do
+        get "/activities/latest"
+
+        buttons = Nokogiri::HTML(response.body).css("article wa-button")
+        expect(buttons.pluck("href", "variant", "appearance")).to eq([ %w[/activities/i6 brand accent], %w[/activities/i6/course-map neutral outlined] ])
       end
 
       it "says so when there are none, and when Intervals.icu fails" do

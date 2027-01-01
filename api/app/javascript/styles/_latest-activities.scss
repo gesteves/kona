@@ -101,4 +101,33 @@
     margin: 0;
     overflow-wrap: anywhere;
   }
+
+  // ⚠️ The second column stays when the activity has no map, thus the first buttons stay in one line.
+  &__actions {
+    display: grid;
+    flex: none;
+    gap: var(--wa-space-xs);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    inline-size: 15.75rem;
+  }
+
+  // ⚠️ This is wider than a phone. The two columns of Home start at 768px, and a row in a narrow
+  // column has no room for its title beside the buttons.
+  @media (width < 75rem) {
+    &__item {
+      display: grid;
+      gap: 0.75rem 0.875rem;
+      grid-template-columns: 1.75rem minmax(0, 1fr);
+      padding-block: 0.875rem;
+    }
+
+    &__actions {
+      grid-column: 1 / -1;
+      inline-size: auto;
+    }
+
+    &__actions wa-button::part(start) {
+      display: none;
+    }
+  }
 }

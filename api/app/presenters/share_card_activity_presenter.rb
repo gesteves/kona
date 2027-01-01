@@ -22,7 +22,7 @@ class ShareCardActivityPresenter
   # @param unit [Symbol] :metric or :imperial.
   # @param saved [Boolean] True when the owner changed the card of this activity.
   # @param today [Date] Today, in the timezone of the athlete.
-  # @param course_map_path [String, nil] The page of its course map. The Home page has none.
+  # @param course_map_path [String, nil] The page of its course map.
   # @param course_map_saved [Boolean] True when the owner changed that map.
   def initialize(activity, path:, unit:, saved:, today:, course_map_path: nil, course_map_saved: false)
     @activity = activity

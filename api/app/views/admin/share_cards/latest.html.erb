@@ -13,11 +13,17 @@
           <h3 class="latest-activities__title"><%= lead.title %></h3>
           <p class="latest-activities__quiet"><%= lead.started %></p>
           <p class="latest-activities__stats"><%= lead.stats %></p>
-          <div>
+          <div class="wa-cluster wa-gap-xs">
             <wa-button href="<%= lead.path %>" variant="brand" appearance="accent">
               <%= lead.saved? ? t(".open") : t(".make") %>
               <span class="wa-visually-hidden"><%= lead.title %></span>
             </wa-button>
+            <% if lead.map? %>
+              <wa-button href="<%= lead.course_map_path %>" variant="neutral" appearance="outlined">
+                <%= lead.course_map_saved? ? t(".open_map") : t(".make_map") %>
+                <span class="wa-visually-hidden"><%= lead.title %></span>
+              </wa-button>
+            <% end %>
           </div>
         </div>
       </article>
@@ -34,15 +40,14 @@
                 <h3 class="latest-activities__name"><%= activity.title %></h3>
                 <p class="latest-activities__quiet"><%= activity.summary %></p>
               </div>
-              <wa-button href="<%= activity.path %>" size="s" variant="neutral" appearance="<%= activity.saved? ? "plain" : "outlined" %>">
-                <% if activity.saved? %>
-                  <%= slotted_icon_svg("classic", "light", "circle-check") %>
-                  <%= t(".open") %>
-                <% else %>
-                  <%= t(".make") %>
+              <div class="latest-activities__actions">
+                <%= render "activity_button", path: activity.path, saved: activity.saved?, title: activity.title, size: "s",
+                           label: t(activity.saved? ? ".open" : ".make") %>
+                <% if activity.map? %>
+                  <%= render "activity_button", path: activity.course_map_path, saved: activity.course_map_saved?, title: activity.title, size: "s",
+                             label: t(activity.course_map_saved? ? ".open_map" : ".make_map") %>
                 <% end %>
-                <span class="wa-visually-hidden"><%= activity.title %></span>
-              </wa-button>
+              </div>
             </li>
           <% end %>
         </ul>

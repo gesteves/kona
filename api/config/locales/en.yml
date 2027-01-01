@@ -484,8 +484,8 @@ en:
         no_match: "No activities match. Try a shorter title, or paste the activity's URL from Intervals.icu."
         older: "Show older activities"
         retry: "Try again"
-      # The newest activities on the Home page. The list of the Activities page also uses `make`, `open`, and
-      # `started`, and only that list has the buttons of the course map.
+      # The newest activities on the Home page. The list of the Activities page also uses these words, but
+      # not `empty`.
       latest:
         empty: "No rides, runs, swims, or erg sessions in the last two weeks."
         make: "Make card"
