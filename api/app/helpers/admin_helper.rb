@@ -1,5 +1,6 @@
 module AdminHelper
-  # The groups of the admin nav, in order. The first group has no :key, thus it has no caption.
+  # The groups of the admin nav, in order. The first group has no :key, thus it has no caption, and its
+  # label is for the assistive technology only.
   #
   # This is data, thus the code for `data-drawer="close"`, for the current page, and for the icons is
   # in layouts/_admin_nav_item.html.erb, one time only.
@@ -7,16 +8,14 @@ module AdminHelper
   # ⚠️ :key gives the DOM id of the caption, and the label does not. The label is a translation,
   # thus an id from it would change with a word, and `aria-labelledby` points at that id.
   # @param nav [AdminNavPresenter] The state that the nav shows.
-  # @return [Array<Hash>] Each group has :items, and a group with a caption has :key and :label. Each
+  # @return [Array<Hash>] Each group has :items and :label, and a group with a caption has :key. Each
   #   item has :label, :path, and :icon, which holds the three arguments of icon_svg. An item can
   #   also have :tab, the short label of an item that is in the tab bar of a phone. It can have
   #   :note, a quiet text, and :badge, a hash of :count and the hidden :label that says what the count is.
   def admin_nav_groups(nav)
     [
-      { items: [
-        { label: t("admin.pages.home"), tab: t("admin.pages.home"), path: root_path, icon: %w[classic light house] }
-      ] },
-      { key: "make", label: t("admin.nav.groups.make"), items: [
+      { label: t("admin.nav.groups.main"), items: [
+        { label: t("admin.pages.home"), tab: t("admin.pages.home"), path: root_path, icon: %w[classic light house] },
         { label: t("admin.pages.social"), tab: t("admin.pages.social"), path: social_path, icon: %w[classic light paper-plane] },
         { label: t("admin.pages.share_cards"), tab: t("admin.pages.share_cards"), path: share_cards_path, icon: %w[classic light wave-pulse] },
         { label: t("admin.pages.contentful_uploads"), path: contentful_uploads_path, icon: %w[classic light images] }

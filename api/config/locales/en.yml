@@ -51,7 +51,7 @@ en:
       current_page: ", current page"      # Visually hidden, and it follows the label.
       current_section: ", current section" # The same, on a page below that item.
       groups:
-        make: "Make"
+        main: "Main"                      # For a screen reader only: this group has no caption.
         site: "Site"
       more: "More"                        # The button of the tab bar, and the title of its sheet.
       more_attention: ", something needs attention" # Visually hidden, and it follows "More".

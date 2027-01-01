@@ -294,17 +294,23 @@ RSpec.describe "Admin home", type: :request do
     end
 
     describe "the nav groups" do
-      it "labels each group and points its list at that label" do
+      it "points the list of Site at its caption" do
         get "/"
 
         # ⚠️ The id comes from the :key of the group, and NOT from the label. Thus a change to a
         # word cannot move an id, and this spec keeps the id as a literal.
-        %w[make site].each do |key|
-          id = "admin-nav-#{key}"
-          label = I18n.t("admin.nav.groups.#{key}")
-          expect(response.body).to include(%(<div class="admin-nav__group-label wa-desktop-only" id="#{id}">#{label}</div>))
-          expect(response.body).to include(%(aria-labelledby="#{id}"))
-        end
+        label = I18n.t("admin.nav.groups.site")
+        expect(response.body).to include(%(<div class="admin-nav__group-label wa-desktop-only" id="admin-nav-site">#{label}</div>),
+                                         'aria-labelledby="admin-nav-site"')
+      end
+
+      it "has one list with no caption before it, with a name for a screen reader" do
+        get "/"
+
+        page = Nokogiri::HTML(response.body)
+        list = page.at_css(%(.admin-nav__group ul[aria-label="#{I18n.t("admin.nav.groups.main")}"]))
+        expect(list.css("wa-button").pluck("href")).to eq(%w[/ /social /activities /contentful/uploads])
+        expect(page.css(".admin-nav__group-label").size).to eq(1)
       end
     end
 

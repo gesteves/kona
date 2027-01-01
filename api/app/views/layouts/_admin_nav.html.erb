@@ -13,7 +13,7 @@
       <div class="admin-nav__group-label wa-desktop-only" id="<%= label_id %>"><%= group[:label] %></div>
     <% end %>
 
-    <%= tag.ul class: "plain-list wa-stack wa-gap-3xs", aria: { labelledby: label_id } do %>
+    <%= tag.ul class: "plain-list wa-stack wa-gap-3xs", aria: label_id ? { labelledby: label_id } : { label: group[:label] } do %>
       <%= render partial: "layouts/admin_nav_item", collection: group[:items], as: :item %>
     <% end %>
   <% end %>
