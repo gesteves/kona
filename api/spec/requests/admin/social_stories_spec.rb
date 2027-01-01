@@ -109,7 +109,7 @@ RSpec.describe "Admin Instagram stories", type: :request do
         {
           [] => body_words("admin.social.stories.errors.empty"),
           [ story("x") ] => body_words("admin.social.stories.errors.empty"),
-          Array.new(11) { story(photos[0]) } => body_words("admin.social.stories.errors.too_many", count: 10),
+          Array.new(StoryDraft::MAX_STORIES + 1) { story(photos[0]) } => body_words("admin.social.stories.errors.too_many", count: StoryDraft::MAX_STORIES),
           [ story("0" * 32) ] => body_words("admin.social.errors.photo_missing.single")
         }.each do |stories, message|
           submit(stories: stories)

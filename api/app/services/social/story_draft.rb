@@ -4,7 +4,7 @@ class StoryDraft
   include SocialSchedule
 
   # The most photos of one draft. Meta has no carousel for stories, thus each photo is a story.
-  MAX_STORIES = 10
+  MAX_STORIES = 20
 
   # One photo: its id in SocialPhotos, and its framing. Refer to StoryImage::Frame.
   Story = Data.define(:photo, :zoom, :x, :y) do
