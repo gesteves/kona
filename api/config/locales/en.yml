@@ -535,23 +535,28 @@ en:
 
     share_cards:
       index:
-        lead: "Turn a ride, run, swim, or erg session into an image for social media."
+        filters:
+          all: "All"
+          ergs: "Ergs"
+          rides: "Rides"
+          runs: "Runs"
+          swims: "Swims"
         loading: "Loading your activities…"
-        search: "Search"
-        search_label: "Title, Intervals.icu ID, or URL"
+        # The sport filter hides each activity that the page has.
+        none_shown: "None of these activities are in that sport."
+        search_label: "Find an activity"
+        search_placeholder: "Title, or an Intervals.icu ID or URL"
         searching: "Searching your activities…"
+        sport: "Sport"
       # The list of the activities, which loads in a frame.
       activities:
         empty: "No rides, runs, swims, or erg sessions in these two weeks."
         failed: "Couldn't load your activities from Intervals.icu."
-        newer: "Newer"
-        no_match: "No rides, runs, swims, or erg sessions match “%{search}”."
-        older: "Older"
-        open: "Make card"
-        recent: "Show recent activities"
+        no_match: "No activities match. Try a shorter title, or paste the activity's URL from Intervals.icu."
+        older: "Show older activities"
         retry: "Try again"
-        summary: "%{sport}, %{duration}"
-      # The newest activities on the Home page.
+      # The newest activities on the Home page. The list of the Activity cards page also uses `make`,
+      # `open`, and `started`.
       latest:
         empty: "No rides, runs, swims, or erg sessions in the last two weeks."
         make: "Make card"
@@ -565,25 +570,31 @@ en:
         swimming: "Swim"
       show:
         alt: "Card for %{title}"
-        appearance: "Appearance"
         back: "← Activity cards"
+        done: "Done"                      # It closes the full size of the card on a phone.
         format: "Format"
+        full_size: "Show the card full size"
         hide_first: "Hide first (%{unit})"
         hide_hint: "Hidden parts stay off the map. Stats and charts still cover the whole activity."
         hide_last: "Hide last (%{unit})"
         map: "Map"
+        map_hint: "Drag the map to move it. Pinch to zoom."
         map_style: "Map style"
         no_worker_html: "No Sidekiq worker is running, so this card won't load. Run %{command} to start one."
+        menu: "More actions"
         move_map: "Map. Use the arrow keys to move it, and + and - to zoom."
+        # It comes after the hint about the number of the stats or the charts.
+        order: "Drag to change the order."
         preparing: "Getting this activity from Intervals.icu…"
         render_failed: "Couldn't make this image."
         rendering: "Making the image…"
         retry: "Try again"
-        reset: "Reset activity"
+        reset: "Reset"
+        reset_card: "Reset card"          # In the menu of a phone, and in the confirmation.
         # The confirmation of the reset.
         reset_cancel: "Cancel"
         reset_text: "This gets the activity from Intervals.icu again and undoes all your changes to this card."
-        reset_title: "Reset this activity?"
+        reset_title: "Reset this card?"
         # ⚠️ It resets the map of each aspect ratio, but the page shows one.
         reset_map: "Reset map"
         rewrite: "Rewrite summary"
@@ -593,10 +604,9 @@ en:
         share: "Share"
         share_failed: "Couldn't share this image. Try again."
         show_map: "Show map"
-        story: "Post to Instagram"
+        story: "Post story"
         # The confirmation, because the app cannot delete a story.
         story_cancel: "Cancel"
-        story_confirm: "Post"
         story_disconnected: "Instagram isn't connected. Connect it on the Connected apps page, then try again."
         story_sent: "Posting to your Instagram story. It may take a minute to show up."
         story_text: "This posts the card to %{account} right away. To delete it, use the Instagram app."
@@ -605,7 +615,8 @@ en:
         subtitle: "Subtitle"
         text: "Text"
         title: "Title"
-      # The switches that select what a card shows. `limit` is the hint of a group with more switches
+        unlimited: "Choose as many as you like."
+      # The rows that select what a card shows. `limit` is the hint of a group with more rows
       # than a card can show.
       stats:
         heading: "Stats"
@@ -636,12 +647,12 @@ en:
         speed: "Speed"
         stroke_rate: "Stroke rate"
       formats:
-        post: "4:5 (Post)"
-        square: "1:1 (Square)"
-        stats: "Stats (vertical)"
-        stats_row: "Stats (horizontal)"
-        story: "9:16 (Story)"
-        wide: "2:1 (Wide)"
+        post: "Post"
+        square: "Square"
+        stats: "Stats"
+        stats_row: "Stats row"
+        story: "Story"
+        wide: "Wide"
       styles:
         dark: "Dark"
         light: "Light"
@@ -817,6 +828,9 @@ en:
     # `data-admin-i18n` attribute, and `app/javascript/lib/i18n.js` reads it. Thus a word of the
     # admin is still in one place.
     js:
+      card_choices:
+        moved: "%{name} is now number %{position}."
+        reorder: "Reorder %{name}, %{position} of %{count}. Use the arrow keys."
       location:
         address_not_found: "Couldn't find that address."
         geolocation:

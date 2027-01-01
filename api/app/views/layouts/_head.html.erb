@@ -14,8 +14,10 @@
 <%= csp_meta_tag %>
 <%# ⚠️ Turbo must keep no copy of these pages. Its copy holds the values that the server rendered,
     and not the later edits. After Back, the next edit would then save the old values of the other
-    fields. %>
-<meta name="turbo-cache-control" content="no-cache">
+    fields. A page with no form that saves can set `content_for :turbo_cache`. %>
+<% unless content_for?(:turbo_cache) %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
 <%# The tags that one page adds with `content_for :head`. %>
 <%= content_for(:head) %>
 

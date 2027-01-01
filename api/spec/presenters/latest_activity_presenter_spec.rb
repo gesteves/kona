@@ -20,6 +20,7 @@ RSpec.describe LatestActivityPresenter do
     expect(present(start_date_local: "2026-12-30T10:42:00").summary).to eq("#{I18n.t("admin.days.yesterday")}, 2:04:10, 38.6 mi")
     expect(present(start_date_local: "2026-12-29T10:42:00").summary).to start_with("Tuesday, ")
     expect(present(start_date_local: "2026-12-20T10:42:00").summary).to start_with("December 20, ")
+    expect(present(start_date_local: "2025-12-20T10:42:00").summary).to start_with("December 20, 2025, ")
   end
 
   it "leaves out a climb of zero, and a time that it cannot read" do

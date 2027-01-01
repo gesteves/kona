@@ -112,9 +112,10 @@ class ShareCardSettings
 
   def boolean(key) = ActiveModel::Type::Boolean.new.cast(value(key)) || false
 
-  # @param allowed [Array<String>] The keys that the activity has data for, in their order on the card.
-  # @return [Array<String>] It can be empty: the owner can turn each one off.
-  def list(key, allowed, max) = (allowed & Array(value(key)).map(&:to_s)).first(max)
+  # @param allowed [Array<String>] The keys that the activity has data for.
+  # @return [Array<String>] The keys in the order of the owner, which is their order on the card. It can be
+  #   empty: the owner can turn each one off.
+  def list(key, allowed, max) = (Array(value(key)).map(&:to_s) & allowed).first(max)
 
   def number(key, range)
     number = Float(value(key), exception: false)

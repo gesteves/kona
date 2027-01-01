@@ -1,15 +1,10 @@
-<turbo-frame id="share-card-activities" target="_top">
+<turbo-frame id="<%= share_card_activities_frame(@before) %>" target="_top">
   <div class="wa-stack wa-gap-m">
     <wa-callout variant="danger">
       <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
       <%= t("admin.share_cards.activities.failed") %>
     </wa-callout>
 
-    <div class="wa-cluster wa-gap-s">
-      <wa-button href="<%= share_cards_path(before: params[:before].presence, q: @search) %>" appearance="outlined" variant="neutral">
-        <%= slotted_icon_svg("classic", "light", "arrows-rotate") %>
-        <%= t("admin.share_cards.activities.retry") %>
-      </wa-button>
-    </div>
+    <%= render "older", before: @before, label: t("admin.share_cards.activities.retry"), icon: "arrows-rotate" %>
   </div>
 </turbo-frame>

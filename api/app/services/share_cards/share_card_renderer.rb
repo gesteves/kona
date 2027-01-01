@@ -252,9 +252,9 @@ class ShareCardRenderer
   # @return [Integer] The space below the last line of the title.
   def descender = @title_lines.last.to_s.match?(/[gjpqyQ,]/) ? (@title_size * DESCENDER).round : 0
 
-  # @return [Array<ShareCardChart>] The charts that the owner selected.
+  # @return [Array<ShareCardChart>] The charts that the owner selected, in the order of the owner.
   def charts
-    @data["charts"].select { |chart| @settings["charts"].include?(chart["kind"]) }.map do |chart|
+    @data["charts"].index_by { |chart| chart["kind"] }.values_at(*@settings["charts"]).map do |chart|
       ShareCardChart.new(chart, pace: pace_unit, duration: @data["duration"], sport: @data["sport"], imperial: imperial?, theme: @theme)
     end
   end

@@ -20,10 +20,28 @@ RSpec.describe "Admin share cards", type: :request do
     # ⚠️ An upstream failure must not take the page down, thus only the frame reads Intervals.icu.
     it "renders the index with no upstream request" do
       expect(Intervals).not_to receive(:new)
-      get "/share-cards", params: { before: "2026-12-01" }
+      get "/share-cards"
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include('src="/share-cards/activities?before=2026-12-01"')
+      expect(response.body).to include('src="/share-cards/activities"', 'name="sport"')
+      expect(response.body).not_to match(/<button|<wa-icon/)
+    end
+
+    # ⚠️ A copy of a page with a form that saves would save old values after Back.
+    it "lets Turbo keep a copy of the list, and not of a card" do
+      get "/share-cards"
+      expect(response.body).not_to include("turbo-cache-control")
+
+      store.ready("i1", share_card_data)
+      get "/share-cards/i1"
+      expect(response.body).to include('name="turbo-cache-control" content="no-cache"')
+    end
+
+    it "keeps the sport filter after a search, and ignores one that it does not know" do
+      { "swims" => "swims", "<b>" => "all" }.each do |sport, value|
+        get "/share-cards", params: { q: "a", sport: sport }
+        expect(Nokogiri::HTML(response.body).at_css('wa-radio-group[name="sport"]')["value"]).to eq(value)
+      end
     end
 
     describe "GET /share-cards/activities" do
@@ -32,7 +50,7 @@ RSpec.describe "Admin share cards", type: :request do
           { id: "i2", type: "WeightTraining", name: "Gym", start_date_local: "2026-11-21T10:00:00" },
           { id: "3", type: "Run", name: "Hidden", _note: "STRAVA", start_date_local: "2026-11-22T10:00:00" } ]
       end
-      let(:intervals) { instance_double(Intervals, activities!: activities) }
+      let(:intervals) { instance_double(Intervals, activities!: activities, distance_unit: :metric) }
 
       before { allow(Intervals).to receive(:new).and_return(intervals) }
 
@@ -40,8 +58,21 @@ RSpec.describe "Admin share cards", type: :request do
         get "/share-cards/activities", params: { before: "2026-12-01" }
 
         expect(intervals).to have_received(:activities!).with(oldest: Date.new(2026, 11, 18), newest: Date.new(2026, 12, 1))
-        expect(response.body).to include("TrainerRoad: Boarstone +1", "Friday, November 20, 2026", 'href="/share-cards/i1"', 'href="/share-cards?before=2026-11-17"')
-        expect(response.body).not_to include("Zwift - ", "Gym", "Hidden")
+        expect(response.body).to include("TrainerRoad: Boarstone +1", "2:00:48", 'href="/share-cards/i1"', 'data-filter="rides"', words("latest.make"))
+        expect(response.body).not_to include("Zwift - ", "Gym", "Hidden", words("latest.open"))
+
+        store.save_settings("i1", {})
+        get "/share-cards/activities"
+        expect(response.body).to include(words("latest.open"))
+      end
+
+      it "puts a frame for the older activities in the frame of its group" do
+        get "/share-cards/activities", params: { before: "2026-12-01" }
+
+        frame = Nokogiri::HTML(response.body).at_css("turbo-frame#share-card-activities-2026-12-01 turbo-frame#share-card-activities-2026-11-17")
+        form = frame.at_css('form[action="/share-cards/activities"][data-turbo-frame="share-card-activities-2026-11-17"]')
+        expect(form.at_css('input[name="before"]')["value"]).to eq("2026-11-17")
+        expect(form.text).to include(I18n.t("admin.share_cards.activities.older"))
       end
 
       it "says so when there are none, and when Intervals.icu fails" do
@@ -53,6 +84,9 @@ RSpec.describe "Admin share cards", type: :request do
         get "/share-cards/activities"
         expect(response).to have_http_status(:ok)
         expect(response.body).to include(words("activities.failed"), '<turbo-frame id="share-card-activities"')
+
+        get "/share-cards/activities", params: { before: "2026-12-01" }
+        expect(response.body).to include('<turbo-frame id="share-card-activities-2026-12-01"', 'name="before" value="2026-12-01"')
       end
     end
 
@@ -111,7 +145,7 @@ RSpec.describe "Admin share cards", type: :request do
 
     describe "the search" do
       let(:ride) { { id: "i1", type: "Ride", name: "Escape from Alcatraz – Bike", start_date_local: "2026-06-07T08:00:00", moving_time: 3600 } }
-      let(:intervals) { instance_double(Intervals, search_activities!: [ ride ]) }
+      let(:intervals) { instance_double(Intervals, search_activities!: [ ride ], distance_unit: :metric) }
 
       before { allow(Intervals).to receive(:new).and_return(intervals) }
 
@@ -125,7 +159,7 @@ RSpec.describe "Admin share cards", type: :request do
         get "/share-cards/activities", params: { q: "alcatraz" }
 
         expect(intervals).to have_received(:search_activities!).with("alcatraz")
-        expect(response.body).to include("Escape from Alcatraz – Bike", words("activities.recent"))
+        expect(response.body).to include("Escape from Alcatraz – Bike")
         expect(response.body).not_to include(words("activities.older"))
       end
 
@@ -154,7 +188,7 @@ RSpec.describe "Admin share cards", type: :request do
         allow(intervals).to receive(:search_activities!).and_return([])
         get "/share-cards/activities", params: { q: "<b>" }
 
-        expect(response.body).to include(ERB::Util.html_escape(I18n.t("admin.share_cards.activities.no_match", search: "<b>")))
+        expect(response.body).to include(words("activities.no_match"))
       end
     end
 
@@ -179,7 +213,7 @@ RSpec.describe "Admin share cards", type: :request do
         get "/share-cards/i1"
 
         expect(response.body).to include('src="/share-cards/i1/preview/story"', 'src="/share-cards/i1/preview/post"',
-                                         'value="Boarstone +1"', 'value="150"', words("show.hide_first", unit: "m"), words("show.appearance"), words("stats.limit"),
+                                         'value="Boarstone +1"', 'value="150"', words("show.hide_first", unit: "m"), words("charts.heading"), words("stats.limit"),
                                          'name="settings[stats][]" value="power"', 'name="settings[charts][]" value="heart_rate"',
                                          'data-card-map-url-value="/share-cards/i1/map/post"', 'form="share-card-settings" name="settings[post_zoom]" value="0.0"')
         expect(response.body).not_to match(/<button|<wa-icon/)
@@ -195,12 +229,34 @@ RSpec.describe "Admin share cards", type: :request do
         expect(cards.css("img.share-card__image").map { |image| image["loading"] }).to all(eq("lazy"))
       end
 
+      it "lists the stats on the card first, in the order of the owner" do
+        store.ready("i1", share_card_data)
+        store.save_settings("i1", { "stats" => %w[load time] })
+        get "/share-cards/i1"
+
+        rows = Nokogiri::HTML(response.body).css("wa-tab-panel[name=stats] .card-choice")
+        expect(rows.map { |row| row.at_css("wa-checkbox")["value"] }).to eq(%w[load time distance climbing power intensity])
+        expect(rows.map { |row| row.key?("data-on") }).to eq([ true, true, false, false, false, false ])
+        expect(rows.first.text).to include("116", I18n.t("admin.js.card_choices.reorder", name: I18n.t("admin.share_cards.stats.load"), position: 1, count: 2))
+      end
+
+      # The button of the story takes the place of the draft on a phone.
+      it "shows the story only with an Instagram account, and a draft in the menu only then" do
+        store.ready("i1", share_card_data)
+        get "/share-cards/i1"
+        expect(response.body).not_to include("share-card-story", "card-editor__action--menu", 'value="share-card-compose-story"')
+
+        allow(Instagram).to receive(:new).and_return(instance_double(Instagram, configured?: false, usable?: true, account_label: "@example"))
+        get "/share-cards/i1"
+        expect(response.body).to include('id="share-card-story"', "card-editor__action--menu", 'value="share-card-compose-story"', "@example")
+      end
+
       it "hides the controls that the stats format does not use, and has no maximum of stats" do
         store.ready("i1", share_card_data)
         counts = lambda do
           get "/share-cards/i1"
           page = Nokogiri::HTML(response.body)
-          %w([data-share-card-target="formatOnly"][hidden] .share-card[data-format="stats"]:not([hidden]) wa-switch[disabled]).map { |css| page.css(css).size }
+          %w([data-share-card-target="formatOnly"][hidden] .share-card[data-format="stats"]:not([hidden]) wa-checkbox[disabled]).map { |css| page.css(css).size }
         end
 
         expect(counts.call).to eq([ 0, 0, 2 ])

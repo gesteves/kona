@@ -1,33 +1,70 @@
-# Presents one activity in the list of the Share cards page.
+# Presents one activity in the list of the Activity cards page.
 class ShareCardActivityPresenter
+  include DayName
+
   ICONS = { "Cycling" => "person-biking", "Running" => "person-running", "Swimming" => "person-swimming",
             ShareCardErg::ROW => "oar", ShareCardErg::SKI => "person-skiing-nordic" }.freeze
 
+  # The choices of the sport filter, and the sports of each one.
+  FILTERS = { "rides" => %w[Cycling], "runs" => %w[Running], "swims" => %w[Swimming], "ergs" => ShareCardErg::SPORTS }.freeze
+
+  # The numbers of a row.
+  STATS = %w[time distance].freeze
+
+  # @return [String] The page of its card.
   attr_reader :path
 
   # @param activity [Hash] The raw Intervals.icu activity, with symbol keys.
   # @param path [String] The page of its card.
-  def initialize(activity, path:)
+  # @param unit [Symbol] :metric or :imperial.
+  # @param saved [Boolean] True when the owner changed the card of this activity.
+  # @param today [Date] Today, in the timezone of the athlete.
+  def initialize(activity, path:, unit:, saved:, today:)
     @activity = activity
     @path = path
+    @unit = unit
+    @saved = saved
+    @today = today
   end
+
+  def saved? = @saved
 
   def title = ShareCardData.title(@activity)
 
   # @return [String] The id of a Font Awesome icon.
   def icon = ICONS.fetch(sport)
 
-  # @return [String] The sport and the time, for example "Ride, 2:00:48".
-  def summary
-    I18n.t("admin.share_cards.activities.summary",
-           sport: I18n.t("admin.share_cards.sports.#{sport.downcase}"),
-           duration: ShareCardStats.clock(ShareCardStats.seconds(@activity)))
+  # @return [String] For example "Ride".
+  def sport_name = I18n.t("admin.share_cards.sports.#{sport.downcase}")
+
+  # @return [String] A key of FILTERS.
+  def filter = FILTERS.find { |_, sports| sports.include?(sport) }.first
+
+  # @return [String, nil] For example "Today, 10:42 AM".
+  def started
+    I18n.t("admin.share_cards.latest.started", day: day, time: start.strftime("%-I:%M %p")) if start
   end
 
-  # @return [String, nil] For example "Saturday, December 26, 2026".
-  def date = ActivityMatcher.local_date(@activity)&.strftime("%A, %B %-d, %Y")
+  # @return [String] For example "2:04:10, 38.6 mi".
+  def stats = numbers(STATS)
 
   private
 
   def sport = ShareCardData.sport(@activity)
+
+  def day = day_name(start.to_date, today: @today)
+
+  # ⚠️ The value is already in the time of the athlete and has no zone. The "Z" stops a conversion.
+  # @return [Time, nil]
+  def start
+    @start ||= Time.iso8601("#{@activity[:start_date_local].to_s[0, 19]}Z")
+  rescue ArgumentError
+    nil
+  end
+
+  # An indoor ride climbs zero, which says nothing.
+  def numbers(keys)
+    @stats ||= ShareCardStats.build(@activity, sport: sport, unit: @unit)
+    @stats.values_at(*keys).compact.reject { |value, _| value == "0" }.map { |stat| stat.compact.join(" ") }.join(", ")
+  end
 end

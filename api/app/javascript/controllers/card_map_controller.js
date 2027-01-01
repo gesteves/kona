@@ -82,9 +82,13 @@ export default class extends Controller {
     this.draw();
   }
 
-  /** Starts a drag. A finger must first select the map with a tap, or the page could not scroll. */
+  /**
+   * Starts a drag. A finger must first select the map with a tap, or the page could not scroll. The full
+   * size of a phone has nothing that scrolls, thus it needs no tap.
+   */
   grab(event) {
-    if (event.button !== 0 || (event.pointerType === "touch" && document.activeElement !== this.handleTarget)) return;
+    const selected = document.activeElement === this.handleTarget || this.element.closest("[data-full]");
+    if (event.button !== 0 || (event.pointerType === "touch" && !selected)) return;
 
     this.handleTarget.setPointerCapture(event.pointerId);
     this.pointers.set(event.pointerId, event);

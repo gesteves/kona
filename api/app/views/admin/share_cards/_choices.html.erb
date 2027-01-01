@@ -1,23 +1,39 @@
-<%# A group of switches with a maximum, for the stats or for the charts. When the maximum is on, the
-    choice-limit controller turns the other switches off. `unlimited` stops the maximum.
+<%# The stats or the charts of a card, as rows: the ones on the card first, in their order. The card-choices
+    controller moves a row, and it turns the other rows off at the maximum. `unlimited` stops the maximum.
+    The order of the fields in the page is the order that the form sends.
     ⚠️ The blank hidden field sends an empty list. Without it, a group with nothing on sends nothing,
     and the server uses the default. %>
-<% chosen = card.setting(name) %>
-<% if keys.any? %>
-  <wa-details <%= attributes %> summary="<%= t("admin.share_cards.#{name}.heading") %>" open>
-    <div class="wa-stack wa-gap-s" data-controller="choice-limit" data-choice-limit-max-value="<%= max %>"
-         data-choice-limit-unlimited-value="<%= unlimited %>" <%= "data-share-card-target=limit" if name == "stats" %>
-         data-action="change->choice-limit#update">
-      <% if keys.size > max %>
-        <p class="wa-caption-s" data-choice-limit-target="hint" <%= "hidden" if unlimited %>><%= t("admin.share_cards.#{name}.limit") %></p>
-      <% end %>
-      <input type="hidden" name="settings[<%= name %>][]" value="">
-      <% keys.each do |key| %>
-        <wa-switch name="settings[<%= name %>][]" value="<%= key %>" data-choice-limit-target="choice"
-                   <%= "checked" if chosen.include?(key) %> <%= "disabled" if !unlimited && chosen.size >= max && chosen.exclude?(key) %>>
-          <%= card.choice_label(name, key) %>
-        </wa-switch>
-      <% end %>
-    </div>
-  </wa-details>
-<% end %>
+<% on = choices.count(&:on) %>
+<div class="card-choices" data-controller="card-choices" data-card-choices-max-value="<%= max %>"
+     data-card-choices-unlimited-value="<%= unlimited %>" <%= "data-share-card-target=limit" if name == "stats" %>
+     data-action="change->card-choices#update" data-admin-i18n="<%= admin_i18n_data("admin.js.card_choices") %>">
+  <p class="card-choices__hint">
+    <% if choices.size > max %>
+      <span data-card-choices-target="limitHint" <%= "hidden" if unlimited %>><%= t("admin.share_cards.#{name}.limit") %></span>
+      <span data-card-choices-target="unlimitedHint" <%= "hidden" unless unlimited %>><%= t("admin.share_cards.show.unlimited") %></span>
+    <% end %>
+    <%= t("admin.share_cards.show.order") %>
+  </p>
+
+  <input type="hidden" name="settings[<%= name %>][]" value="">
+  <ul class="card-choices__list plain-list" data-card-choices-target="list">
+    <% choices.each_with_index do |choice, index| %>
+      <li class="card-choice" data-card-choices-target="row" data-name="<%= choice.name %>" <%= "data-on" if choice.on %>>
+        <wa-button class="card-choice__grip" type="button" appearance="plain" variant="neutral" <%= "hidden" unless choice.on %>
+                   data-action="pointerdown->card-choices#grab pointermove->card-choices#drag pointerup->card-choices#drop
+                                pointercancel->card-choices#drop keydown->card-choices#key">
+          <%= raw icon_svg("classic", "light", "grip-dots-vertical") %>
+          <span class="wa-visually-hidden" data-grip-label><%= t("admin.js.card_choices.reorder", name: choice.name, position: index + 1, count: on) if choice.on %></span>
+        </wa-button>
+        <wa-checkbox class="card-choice__box" name="settings[<%= name %>][]" value="<%= choice.key %>"
+                     <%= "checked" if choice.on %> <%= "disabled" if choice.disabled %>>
+          <span class="card-choice__name"><%= choice.name %></span>
+          <% if choice.value %>
+            <span class="card-choice__value"><%= choice.value %></span>
+          <% end %>
+        </wa-checkbox>
+      </li>
+    <% end %>
+  </ul>
+  <p class="wa-visually-hidden" role="status" data-card-choices-target="notice"></p>
+</div>

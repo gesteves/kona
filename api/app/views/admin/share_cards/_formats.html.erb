@@ -1,0 +1,11 @@
+<%# The formats of a card, each with its shape. `name` is the name of the field, or nil for the copy that
+    the form does not send. %>
+<wa-radio-group class="card-formats wa-visually-hidden-label" <%= tag.attributes(name: name) %> label="<%= t("admin.share_cards.show.format") %>"
+                value="<%= value %>" orientation="horizontal" data-share-card-target="format" data-action="change->share-card#selectFormat">
+  <% ShareCardRenderer::FORMATS.each_key do |format| %>
+    <wa-radio class="card-formats__item" value="<%= format %>" appearance="button">
+      <span class="card-formats__shape card-formats__shape--<%= format %>"></span>
+      <%= t("admin.share_cards.formats.#{format}") %>
+    </wa-radio>
+  <% end %>
+</wa-radio-group>

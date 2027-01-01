@@ -62,12 +62,18 @@ import "@web.awesome.me/webawesome-pro/dist/components/combobox/combobox.js";
 // The schedule fields of the Posts page.
 import "@web.awesome.me/webawesome-pro/dist/components/date-input/date-input.js";
 import "@web.awesome.me/webawesome-pro/dist/components/time-input/time-input.js";
+// The settings of the card editor.
+import "@web.awesome.me/webawesome-pro/dist/components/tab-group/tab-group.js";
+import "@web.awesome.me/webawesome-pro/dist/components/tab/tab.js";
+import "@web.awesome.me/webawesome-pro/dist/components/tab-panel/tab-panel.js";
 
+import ActivityFilterController from "./controllers/activity_filter_controller";
 import DialogController from "./controllers/dialog_controller";
 import LocationMapController from "./controllers/location_map_controller";
 import JobStatusController from "./controllers/job_status_controller";
 import CardMapController from "./controllers/card_map_controller";
-import ChoiceLimitController from "./controllers/choice_limit_controller";
+import CardChoicesController from "./controllers/card_choices_controller";
+import CardEditorController from "./controllers/card_editor_controller";
 import MapPreviewController from "./controllers/map_preview_controller";
 import ShareCardController from "./controllers/share_card_controller";
 import MenuController from "./controllers/menu_controller";
@@ -86,11 +92,13 @@ import FileSubmitController from "./controllers/file_submit_controller";
 // controller through the local variable, because a static analysis cannot see the global.
 const application = Application.start();
 window.Stimulus = application;
+application.register("activity-filter", ActivityFilterController);
 application.register("dialog", DialogController);
 application.register("location-map", LocationMapController);
 application.register("job-status", JobStatusController);
 application.register("card-map", CardMapController);
-application.register("choice-limit", ChoiceLimitController);
+application.register("card-choices", CardChoicesController);
+application.register("card-editor", CardEditorController);
 application.register("map-preview", MapPreviewController);
 application.register("share-card", ShareCardController);
 application.register("menu", MenuController);

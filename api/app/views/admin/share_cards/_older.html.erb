@@ -1,0 +1,10 @@
+<%# The button that puts a group of activities in its frame.
+    ⚠️ It is a form, because Turbo cannot read `data-turbo-frame` on the link in a <wa-button>. %>
+<%= form_with url: share_card_activities_path, method: :get, class: "activity-list__older", data: { turbo_frame: share_card_activities_frame(before) } do %>
+  <%= hidden_field_tag :before, before, id: nil if before %>
+  <%= hidden_field_tag :q, @search, id: nil if @search %>
+  <wa-button type="submit" appearance="outlined" variant="neutral">
+    <%= slotted_icon_svg("classic", "light", icon) if icon %>
+    <%= label %>
+  </wa-button>
+<% end %>

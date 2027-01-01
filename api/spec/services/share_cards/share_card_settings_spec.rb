@@ -55,10 +55,10 @@ RSpec.describe ShareCardSettings do
     expect(settings("title" => " ", "subtitle" => "").to_h).to include("title" => "Boarstone +1", "subtitle" => "")
   end
 
-  it "keeps the stats in the order of the card, up to the maximum, and only those with data" do
-    given = settings("stats" => %w[load calories climbing distance time power], "charts" => %w[elevation heart_rate])
+  it "keeps the stats and the charts in the order of the owner, up to the maximum, and only those with data" do
+    given = settings("stats" => %w[load calories climbing distance time power], "charts" => %w[elevation heart_rate power])
 
-    expect(given.to_h).to include("stats" => %w[time distance climbing power], "charts" => %w[heart_rate])
+    expect(given.to_h).to include("stats" => %w[load climbing distance time], "charts" => %w[heart_rate power])
   end
 
   it "lets the owner turn all of them off" do

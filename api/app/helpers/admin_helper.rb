@@ -61,6 +61,10 @@ module AdminHelper
     t(scope, default: {}).merge(nested.transform_values { |other| t(other) }).to_json
   end
 
+  # @param before [Date, nil] The last day of a group of activities, or nil for the newest group.
+  # @return [String] The id of the frame of that group on the Activity cards page.
+  def share_card_activities_frame(before) = [ "share-card-activities", before ].compact.join("-")
+
   # Tells if a nav item points at the page that the code renders, or at a page above it.
   #
   # ⚠️ Home matches its exact path only, because each path in the admin starts with `/`.

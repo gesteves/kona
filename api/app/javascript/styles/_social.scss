@@ -3,6 +3,8 @@
 // ⚠️ A class that sets a display wins over the `[hidden]` rule of the browser, and the host of a Web
 // Awesome component does too. Thus each element here that can hide needs a `[hidden]` rule of its own.
 
+@use "check-mark" as *;
+
 // The page is as tall as the window, thus the action bar is at the bottom of a short form.
 .social-page {
   display: flex;
@@ -115,23 +117,7 @@
     min-width: 0;
   }
 
-  // The mark is a check or a plus, with no box.
-  &::part(control) {
-    --checked-icon-color: var(--admin-color-heading);
-    --checked-icon-scale: 1;
-
-    background: none;
-    block-size: 1.125rem;
-    border: 0;
-    inline-size: 1.125rem;
-    margin: 0;
-  }
-
-  &:not(:state(checked), :state(disabled))::part(control) {
-    background:
-      linear-gradient(var(--wa-color-text-quiet) 0 0) center / 0.875rem 1.5px no-repeat,
-      linear-gradient(var(--wa-color-text-quiet) 0 0) center / 1.5px 0.875rem no-repeat;
-  }
+  @include check-mark;
 
   &__icon {
     color: var(--wa-color-text-quiet);

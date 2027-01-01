@@ -133,6 +133,14 @@ RSpec.describe ShareCardRenderer do
     end
   end
 
+  it "draws the charts in the order of the owner" do
+    kinds = []
+    allow(ShareCardChart).to receive(:new).and_wrap_original { |original, chart, **options| kinds << chart["kind"]; original.call(chart, **options) }
+    render({}, { "charts" => %w[heart_rate power] })
+
+    expect(kinds.uniq).to eq(%w[heart_rate power])
+  end
+
   it "shows only the stats and the charts that the owner selected" do
     render({}, { "stats" => %w[distance], "charts" => %w[heart_rate] })
 

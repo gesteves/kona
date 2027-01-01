@@ -1,0 +1,44 @@
+<%# The fields of the map of a card. %>
+<div class="wa-stack wa-gap-m">
+  <%# The hidden field is what sends "off": a switch that is off sends nothing. The two fields
+      have the same name, and the server takes the last one. %>
+  <div>
+    <input type="hidden" name="settings[show_map]" value="0">
+    <wa-switch name="settings[show_map]" value="1" <%= "checked" if card.setting("show_map") %>><%= t("admin.share_cards.show.show_map") %></wa-switch>
+  </div>
+
+  <wa-slider name="settings[route_width]" label="<%= t("admin.share_cards.show.route_width") %>" value="<%= card.setting("route_width") %>"
+             min="<%= ShareCardSettings::ROUTE_WIDTH.min %>" max="<%= ShareCardSettings::ROUTE_WIDTH.max %>" step="1" with-tooltip>
+  </wa-slider>
+  <wa-color-picker name="settings[route_color]" label="<%= t("admin.share_cards.show.route_color") %>"
+                   value="<%= card.setting("route_color") %>" format="hex">
+  </wa-color-picker>
+
+  <% if card.map_style? %>
+    <wa-select name="settings[map_style]" label="<%= t("admin.share_cards.show.map_style") %>" value="<%= card.setting("map_style") %>"
+               data-share-card-target="mapStyle">
+      <% StaticMap.style_options.each do |url, name| %>
+        <wa-option value="<%= url %>"><%= name %></wa-option>
+      <% end %>
+    </wa-select>
+  <% end %>
+
+  <div class="wa-stack wa-gap-2xs">
+    <div class="card-editor__pair">
+      <% %w[hide_first hide_last].each do |name| %>
+        <wa-number-input name="settings[<%= name %>]" label="<%= t("admin.share_cards.show.#{name}", unit: card.distance_unit) %>"
+                         value="<%= card.setting(name).round %>" min="0" max="<%= ShareCardSettings::MAX_HIDDEN.to_i %>"
+                         step="1" without-steppers>
+        </wa-number-input>
+      <% end %>
+    </div>
+    <p class="wa-caption-s"><%= t("admin.share_cards.show.hide_hint") %></p>
+  </div>
+
+  <div class="wa-cluster">
+    <wa-button type="button" appearance="outlined" variant="neutral" size="s" data-action="click->share-card#resetMaps">
+      <%= slotted_icon_svg("classic", "light", "arrow-rotate-left") %>
+      <%= t("admin.share_cards.show.reset_map") %>
+    </wa-button>
+  </div>
+</div>

@@ -1,0 +1,27 @@
+// The mark of a checkbox that is a check or a plus, with no box. Use it on the <wa-checkbox>. `$disabled`
+// also gives a plus to a checkbox that is disabled.
+@mixin check-mark($disabled: false) {
+  &::part(control) {
+    --checked-icon-color: var(--admin-color-heading);
+    --checked-icon-scale: 1;
+
+    background: none;
+    block-size: 1.125rem;
+    border: 0;
+    flex: none;
+    inline-size: 1.125rem;
+    margin: 0;
+  }
+
+  &:not(:state(checked))::part(control) {
+    background:
+      linear-gradient(var(--wa-color-text-quiet) 0 0) center / 0.875rem 1.5px no-repeat,
+      linear-gradient(var(--wa-color-text-quiet) 0 0) center / 1.5px 0.875rem no-repeat;
+  }
+
+  @if not $disabled {
+    &:state(disabled):not(:state(checked))::part(control) {
+      background: none;
+    }
+  }
+}

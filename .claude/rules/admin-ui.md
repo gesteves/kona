@@ -3,7 +3,7 @@ paths:
   - "api/app/views/admin/**"
   - "api/app/views/layouts/**"
   - "api/app/controllers/admin/**"
-  - "api/app/presenters/{admin_nav_presenter,connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,latest_activity_presenter,location_presenter,map_track_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
+  - "api/app/presenters/{admin_nav_presenter,connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,latest_activity_presenter,location_presenter,map_track_presenter,share_card_activity_presenter,share_card_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
   - "api/app/helpers/{admin,icons}_helper.rb"
   - "api/app/javascript/**"
   - "api/config/locales/**"
@@ -69,6 +69,8 @@ The styles are Sass, with one BEM block in each partial below `app/javascript/st
   anchor in a `wa-button` through the composed path of the click, and it then finds
   `data-turbo="false"` on the host. Thus a `<wa-button href>` navigates with Drive, as a plain link
   does.
+- Turbo does not read `data-turbo-frame` on a `<wa-button href>`. For a button that loads a frame, use a
+  GET form with that attribute.
 - A same-origin URL that redirects to a different origin needs `data-turbo="false"`. Turbo
   Drive cannot follow that redirect. It fails with no message, and the click appears to do nothing.
   Today that is the Google sign-in form, the Mastodon instance form, and each Connect button of

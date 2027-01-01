@@ -1,4 +1,4 @@
-<%# One size of the card: its image and its buttons. `data-state` is "loading", "ready", or
+<%# One size of the card. `data-state` is "loading", "ready", or
     "failed", and _share-card.scss shows the part for that state.
     ⚠️ Only the share-card controller moves the state from "loading", thus the image shows in each
     state: a page with no JavaScript must also show the card.
@@ -6,7 +6,7 @@
     the image of a hidden one, thus the worker does not render a card that nobody sees. %>
 <% views = ShareCardSettings::VIEWS[format] %>
 <% size = ShareCardRenderer::FORMATS.fetch(format) %>
-<div class="share-card" data-share-card-target="preview" data-state="loading" data-format="<%= format %>" data-style="<%= card.setting("style") %>"
+<div class="share-card" style="--card-ratio: <%= size.width %> / <%= size.height %>" data-share-card-target="preview" data-state="loading" data-format="<%= format %>" data-style="<%= card.setting("style") %>"
      <%= "hidden" unless card.setting("format") == format %>
      <% if views %>
      data-controller="card-map" data-card-map-url-value="<%= share_card_map_path(card.id, format) %>"
@@ -51,44 +51,7 @@
     </div>
   </div>
 
-  <%# The share-card controller shows this button in a browser that can share a file. %>
-  <wa-button class="share-card__share" type="button" variant="brand" appearance="accent" hidden disabled
-             data-share-card-target="share" data-action="click->share-card#share">
-    <%= slotted_icon_svg("classic", "light", "arrow-up-from-bracket") %>
-    <%= t("admin.share_cards.show.share") %>
-  </wa-button>
-
-  <% if format == "story" && instagram_account %>
-    <div>
-      <%# The share-card controller puts this button on when the image is ready. %>
-      <wa-button class="share-card__compose" type="button" appearance="outlined" variant="neutral" disabled
-                 data-share-card-target="story" data-dialog="open share-card-story">
-        <%= slotted_icon_svg("classic", "brands", "instagram") %>
-        <%= t("admin.share_cards.show.story") %>
-      </wa-button>
-
-      <%# ⚠️ It is in this div for the same reason as the reset dialog of the page. %>
-      <wa-dialog id="share-card-story" label="<%= t("admin.share_cards.show.story_title") %>" data-controller="dialog">
-        <p><%= t("admin.share_cards.show.story_text", account: instagram_account) %></p>
-
-        <%= form_with url: share_card_story_path(card.id, query), method: :post, id: "share-card-story-form", data: { share_card_target: "compose" } do %>
-          <%= hidden_field_tag :key, SecureRandom.hex(16), id: nil %>
-        <% end %>
-        <wa-button slot="footer" appearance="outlined" data-dialog="close"><%= t("admin.share_cards.show.story_cancel") %></wa-button>
-        <wa-button slot="footer" type="submit" form="share-card-story-form" variant="brand" appearance="accent">
-          <%= t("admin.share_cards.show.story_confirm") %>
-        </wa-button>
-      </wa-dialog>
-    </div>
-  <% end %>
-
-  <%# A social post takes a JPEG, which has no transparency. %>
-  <% if ShareCardSettings::STATS_FORMATS.exclude?(format) %>
-    <%= form_with url: share_card_compose_path(card.id, format, query), method: :post, data: { share_card_target: "compose" } do %>
-      <wa-button class="share-card__compose" type="submit" appearance="outlined" variant="neutral">
-        <%= slotted_icon_svg("classic", "light", "pen-to-square") %>
-        <%= t("admin.share_cards.show.compose") %>
-      </wa-button>
-    <% end %>
+  <% if card.map? && views %>
+    <p class="share-card__hint"><%= t("admin.share_cards.show.map_hint") %></p>
   <% end %>
 </div>
