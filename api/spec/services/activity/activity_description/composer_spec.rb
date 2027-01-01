@@ -63,6 +63,17 @@ RSpec.describe ActivityDescription::Composer do
       expect(described_class.clean_name("Big Day - 2026-08-12")).to eq("Big Day - 2026-08-12")
     end
 
+    it "removes the Intervals.icu prefix and keeps the Zwift one" do
+      expect(described_class.clean_name("Zwift - Intervals icu: Long Run – 1:05")).to eq("Zwift - Long Run – 1:05")
+      expect(described_class.clean_name("Zwift - Intervals.icu: Threshold Ride")).to eq("Zwift - Threshold Ride")
+      expect(described_class.clean_name("Intervals icu: Threshold Run")).to eq("Threshold Run")
+    end
+
+    it "leaves Intervals.icu alone in the middle of a name" do
+      expect(described_class.clean_name("Testing Intervals icu: Day 1")).to eq("Testing Intervals icu: Day 1")
+      expect(described_class.clean_name("Zwift - Run Intervals")).to eq("Zwift - Run Intervals")
+    end
+
     it "returns nil for a blank name" do
       expect(described_class.clean_name(nil)).to be_nil
       expect(described_class.clean_name(" ")).to be_nil

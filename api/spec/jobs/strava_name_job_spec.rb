@@ -13,6 +13,14 @@ RSpec.describe StravaNameJob do
     expect(strava).to have_received(:update_activity!).with("123", name: "Rouvy - Klahane Ridge")
   end
 
+  it "removes the Intervals.icu prefix" do
+    allow(strava).to receive(:activity).with("123").and_return({ name: "Zwift - Intervals icu: Brick Run", description: nil })
+
+    described_class.new.perform("123")
+
+    expect(strava).to have_received(:update_activity!).with("123", name: "Zwift - Brick Run")
+  end
+
   it "writes nothing for a name that needs no correction" do
     allow(strava).to receive(:activity).and_return({ name: "Morning Ride", description: nil })
 

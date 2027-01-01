@@ -1,5 +1,5 @@
-# Corrects the Rouvy name of a Strava activity, with no Intervals.icu data. StravaActivityJob adds it
-# to the queue when Intervals.icu never gets the activity, thus ActivityDescriptionJob never runs.
+# Corrects the name that Rouvy or Zwift gave a Strava activity, with no Intervals.icu data.
+# StravaActivityJob adds it to the queue when Intervals.icu never gets the activity, thus ActivityDescriptionJob never runs.
 # The PUT sets one value, thus a retry is safe.
 class StravaNameJob < ApplicationJob
   def perform(strava_id)

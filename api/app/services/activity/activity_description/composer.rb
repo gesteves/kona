@@ -30,6 +30,9 @@ module ActivityDescription
     ROUVY_PREFIX = /\AROUVY\b/
     ROUVY_TRAILING_DATE = /\s*[-–—]\s*\d{4}-\d{2}-\d{2}\z/
 
+    # Zwift gives a run or a ride of an Intervals.icu workout the name "Zwift - Intervals icu: <workout>".
+    INTERVALS_PREFIX = /\A(?<app>Zwift - )?Intervals[. ]icu: */
+
     module_function
 
     # Makes the final description: the headline that the code keeps, with a blank line below it,
@@ -77,14 +80,17 @@ module ActivityDescription
       line&.delete_prefix("🗓")&.strip.presence
     end
 
-    # Corrects an activity name that Rouvy makes: "ROUVY" becomes "Rouvy", and the code removes a
-    # date at the end with its hyphen. Each other name stays the same.
+    # Corrects an activity name that an app makes. Each other name stays the same.
     #
-    # ⚠️ This runs only for the name with the uppercase text at the start. Thus the code never cuts
+    # - Rouvy: "ROUVY" becomes "Rouvy", and the code removes a date at the end with its hyphen.
+    # - Intervals.icu: "Zwift - Intervals icu: Long Run" becomes "Zwift - Long Run".
+    #
+    # ⚠️ The date goes only from the name with the uppercase text at the start. Thus the code never cuts
     # a title that a person writes and that ends with a date.
     # @return [String, nil] Nil when the name is blank.
     def clean_name(name)
       return if name.blank?
+      return name.sub(INTERVALS_PREFIX, '\k<app>').strip if name.match?(INTERVALS_PREFIX)
       return name unless name.match?(ROUVY_PREFIX)
 
       name.sub(ROUVY_PREFIX, "Rouvy").sub(ROUVY_TRAILING_DATE, "").strip
