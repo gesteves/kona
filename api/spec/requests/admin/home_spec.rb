@@ -160,7 +160,7 @@ RSpec.describe "Admin home", type: :request do
 
       get "/"
 
-      expect(response.body).to match(%r{<turbo-frame id="latest-activities" src="/share-cards/latest" target="_top">})
+      expect(response.body).to match(%r{<turbo-frame id="latest-activities" src="/activities/latest" target="_top">})
     end
 
     it "says so when nothing is scheduled, and shows no alert" do
@@ -316,7 +316,7 @@ RSpec.describe "Admin home", type: :request do
       it "links to the three main pages, and More opens the drawer" do
         get "/"
 
-        expect(tabs.map { |tag| tag[/href="([^"]+)"/, 1] }).to eq([ "/", "/social", "/share-cards", nil ])
+        expect(tabs.map { |tag| tag[/href="([^"]+)"/, 1] }).to eq([ "/", "/social", "/activities", nil ])
         expect(tabs.last).to include("data-toggle-nav")
         [ I18n.t("admin.pages.home"), I18n.t("admin.pages.social"), I18n.t("admin.pages.share_cards"),
           I18n.t("admin.nav.more") ].each { |label| expect(tab_bar).to include(label) }
@@ -331,7 +331,7 @@ RSpec.describe "Admin home", type: :request do
         items = nav.scan(%r{<li\b[^>]*>.*?</li>}m)
         desktop_only = items.select { |item| item[/<li\b[^>]*>/].include?("wa-desktop-only") }
 
-        expect(desktop_only.map { |item| item[/href="([^"]+)"/, 1] }).to eq(%w[/ /social /share-cards])
+        expect(desktop_only.map { |item| item[/href="([^"]+)"/, 1] }).to eq(%w[/ /social /activities])
         expect(items.length).to eq(7)
       end
 

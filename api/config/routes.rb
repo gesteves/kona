@@ -238,17 +238,19 @@ Rails.application.routes.draw do
       get    "spam/:id"          => "spam#show",     as: :spam_message
       delete "spam/:id"          => "spam#destroy",  as: nil
 
-      # The old page of the course maps. Each map is now below its activity.
-      get "course-maps" => redirect("/share-cards")
+      # The old addresses of the Activities page, for a bookmark or an open tab.
+      get "course-maps" => redirect("/activities")
+      get "share-cards" => redirect("/activities"), as: nil
+      get "share-cards/*path" => redirect("/activities/%{path}")
 
       # The share cards: one activity of Intervals.icu as an image for social media. The id is the
       # one of Intervals.icu, for example "i228238799".
-      # ⚠️ `share-cards/activities` is the frame of the index, and `share-cards/latest` is the frame of
+      # ⚠️ `activities/list` is the frame of the index, and `activities/latest` is the frame of
       # the Home page. Thus an upstream failure is not in the path of a page.
-      get "share-cards"            => "share_cards#index",      as: :share_cards
-      get "share-cards/activities" => "share_cards#activities", as: :share_card_activities
-      get "share-cards/latest"     => "share_cards#latest",     as: :latest_share_card_activities
-      scope "share-cards/:id", constraints: { id: /i?\d+/ } do
+      get "activities"        => "share_cards#index",      as: :share_cards
+      get "activities/list"   => "share_cards#activities", as: :share_card_activities
+      get "activities/latest" => "share_cards#latest",     as: :latest_share_card_activities
+      scope "activities/:id", constraints: { id: /i?\d+/ } do
         get   "/"                => "share_cards#show",     as: :share_card
         patch "/"                => "share_cards#update"
         get   "status"           => "share_cards#status",   as: :share_card_status

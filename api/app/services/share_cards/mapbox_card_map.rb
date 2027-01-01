@@ -39,9 +39,10 @@ class MapboxCardMap < ApplicationService
     @store = store
   end
 
+  # @param labels [Boolean] Refer to ShareCardMap.build.
   # @return [ShareCardMap::Result]
   # @raise [ShareCardMap::Error]
-  def build(route, frame, style)
+  def build(route, frame, style, labels: true)
     world = route.map { |latitude, longitude, _| mercator(latitude, longitude) }
     base, center_x, center_y = frame.fit(world, max: WORLD_SIZE * 2**MAX_ZOOM)
     scale, left, top = frame.place(base, center_x, center_y, within: [ 1, 1 ])
@@ -54,9 +55,9 @@ class MapboxCardMap < ApplicationService
     center_y = (top + frame.image_height / 2.0 / scale).clamp(0, 1)
     size = WORLD_SIZE * 2**zoom
 
-    image, *labels = images(style, center_x, center_y, zoom, frame)
+    image, *over = images(style, center_x, center_y, zoom, frame, layer: (LABEL_LAYERS[style] if labels))
     points = world.map { |x, y| [ (x - center_x) * size + frame.image_width / 2.0, (y - center_y) * size + frame.image_height / 2.0 ] }
-    ShareCardMap::Result.new(image: image, points: points, credit: nil, labels: labels.presence)
+    ShareCardMap::Result.new(image: image, points: points, credit: nil, labels: over.presence)
   rescue Vips::Error => e
     raise ShareCardMap::Error, "Mapbox gave an image that is not correct: #{e.message}"
   end
@@ -72,9 +73,9 @@ class MapboxCardMap < ApplicationService
   # Gets the map, then its labels on each background, all at the same time.
   # ⚠️ The labels are `:sequential`: libvips then decodes them in small parts, and one card takes 200MB
   # less of the worker. The code can read such an image one time only.
+  # @param layer [String, nil] The first label layer, or nil for the map only.
   # @return [Array<Vips::Image>]
-  def images(style, x, y, zoom, frame)
-    layer = LABEL_LAYERS[style]
+  def images(style, x, y, zoom, frame, layer:)
     requests = { map: -> { fetch(style, x, y, zoom, frame) } }
     LABEL_BACKGROUNDS.each { |color| requests[color.to_sym] = -> { fetch(style, x, y, zoom, frame, color: color, layer: layer) } } if layer
     in_parallel(**requests).map do |name, bytes|

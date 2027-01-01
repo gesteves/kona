@@ -23,7 +23,7 @@ module Admin
     # The limits of the call to Claude in #summary, for the 20-second rack-timeout.
     SUMMARY_LIMITS = { timeout: 15, max_retries: 0 }.freeze
 
-    # GET /share-cards
+    # GET /activities
     #
     # ⚠️ It makes no request to Intervals.icu. The frame of the page gets the list from #activities.
     def index
@@ -31,7 +31,7 @@ module Admin
       @filter = ShareCardActivityPresenter::FILTERS.key?(params[:sport]) ? params[:sport] : "all"
     end
 
-    # GET /share-cards/activities
+    # GET /activities/list
     #
     # The activities that the search finds, or the ones of 14 days. Each group of 14 days has a frame for
     # the group before it at its end, thus the page adds the older activities below the newer ones.
@@ -48,7 +48,7 @@ module Admin
       render :activities_failed, layout: false
     end
 
-    # GET /share-cards/latest
+    # GET /activities/latest
     #
     # The newest activities, for a frame of the Home page.
     def latest
@@ -63,7 +63,7 @@ module Admin
       render :latest_failed, layout: false
     end
 
-    # GET /share-cards/:id
+    # GET /activities/:id
     #
     # The first visit starts the job that gets the activity, and the page then waits for it. The
     # settings in the query string replace the stored settings, thus the page works with no JavaScript.
@@ -75,7 +75,7 @@ module Admin
       @worker_running = worker_running? if @card.processing?
     end
 
-    # PATCH /share-cards/:id
+    # PATCH /activities/:id
     #
     # Saves the settings. The preview controller calls this, and not a form submission.
     def update
@@ -91,12 +91,12 @@ module Admin
       head :no_content
     end
 
-    # GET /share-cards/:id/status
+    # GET /activities/:id/status
     def status
       render json: { id => store.activity(id)["status"].to_s }
     end
 
-    # POST /share-cards/:id/reload
+    # POST /activities/:id/reload
     #
     # Gets the activity again after a failure. The settings of the owner and the workout summary stay.
     def reload
@@ -104,7 +104,7 @@ module Admin
       redirect_to share_card_path(id), status: :see_other
     end
 
-    # POST /share-cards/:id/reset
+    # POST /activities/:id/reset
     #
     # Gets the activity again and removes the changes of the owner. The page asks for a confirmation.
     def reset
@@ -112,7 +112,7 @@ module Admin
       redirect_to share_card_path(id), status: :see_other
     end
 
-    # POST /share-cards/:id/summary
+    # POST /activities/:id/summary
     #
     # Lets Claude write the workout summary again, and answers `{ summary }` or `{ error }`.
     def summary
@@ -128,7 +128,7 @@ module Admin
       render json: { summary: summary }
     end
 
-    # GET /share-cards/:id/preview/:format_name
+    # GET /activities/:id/preview/:format_name
     #
     # The PNG of one card. The worker makes it, and this waits for it. The owner saves this image from the
     # page, thus it has a file name. A failure gives a status and not a redirect, because an <img> gets this.
@@ -145,7 +145,7 @@ module Admin
       send_data image, type: "image/png", disposition: "inline", filename: "#{name}-#{format}.png"
     end
 
-    # GET /share-cards/:id/map/:format_name
+    # GET /activities/:id/map/:format_name
     #
     # The map of the card with more map around it, which the page moves while the owner drags. It gives
     # an error for a card with no map.
@@ -159,7 +159,7 @@ module Admin
       send_data image, type: "image/jpeg", disposition: "inline"
     end
 
-    # GET /share-cards/:id/thumbnail
+    # GET /activities/:id/thumbnail
     #
     # The map of an activity, for the Home page. The worker makes it one time, and this waits for it.
     def thumbnail
@@ -169,7 +169,7 @@ module Admin
       send_data image, type: "image/jpeg", disposition: "inline"
     end
 
-    # POST /share-cards/:id/post/:format_name
+    # POST /activities/:id/post/:format_name
     #
     # Puts the card and its alt text in a new draft on the Posts page, as a post and as a story. It posts
     # nothing.

@@ -84,10 +84,11 @@ module ShareCardMap
   # @param world [ZwiftWorld, nil] The Zwift world, or nil for the true world.
   # @param style [String] A key of MapStyles::PRESETS, for a map of the true world.
   # @param cache [Boolean] False for an image that is too large for Redis.
+  # @param labels [Boolean] False for no labels on top of the route. It saves two requests.
   # @return [Result]
   # @raise [Error] When the map is not available.
-  def self.build(route:, frame:, world:, style:, cache: true)
-    world ? ZwiftCardMap.new.build(route, frame, world) : MapboxCardMap.new(store: cache ? ShareCardStore.new : nil).build(route, frame, style)
+  def self.build(route:, frame:, world:, style:, cache: true, labels: true)
+    world ? ZwiftCardMap.new.build(route, frame, world) : MapboxCardMap.new(store: cache ? ShareCardStore.new : nil).build(route, frame, style, labels: labels)
   end
 
   # @param image [Vips::Image]

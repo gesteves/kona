@@ -209,7 +209,7 @@ export default class extends Controller {
     const [anchorX, anchorY] = this.anchor;
     const [x, y] = this.offset();
     Object.assign(image.style, {
-      width: `${image.naturalWidth * this.scale}px`,
+      width: `${(MAP_WIDTH + 2 * this.bleedXValue) * this.scale}px`,
       left: `${-this.bleedXValue * this.scale}px`,
       top: `${-this.bleedYValue * this.scale}px`,
       transformOrigin: `${(anchorX + this.bleedXValue) * this.scale}px ${(anchorY + this.bleedYValue) * this.scale}px`,
@@ -236,9 +236,10 @@ export default class extends Controller {
     return [this.zoomTarget, this.xTarget, this.yTarget].every(({ name, value }) => (query.get(name) ?? value) === value);
   }
 
-  /** The height of the map, which the size of the layer gives. */
+  /** The height of the map, which the shape of the layer gives. The layer can have more than one pixel for each pixel of the card. */
   get mapHeight() {
-    return this.layer.image.naturalHeight - 2 * this.bleedYValue;
+    const { naturalWidth, naturalHeight } = this.layer.image;
+    return (naturalHeight * (MAP_WIDTH + 2 * this.bleedXValue)) / naturalWidth - 2 * this.bleedYValue;
   }
 
   /** The point of the map that the zoom keeps in place, in pixels of the card. */
