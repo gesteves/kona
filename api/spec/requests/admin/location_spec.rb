@@ -5,10 +5,9 @@ RSpec.describe "Admin location", type: :request do
 
   include_context "the admin UI"
   let(:public_token) { "pk.test-token" }
-  let(:secret_token) { "sk.secret-token" }
 
   before do
-    stub_env("MAPBOX_ACCESS_TOKEN" => public_token, "MAPBOX_SECRET_TOKEN" => secret_token, "LOCATION" => nil)
+    stub_env("MAPBOX_ACCESS_TOKEN" => public_token, "LOCATION" => nil)
     stub_geocoding(place: "Jackson Hole, Wyoming")
     stub_stored_location("43.48,-110.76")
     stub_events([])
@@ -78,13 +77,11 @@ RSpec.describe "Admin location", type: :request do
       expect(response.body).to include("43.48, -110.76")
     end
 
-    # ⚠️ The map runs in the browser, thus its token is in the page. It must be the public token.
-    # MAPBOX_SECRET_TOKEN has tilesets:write, and it must never appear here.
-    it "renders the public Mapbox token and never the secret one" do
+    # The map runs in the browser, thus its token is in the page.
+    it "renders the public Mapbox token" do
       get "/location"
 
       expect(response.body).to include(public_token)
-      expect(response.body).not_to include(secret_token)
     end
 
     it "says so when there's no Mapbox token" do

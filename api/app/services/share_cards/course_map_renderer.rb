@@ -23,8 +23,8 @@ class CourseMapRenderer
   PREVIEW_WIDTH = 1920
   # The pixels of the layer for one pixel of a card.
   LAYER_SCALE = 1.5
-  # The credit of Zwift must stay clear on a small screen, thus it is larger than on a card.
-  CREDIT_SCALE = 1.6
+  # It gives the credit of Zwift about the size of the credit that Mapbox puts on its maps.
+  CREDIT_SCALE = 0.75
 
   # @param shape [String] A key of SHAPES.
   # @return [Array(Integer, Integer)] The width and the height of the export.

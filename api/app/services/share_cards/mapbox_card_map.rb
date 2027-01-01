@@ -97,7 +97,7 @@ class MapboxCardMap < ApplicationService
   # @param path [String] The path of the image, below the styles of Mapbox.
   # @return [String] The bytes of the image.
   def request(path, layer)
-    token = ENV["MAPBOX_ACCESS_TOKEN"].presence || ENV["MAPBOX_SECRET_TOKEN"].presence
+    token = ENV["MAPBOX_ACCESS_TOKEN"].presence
     raise ShareCardMap::Error, "There is no Mapbox token" if token.nil?
 
     url = "https://api.mapbox.com/styles/v1/#{path}?#{{ access_token: token, before_layer: layer }.compact.to_query}"

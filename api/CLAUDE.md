@@ -20,8 +20,7 @@ Each rule below protects a boundary. Do not remove one, and do not make one weak
   refuses a URL that is not public, and it checks each redirect hop (`PublicAddress`).
 - ⚠️ `OwnerFacing` sets `no-store`, `noindex`, and the CSP on each page for the owner. An admin
   action must never call `cache_widget`.
-- ⚠️ `MAPBOX_SECRET_TOKEN` has `tilesets:write`, and it must never reach a browser. The location map
-  uses `MAPBOX_ACCESS_TOKEN` only. The images of the cards and of the course maps come from the server.
+- ⚠️ `MAPBOX_ACCESS_TOKEN` reaches the browser, for the location map. It must be a public token.
 - ⚠️ Never change the `ENCRYPTION_SALT` of a store. The salt is part of the key, thus a new salt
   makes each stored secret unreadable and each card says "not connected".
 - Turnstile protects the JSON path of the contact form only, and that is accepted.
@@ -48,7 +47,7 @@ Use Sidekiq directly (`Sidekiq::Job`, and not ActiveJob), in `app/jobs/`. Each j
 `ApplicationJob`, and its comment gives the retry rule.
 
 - No service uses a Redis `SCAN`, because the Sidekiq queues share this keyspace. A record that code
-  must list goes in one hash, as `contact:spam` and `maps:tracks` do.
+  must list goes in one hash, as `contact:spam` does.
 - An admin page that renders at each load makes no upstream request. It reads its state from Redis,
   thus an upstream failure is not in the path of the navigation.
 - Each call to another service inside an admin request needs its own timeout. The request has a
@@ -77,7 +76,7 @@ That one instance holds three kinds of data, and only the first kind comes back 
    Each key has a TTL. `contentful:uploads`, the history of the Images page, is the one
    exception: it has no TTL. `UploadLibrary#stage` prunes it, and it is not the only copy of
    anything.
-3. ⚠️ The durable records. This Redis is their only copy: `contact:spam`, `maps:tracks`, each
+3. ⚠️ The durable records. This Redis is their only copy: `contact:spam`, each
    `*:credentials` hash, `whoop:<client id>:refresh_token`, `strava:subscription_id`,
    `location:current`, `standard_site:did`, and `standard_site:fingerprints`. None of them has a
    TTL.

@@ -5,7 +5,7 @@ require "time"
 #
 # The page cannot say "it worked" at the submit: `ContentfulAssetJob` does the work, and the
 # processing of a file at Contentful is asynchronous. Thus the job writes its result here and the
-# page reads it again each few seconds, as the Maps page does with its tilesets.
+# page reads it again each few seconds.
 #
 # ⚠️ This is a short history and not a durable record. The asset itself is in Contentful, thus
 # nothing here is the only copy of anything, and `#stage` prunes.
