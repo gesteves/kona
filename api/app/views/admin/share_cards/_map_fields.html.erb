@@ -17,23 +17,13 @@
   <% if card.map_style? %>
     <wa-select name="settings[map_style]" label="<%= t("admin.share_cards.show.map_style") %>" value="<%= card.setting("map_style") %>"
                data-share-card-target="mapStyle">
-      <% StaticMap.style_options.each do |url, name| %>
+      <% MapStyles.options.each do |url, name| %>
         <wa-option value="<%= url %>"><%= name %></wa-option>
       <% end %>
     </wa-select>
   <% end %>
 
-  <div class="wa-stack wa-gap-2xs">
-    <div class="card-editor__pair">
-      <% %w[hide_first hide_last].each do |name| %>
-        <wa-number-input name="settings[<%= name %>]" label="<%= t("admin.share_cards.show.#{name}", unit: card.distance_unit) %>"
-                         value="<%= card.setting(name).round %>" min="0" max="<%= ShareCardSettings::MAX_HIDDEN.to_i %>"
-                         step="1" without-steppers>
-        </wa-number-input>
-      <% end %>
-    </div>
-    <p class="wa-caption-s"><%= t("admin.share_cards.show.hide_hint") %></p>
-  </div>
+  <%= render "hidden_parts", subject: card, hint: t("admin.share_cards.show.hide_hint") %>
 
   <div class="wa-cluster">
     <wa-button type="button" appearance="outlined" variant="neutral" size="s" data-action="click->share-card#resetMaps">

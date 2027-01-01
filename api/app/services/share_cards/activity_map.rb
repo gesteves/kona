@@ -25,7 +25,7 @@ class ActivityMap
     return if route.empty?
 
     frame = ShareCardMap::Frame.new(width: WIDTH, height: HEIGHT, top: 0, padding: PADDING)
-    map = ShareCardMap.build(route: route, frame: frame, world: world, style: StaticMap::DEFAULT_STYLE_URL)
+    map = ShareCardMap.build(route: route, frame: frame, world: world, style: MapStyles::DEFAULT)
     drawn = map.image.composite(Vips::Image.svgload_buffer(svg(map.points)), :over).flatten(background: 255)
     map.with_labels(drawn).jpegsave_buffer(Q: 80, strip: true)
   end

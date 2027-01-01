@@ -15,16 +15,13 @@
             <p class="activity-list__quiet"><%= activity.started %></p>
           </div>
           <p class="activity-list__stats"><%= activity.stats %></p>
-          <div class="activity-list__action">
-            <wa-button href="<%= activity.path %>" variant="neutral" appearance="<%= activity.saved? ? "plain" : "outlined" %>">
-              <% if activity.saved? %>
-                <%= slotted_icon_svg("classic", "light", "circle-check") %>
-                <%= t("admin.share_cards.latest.open") %>
-              <% else %>
-                <%= t("admin.share_cards.latest.make") %>
-              <% end %>
-              <span class="wa-visually-hidden"><%= activity.title %></span>
-            </wa-button>
+          <div class="activity-list__actions">
+            <%= render "activity_button", path: activity.path, saved: activity.saved?, title: activity.title,
+                       label: t(activity.saved? ? "admin.share_cards.latest.open" : "admin.share_cards.latest.make") %>
+            <% if activity.map? %>
+              <%= render "activity_button", path: activity.course_map_path, saved: activity.course_map_saved?, title: activity.title,
+                         label: t(activity.course_map_saved? ? "admin.share_cards.latest.open_map" : "admin.share_cards.latest.make_map") %>
+            <% end %>
           </div>
         </li>
       <% end %>

@@ -20,9 +20,8 @@ Each rule below protects a boundary. Do not remove one, and do not make one weak
   refuses a URL that is not public, and it checks each redirect hop (`PublicAddress`).
 - ⚠️ `OwnerFacing` sets `no-store`, `noindex`, and the CSP on each page for the owner. An admin
   action must never call `cache_widget`.
-- ⚠️ `MAPBOX_SECRET_TOKEN` has `tilesets:write`, and it must never reach a browser. The course-map
-  images come through a proxy and never a redirect, and the location map uses `MAPBOX_ACCESS_TOKEN`
-  only.
+- ⚠️ `MAPBOX_SECRET_TOKEN` has `tilesets:write`, and it must never reach a browser. The location map
+  uses `MAPBOX_ACCESS_TOKEN` only. The images of the cards and of the course maps come from the server.
 - ⚠️ Never change the `ENCRYPTION_SALT` of a store. The salt is part of the key, thus a new salt
   makes each stored secret unreadable and each card says "not connected".
 - Turnstile protects the JSON path of the contact form only, and that is accepted.
@@ -30,8 +29,7 @@ Each rule below protects a boundary. Do not remove one, and do not make one weak
   Akismet, the length limits, or the throttle on `X-Kona-Client-IP`.
 - No Strava data goes to the LLM. The only Strava data on a public page is the monthly totals of
   the activity-stats widget: sums, and never one activity.
-- The GPX comes from Intervals.icu, and never from Strava. Intervals.icu refuses the GPX of an
-  activity that came from Strava, thus no Strava data goes into a map.
+- The route of a card and of a course map comes from Intervals.icu, and never from Strava.
 
 ## Conventions
 
@@ -70,7 +68,8 @@ That one instance holds three kinds of data, and only the first kind comes back 
    draft on the Posts page, `social:photo:*`, and the draft of each scheduled post,
    `social:scheduled-draft:*`.
    `share_cards:*` holds the share cards and the settings of the owner for them, for 90 days, and the
-   map of an activity on the Home page, for 7 days.
+   map of an activity on the Home page, for 7 days. `course_maps:*` holds the same for the course maps,
+   and a full-size image for 2 minutes only.
    `mastodon:api-version:*` holds the API version of the Mastodon instance, for 7 days.
    `contentful:thumbnails:*` holds the small pictures of the Images page, for 7 days.
    `build:published_at` and `location:name` are for the nav of the admin, and each one comes back at

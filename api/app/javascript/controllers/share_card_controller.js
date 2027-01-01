@@ -4,7 +4,7 @@ import { toast } from "../lib/toast";
 
 /**
  * Shows one size of the card in the card editor and the state of its image, and gets a new workout
- * summary.
+ * summary. The course map editor also uses it, with a shape as the format.
  *
  * The map-preview controller is on the same element. It changes the image URLs after an edit, and it
  * sends `map-preview:render` at that moment.
@@ -33,13 +33,14 @@ export default class extends Controller {
 
   /**
    * After an edit, marks each image as in progress, and gives the new settings to the forms that post
-   * the card.
+   * the card, or that download the map.
    * @param {CustomEvent} event `detail.query` is the query string of the settings.
    */
   loading({ detail: { query } }) {
     this.imageTargets.forEach((image) => this.setState(image, "loading"));
     // The hidden "0" and the "1" of the switch are both in the query, and the last one is the value.
-    const shown = new URLSearchParams(query).getAll("settings[show_map]").at(-1) === "1";
+    // A course map has no switch.
+    const shown = new URLSearchParams(query).getAll("settings[show_map]").at(-1) !== "0";
     this.previewTargets.forEach((preview) => preview.toggleAttribute("data-map-off", !shown));
     this.composeTargets.forEach((form) => {
       form.action = `${new URL(form.action).pathname}?${query}`;
@@ -158,6 +159,11 @@ export default class extends Controller {
   /** Puts each map back to their first position. Each card-map controller listens for this. */
   resetMaps() {
     this.dispatch("reset");
+  }
+
+  /** Puts the map that the page shows back to its first position. */
+  resetMap() {
+    this.dispatch("reset", { target: this.preview, bubbles: false });
   }
 
   /** Puts a new summary from Claude in the subtitle. */

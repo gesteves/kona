@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus";
 
 /**
- * Shows the activities of one sport in the list of the Activity cards page. The older activities arrive
+ * Shows the activities of one sport in the list of the Activities page. The older activities arrive
  * later, in a frame at the end of the list, and each new row gets the same filter.
  */
 export default class extends Controller {

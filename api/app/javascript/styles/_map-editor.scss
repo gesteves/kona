@@ -1,0 +1,80 @@
+@use "editor-layout" as *;
+
+// The editor of one course map, from course_maps/_editor.html.erb. On a phone, its two buttons are after the
+// settings.
+.map-editor {
+  // The height that the map can use. Refer to _card-editor.scss.
+  --card-space: max(20rem, 100dvh - 13rem);
+
+  @include editor-layout;
+
+  &__stage {
+    background-color: var(--admin-nav-background);
+    min-inline-size: 0;
+    padding: var(--wa-space-xl);
+
+    > .share-card {
+      inset-block-start: var(--wa-space-xl);
+      position: sticky;
+    }
+  }
+
+  &__hint {
+    color: var(--wa-color-text-quiet);
+    font-size: var(--wa-font-size-s);
+    margin: 0;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  @media (width < 64rem) {
+    --card-space: 60dvh;
+
+    &__stage > .share-card {
+      position: static;
+    }
+  }
+
+  @media (width < 768px) {
+    display: flex;
+    flex-direction: column;
+
+    &__bar {
+      display: contents;
+    }
+
+    &__heading {
+      border-block-end: 1px solid var(--admin-nav-border);
+      flex: none;
+      padding: var(--wa-space-2xs);
+    }
+
+    &__title {
+      font-size: 1.25rem;
+    }
+
+    &__stage {
+      padding: 1.25rem var(--wa-space-m);
+    }
+
+    &__settings {
+      padding-block-end: 1.25rem;
+    }
+
+    &__actions {
+      flex-wrap: nowrap;
+      order: 1;
+      padding: 0 var(--wa-space-l) var(--wa-space-xl);
+    }
+
+    &__action {
+      flex: 1 1 0;
+
+      wa-button {
+        inline-size: 100%;
+      }
+    }
+  }
+}

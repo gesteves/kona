@@ -1,217 +1,155 @@
 module Admin
-  # Renders the GPX tracks as static map cover images. It is a front end for the Mapbox Data
-  # Workbench: upload one or more tracks, wait for Mapbox to publish each one as a vector tileset,
-  # then set the frame and the style of one track and download the PNG.
+  # Makes the map of the course of one activity: an image with the route and no text. The owner frames the
+  # map with a live preview, and downloads it or puts it on the Images page.
   class CourseMapsController < BaseController
     include WorkerCheck
+    include RenderWait
 
-    # The maximum size of one upload. The parse of the GPX occurs in the request, thus these
-    # values limit the memory of the parse and its time against the 20-second request budget.
-    MAX_FILES = 10
-    MAX_BYTES = 25.megabytes
+    # The seconds of the two waits of #draft, one after the other. ⚠️ The second one applies to the connection
+    # and again to the answer, and the sum must stay below the 20-second rack-timeout.
+    DRAFT_WAIT = 8
+    UPLOAD_TIMEOUT = 5
 
-    # GET /course-maps
-    def index
-      @tracks = library.all.map { |record| present(record) }
-      @configured = MapboxTileset.configured?
-      @worker_running = worker_running? if @tracks.any?(&:processing?)
-    end
-
-    # POST /course-maps
-    def create
-      # It keeps the uploads only. An empty file field posts a blank string, and a request that a
-      # person makes can post any content.
-      files = Array(params[:gpx_files]).grep(ActionDispatch::Http::UploadedFile)
-      return redirect_to(course_maps_path, status: :see_other, alert: t("admin.course_maps.flash.no_files")) if files.empty?
-
-      error = rejection_reason(files)
-      return redirect_to(course_maps_path, status: :see_other, alert: error) if error
-
-      accepted, failures = ingest(files)
-
-      redirect_to course_maps_path, status: :see_other, **upload_flash(accepted, failures)
-    end
-
-    # GET /course-maps/status
+    # GET /share-cards/:id/course-map
     #
-    # The index page reads this during an upload. It is small, on purpose: it returns the
-    # statuses, not the records, and the page reads it each few seconds.
-    def status
-      render json: library.statuses
-    end
-
-    # GET /course-maps/:id
-    #
-    # The settings in the query string replace the stored settings. Thus the page with no
-    # JavaScript shows the same render as the live preview.
+    # The first visit starts the job that gets the route, and the page then waits for it. The settings in
+    # the query string replace the stored settings, thus the page works with no JavaScript.
     def show
-      record = find_track!
-      return if performed?
+      CourseMapJob.perform_async(id) if store.claim(id)
 
-      @track = present(record.merge("settings" => render_settings(record)))
-      @icons = StaticMap.icon_options
-      @styles = StaticMap.style_options
+      @map = CourseMapPresenter.new(id: id, record: store.activity(id), settings: settings_params || store.settings(id))
+      @query = settings_params ? { settings: settings_params } : {}
+      @worker_running = worker_running? if @map.processing?
     end
 
-    # PATCH /course-maps/:id
+    # PATCH /share-cards/:id/course-map
     #
-    # Saves the render settings, thus a track that you open again keeps them. The preview
-    # controller calls this, and not a form submission.
+    # Saves the settings. The preview controller calls this, and not a form submission.
     def update
-      record = library.update_settings(params[:id], settings_params)
-      return head :not_found if record.nil?
+      return head :not_found if store.data(id).nil?
 
+      store.save_settings(id, CourseMapSettings.new(settings_params).changes)
       head :no_content
     end
 
-    # POST /course-maps/:id/reset
-    #
-    # Gives the track its first settings again.
-    def reset
-      return if find_track!.nil?
-
-      library.reset_settings(params[:id])
-      redirect_to course_map_path(params[:id]), status: :see_other
+    # GET /share-cards/:id/course-map/status
+    def status
+      render json: { id => store.activity(id)["status"].to_s }
     end
 
-    # DELETE /course-maps/:id
-    def destroy
-      record = find_track!
-      return if performed?
-
-      MapboxTileset.new.destroy!(record["id"]) if MapboxTileset.configured?
-      library.delete(record["id"])
-
-      redirect_to course_maps_path, status: :see_other, notice: t("admin.course_maps.flash.deleted", title: record["title"])
-    rescue StandardError => e
-      # The log holds the message of Mapbox. The page names the class only.
-      Rails.logger.error("Maps: could not delete #{params[:id]} (#{e.class}: #{e.message})")
-      redirect_to course_maps_path, status: :see_other, alert: t("admin.course_maps.flash.delete_failed", error: e.class.name)
+    # POST /share-cards/:id/course-map/reload
+    #
+    # Gets the activity again after a failure. The settings of the owner stay.
+    def reload
+      store.forget(id)
+      redirect_to course_map_path(id), status: :see_other
     end
 
-    # GET /course-maps/:id/preview
-    #
-    # ⚠️ This is a proxy, and not a link. The Static Images API takes its token as a query
-    # parameter. Thus an <img> that points at Mapbox would give a tilesets:write credential to the
-    # browser.
-    #
-    # This renders at 2x, as the download does, and not at a smaller preview size. The API bills
-    # for each request and not for each pixel, and the zoom dialog shows this image at full width.
-    def preview
-      send_render(disposition: "inline")
-    end
+    # GET /share-cards/:id/course-map/preview/:shape
+    def preview = send_render("preview")
 
-    # GET /course-maps/:id/download
+    # GET /share-cards/:id/course-map/layer/:shape
+    #
+    # The map with more map around it, which the page moves while the owner drags.
+    def layer = send_render("layer")
+
+    # POST /share-cards/:id/course-map/download
+    #
+    # The PNG in its full size. ⚠️ It is a form and not a link, because a failure must show the editor again
+    # with a message, and a link with `download` would save that page as a file.
     def download
-      send_render(disposition: "attachment")
+      with_export do |png, data, _|
+        send_data png, type: "image/png", disposition: "attachment", filename: file_name(data)
+      end
+    end
+
+    # POST /share-cards/:id/course-map/draft
+    #
+    # Puts the PNG on the Images page, with its title and its alt text. ⚠️ It publishes nothing: an Upload of
+    # Contentful that no asset uses goes away after 24 hours.
+    def draft
+      return redirect_to(course_map_path(id), status: :see_other, alert: t("admin.contentful_uploads.flash.unconfigured")) unless ContentfulManagement.configured?
+
+      with_export(limit: DRAFT_WAIT) do |png, data, settings|
+        redirect_to contentful_uploads_path(file: stage(png, data, settings)), status: :see_other
+      rescue StandardError => e
+        ErrorReporter.report_upstream(e, service: "ContentfulManagement", context: "course map upload")
+        redirect_to course_map_path(id), status: :see_other, alert: t("admin.contentful_uploads.files.upload_refused")
+      end
     end
 
     private
 
-    def library
-      @library ||= TrackLibrary.new
-    end
+    def store = @store ||= CourseMapStore.new
 
-    # Loads the track that the URL names. If the track is gone, it redirects.
-    # @return [Hash, nil] The record, or nil after a redirect.
-    def find_track!
-      record = library.find(params[:id])
-      return record if record
+    def id = params[:id]
 
-      redirect_to course_maps_path, status: :see_other, alert: t("admin.course_maps.flash.gone")
-      nil
-    end
+    # @return [CourseMapSettings] The settings of the request, or the stored ones.
+    def map_settings = CourseMapSettings.new(settings_params || store.settings(id))
 
-    # The image URLs contain the settings that the page renders with. Thus a page with no
-    # JavaScript and the live preview agree. The preview controller changes both when it starts.
-    def present(record)
-      id = record["id"]
-      query = settings_params.any? ? { settings: settings_params } : {}
-
-      MapTrackPresenter.new(
-        record: record,
-        show_path: course_map_path(id),
-        preview_path: course_map_preview_path(id, query),
-        download_path: course_map_download_path(id, query),
-        delete_path: course_map_path(id),
-        reset_path: course_map_reset_path(id),
-        today: Time.current.in_time_zone(TimeZoneResolver.default).to_date
-      )
-    end
-
-    # @return [String, nil] The cause of a refusal of the batch, or nil if the batch is correct.
-    def rejection_reason(files)
-      return t("admin.course_maps.flash.too_many", count: MAX_FILES) if files.length > MAX_FILES
-
-      bad = files.reject { |file| File.extname(file.original_filename.to_s).casecmp?(".gpx") }
-      return t("admin.course_maps.flash.not_gpx", files: bad.map(&:original_filename).to_sentence) if bad.any?
-
-      total = files.sum { |file| file.size.to_i }
-      if total > MAX_BYTES
-        return t("admin.course_maps.flash.too_large",
-                 size: ActiveSupport::NumberHelper.number_to_human_size(total),
-                 limit: ActiveSupport::NumberHelper.number_to_human_size(MAX_BYTES))
-      end
-
-      nil
-    end
-
-    # Parses each upload and adds it to the queue. A file that the code cannot parse gives a
-    # message and does not raise. Thus one bad track in a batch does not remove the good tracks.
-    # @return [Array(Array<String>, Array<String>)] The accepted titles and the refusal messages.
-    def ingest(files)
-      accepted = []
-      failures = []
-
-      files.each do |file|
-        track = GpxTrack.new(file.tempfile, fallback_name: File.basename(file.original_filename.to_s, ".*"))
-        MapTilesetJob.perform_async(library.stage(track))
-        accepted << track.title
-      rescue GpxTrack::ParseError => e
-        failures << t("admin.course_maps.flash.unreadable", file: file.original_filename, error: e.message)
-      end
-
-      [ accepted, failures ]
-    end
-
-    def upload_flash(accepted, failures)
-      return { alert: failures.to_sentence } if accepted.empty?
-
-      notice = t("admin.course_maps.flash.uploading", files: accepted.to_sentence)
-      failures.any? ? { notice: notice, alert: failures.to_sentence } : { notice: notice }
-    end
-
+    # @return [Hash, nil] The settings of the request, or nil with none.
     def settings_params
       raw = params[:settings]
-      return {} unless raw.is_a?(ActionController::Parameters)
-
-      raw.permit(*TrackLibrary.setting_keys).to_h
+      raw.permit(*CourseMapSettings::KEYS).to_h if raw.is_a?(ActionController::Parameters)
     end
 
-    # Renders with Mapbox and sends the PNG back as a stream.
-    #
-    # A failure gives a status and not a redirect: an <img> and a download link get these two
-    # actions, and a redirect to an HTML page becomes a broken image.
-    def send_render(disposition:)
-      record = library.find(params[:id])
-      return head :not_found if record.nil?
-      return head :conflict unless record["status"] == "ready"
+    # Sends an image for the page. A failure gives a status and not a redirect, because an <img> gets this.
+    def send_render(part)
+      data = store.data(id)
+      return head :not_found if data.nil?
 
-      map = StaticMap.new(track: record, settings: render_settings(record))
-      send_data map.render, type: "image/png", disposition: disposition, filename: map.filename
-    # ⚠️ This is the same group of errors that StaticMap#get_with_retries catches, because that
-    # method raises the original exception again after its last attempt. A rescue of RenderError
-    # alone would let a Mapbox timeout become a 500, and an <img> would get that 500.
-    rescue StaticMap::RenderError, Net::OpenTimeout, Net::ReadTimeout, SocketError,
-           Errno::ECONNRESET, HTTParty::Error => e
-      Rails.logger.error("Maps: render failed for #{params[:id]} (#{e.class}: #{e.message})")
-      head :bad_gateway
+      image = wait_for_image(data, map_settings, params[:shape], part)
+      return head(image == :failed ? :bad_gateway : :gateway_timeout) unless image.is_a?(String)
+
+      send_data image, type: "image/jpeg", disposition: "inline"
     end
 
-    # The query parameters replace the stored settings. Thus the preview changes with the form and
-    # needs no save first.
-    def render_settings(record)
-      (record["settings"] || {}).merge(settings_params)
+    # Makes the PNG of the current shape, or sends the owner back to the page with a message.
+    # @param limit [Numeric] The most seconds to wait.
+    # @yieldparam png [String]
+    # @yieldparam data [Hash]
+    # @yieldparam settings [CourseMapSettings]
+    def with_export(limit: RENDER_WAIT)
+      data = store.data(id)
+      return redirect_to(course_map_path(id), status: :see_other) if data.nil?
+
+      settings = map_settings
+      png = wait_for_image(data, settings, settings["shape"], "export", limit: limit)
+      return redirect_to(course_map_path(id), status: :see_other, alert: t("admin.share_cards.show.render_failed")) unless png.is_a?(String)
+
+      yield png, data, settings
+    end
+
+    # Sends the PNG to Contentful, and keeps the tile of the Images page.
+    # @return [String] The id in StagedUpload.
+    def stage(png, data, settings)
+      Tempfile.create([ "course-map", ".png" ], binmode: true) do |file|
+        file.write(png)
+        file.flush
+        thumbnail = PhotoBlob.thumbnail(file.path)
+        upload_id = ContentfulManagement.new.create_upload(file.path, timeout: UPLOAD_TIMEOUT)
+        raise "Contentful gave no upload id" if upload_id.blank?
+
+        StagedUpload.new.store(thumbnail: thumbnail[:bytes], upload_id: upload_id, file_name: file_name(data), content_type: "image/png",
+                               width: thumbnail[:width], height: thumbnail[:height],
+                               title: CourseMapText.title(data), alt: CourseMapText.alt(data, settings))
+      end
+    end
+
+    def file_name(data) = "#{CourseMapText.title(data).parameterize}.png"
+
+    # @param part [String] "preview", "layer", or "export".
+    # @return [String, Symbol, nil] The image, :failed, or nil when the worker gives no answer.
+    def wait_for_image(data, settings, shape, part, limit: RENDER_WAIT)
+      slot = "#{shape}-#{part}"
+      values = settings.for_shape(shape)
+      key = store.image_key(data, values, slot)
+      store.want_image(id, slot, key)
+      image = store.image(key)
+      return image if image
+
+      CourseMapRenderJob.perform_async(id, shape, values, key, slot, part)
+      wait_for_render(limit: limit, wanted: -> { store.image_wanted?(id, slot, key) }) { store.image(key) }
     end
   end
 end

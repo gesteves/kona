@@ -66,6 +66,20 @@ RSpec.describe "Admin share cards", type: :request do
         expect(response.body).to include(words("latest.open"))
       end
 
+      it "gives the button of the course map to an activity with GPS data only" do
+        activities.replace([ { id: "i1", type: "VirtualRide", name: "A", start_date_local: "2026-11-20T10:00:00", stream_types: %w[time latlng] },
+                             { id: "i2", type: "Swim", name: "B", start_date_local: "2026-11-21T10:00:00", stream_types: %w[time] } ])
+        get "/share-cards/activities"
+        expect(response.body).to include('href="/share-cards/i1/course-map"', words("latest.make_map"))
+        expect(response.body).not_to include("/share-cards/i2/course-map", words("latest.open_map"))
+
+        # A card and a map of one activity have separate settings.
+        CourseMapStore.new.save_settings("i1", {})
+        get "/share-cards/activities"
+        expect(response.body).to include(words("latest.open_map"))
+        expect(response.body).not_to include(words("latest.open"))
+      end
+
       it "puts a frame for the older activities in the frame of its group" do
         get "/share-cards/activities", params: { before: "2026-12-01" }
 
@@ -105,6 +119,7 @@ RSpec.describe "Admin share cards", type: :request do
         expect(response.body.scan(/>Ride (\d)<\/h3>/).flatten).to eq(%w[6 5 4 3])
         expect(response.body.scan(/<img src="([^"]+)"/).flatten).to eq([ "/share-cards/i6/thumbnail" ])
         expect(response.body.scan(words("latest.open")).length).to eq(1)
+        expect(response.body).not_to include("course-map")
         # A visit starts the job of a card.
         expect(response.body).to include('data-turbo-prefetch="false"')
       end
@@ -132,7 +147,7 @@ RSpec.describe "Admin share cards", type: :request do
       end
 
       it "gives a 404 for an activity with no map, and a 504 when no worker answers" do
-        stub_const("Admin::ShareCardsController::RENDER_WAIT", 0)
+        stub_const("RenderWait::RENDER_WAIT", 0)
         get "/share-cards/i1/thumbnail"
         expect(response).to have_http_status(:gateway_timeout)
         expect(ActivityMapJob.jobs.sole["args"]).to eq([ "i1" ])
@@ -145,7 +160,7 @@ RSpec.describe "Admin share cards", type: :request do
 
     describe "the search" do
       let(:ride) { { id: "i1", type: "Ride", name: "Escape from Alcatraz – Bike", start_date_local: "2026-06-07T08:00:00", moving_time: 3600 } }
-      let(:intervals) { instance_double(Intervals, search_activities!: [ ride ], distance_unit: :metric) }
+      let(:intervals) { instance_double(Intervals, search_activities!: [ { id: "i1" } ], activities_by_id!: [ ride ], distance_unit: :metric) }
 
       before { allow(Intervals).to receive(:new).and_return(intervals) }
 
@@ -159,12 +174,13 @@ RSpec.describe "Admin share cards", type: :request do
         get "/share-cards/activities", params: { q: "alcatraz" }
 
         expect(intervals).to have_received(:search_activities!).with("alcatraz")
+        expect(intervals).to have_received(:activities_by_id!).with([ "i1" ])
         expect(response.body).to include("Escape from Alcatraz – Bike")
         expect(response.body).not_to include(words("activities.older"))
       end
 
       it "finds one activity by its id, with the i and without it" do
-        allow(intervals).to receive(:search_activities!).and_return([])
+        allow(intervals).to receive_messages(search_activities!: [], activities_by_id!: [])
         allow(intervals).to receive(:activity!).with("i1").and_return(ride)
         allow(intervals).to receive(:activity!).with("1").and_raise(ApplicationService::HttpError.new(404, "", "Intervals.icu"))
 
@@ -185,7 +201,7 @@ RSpec.describe "Admin share cards", type: :request do
       end
 
       it "says so when nothing matches" do
-        allow(intervals).to receive(:search_activities!).and_return([])
+        allow(intervals).to receive_messages(search_activities!: [], activities_by_id!: [])
         get "/share-cards/activities", params: { q: "<b>" }
 
         expect(response.body).to include(words("activities.no_match"))
@@ -369,8 +385,8 @@ RSpec.describe "Admin share cards", type: :request do
     describe "the images" do
       before do
         store.ready("i1", share_card_data)
-        stub_const("Admin::ShareCardsController::RENDER_WAIT", 0.2)
-        stub_const("Admin::ShareCardsController::RENDER_CHECK", 0.01)
+        stub_const("RenderWait::RENDER_WAIT", 0.2)
+        stub_const("RenderWait::RENDER_CHECK", 0.01)
       end
 
       # Does the work of the worker at once.
@@ -389,7 +405,7 @@ RSpec.describe "Admin share cards", type: :request do
 
       # ⚠️ Each wait holds one of the three Puma threads.
       it "stops the wait when a later edit asks for a different image" do
-        stub_const("Admin::ShareCardsController::RENDER_WAIT", 60)
+        stub_const("RenderWait::RENDER_WAIT", 60)
         answer_with { |_| store.want_image("i1", "story", "later") }
         get "/share-cards/i1/preview/story"
 

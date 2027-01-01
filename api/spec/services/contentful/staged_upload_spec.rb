@@ -37,10 +37,11 @@ RSpec.describe StagedUpload do
 
   describe "#fetch" do
     it "gives the record back, with the numbers as integers" do
-      id = stage
+      id = stage(title: "Bike course", alt: "A map")
 
       expect(store.fetch(id)).to eq(thumbnail: jpeg, upload_id: "upload-1", file_name: "IMG_4821.jpg",
-                                    content_type: "image/jpeg", width: 2, height: 1)
+                                    content_type: "image/jpeg", width: 2, height: 1, title: "Bike course", alt: "A map")
+      expect(store.fetch(stage)).to include(title: "", alt: "")
     end
 
     # ⚠️ redis-rb tags each string UTF-8. A JPEG with that tag is an invalid string, and a later

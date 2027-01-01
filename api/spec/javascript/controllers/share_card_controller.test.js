@@ -36,12 +36,14 @@ describe("share-card", () => {
     images[1].dispatchEvent(new Event("error"));
     expect(states()).toEqual(["ready", "failed"]);
 
-    element.dispatchEvent(new CustomEvent("map-preview:render", { detail: { query: "a=1" } }));
+    element.dispatchEvent(new CustomEvent("map-preview:render", { detail: { query: "a=1&settings[show_map]=0" } }));
     expect(states()).toEqual(["loading", "loading"]);
     expect(document.querySelectorAll("[data-map-off]").length).toBe(2);
     element.dispatchEvent(new CustomEvent("map-preview:render", { detail: { query: "a=1&settings[show_map]=0&settings[show_map]=1" } }));
     expect(document.querySelectorAll("[data-map-off]").length).toBe(0);
     element.dispatchEvent(new CustomEvent("map-preview:render", { detail: { query: "a=1" } }));
+    // A course map has no switch.
+    expect(document.querySelectorAll("[data-map-off]").length).toBe(0);
     // ⚠️ Without this, the social post gets the card from before the edit.
     expect(document.querySelector("form").action).toMatch(/\/share-cards\/i1\/post\/story\?a=1$/);
   });
@@ -54,6 +56,15 @@ describe("share-card", () => {
     expect(share.disabled).toBe(false);
     element.dispatchEvent(new CustomEvent("map-preview:render", { detail: { query: "a=1" } }));
     expect(share.disabled).toBe(true);
+  });
+
+  it("resets the map that the page shows only", () => {
+    const resets = [];
+    document.querySelectorAll("[data-format]").forEach((preview) => {
+      preview.addEventListener("share-card:reset", () => resets.push(preview.dataset.format));
+    });
+    controller.resetMap();
+    expect(resets).toEqual(["story"]);
   });
 
   it("shows the card of the aspect ratio", () => {

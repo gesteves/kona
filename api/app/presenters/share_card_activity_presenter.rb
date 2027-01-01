@@ -1,4 +1,4 @@
-# Presents one activity in the list of the Activity cards page.
+# Presents one activity in the list of the Activities page.
 class ShareCardActivityPresenter
   include DayName
 
@@ -14,20 +14,32 @@ class ShareCardActivityPresenter
   # @return [String] The page of its card.
   attr_reader :path
 
+  # @return [String, nil] The page of its course map.
+  attr_reader :course_map_path
+
   # @param activity [Hash] The raw Intervals.icu activity, with symbol keys.
   # @param path [String] The page of its card.
   # @param unit [Symbol] :metric or :imperial.
   # @param saved [Boolean] True when the owner changed the card of this activity.
   # @param today [Date] Today, in the timezone of the athlete.
-  def initialize(activity, path:, unit:, saved:, today:)
+  # @param course_map_path [String, nil] The page of its course map. The Home page has none.
+  # @param course_map_saved [Boolean] True when the owner changed that map.
+  def initialize(activity, path:, unit:, saved:, today:, course_map_path: nil, course_map_saved: false)
     @activity = activity
     @path = path
     @unit = unit
     @saved = saved
     @today = today
+    @course_map_path = course_map_path
+    @course_map_saved = course_map_saved
   end
 
   def saved? = @saved
+
+  def course_map_saved? = @course_map_saved
+
+  # @return [Boolean] True when the activity has GPS data. A pool swim has none.
+  def map? = Array(@activity[:stream_types]).include?("latlng")
 
   def title = ShareCardData.title(@activity)
 

@@ -238,20 +238,8 @@ Rails.application.routes.draw do
       get    "spam/:id"          => "spam#show",     as: :spam_message
       delete "spam/:id"          => "spam#destroy",  as: nil
 
-      # The GPX tracks, which Mapbox renders as static map images. `preview` and `download` proxy
-      # the render and do not send the browser to Mapbox, because the Static Images API has the
-      # secret token in a query parameter.
-      # ⚠️ `course-maps/status` must stay above `course-maps/:id`. If it does not, Rails reads it
-      # as a track id.
-      get    "course-maps"              => "course_maps#index",    as: :course_maps
-      post   "course-maps"              => "course_maps#create"
-      get    "course-maps/status"       => "course_maps#status",   as: :course_maps_status
-      get    "course-maps/:id"          => "course_maps#show",     as: :course_map
-      patch  "course-maps/:id"          => "course_maps#update"
-      delete "course-maps/:id"          => "course_maps#destroy"
-      post   "course-maps/:id/reset"    => "course_maps#reset",    as: :course_map_reset
-      get    "course-maps/:id/preview"  => "course_maps#preview",  as: :course_map_preview
-      get    "course-maps/:id/download" => "course_maps#download", as: :course_map_download
+      # The old page of the course maps. Each map is now below its activity.
+      get "course-maps" => redirect("/share-cards")
 
       # The share cards: one activity of Intervals.icu as an image for social media. The id is the
       # one of Intervals.icu, for example "i228238799".
@@ -271,6 +259,19 @@ Rails.application.routes.draw do
         get   "preview/:format_name"  => "share_cards#preview",  as: :share_card_preview,  constraints: { format_name: /story|post|square|wide|stats|stats_row/ }
         get   "map/:format_name"      => "share_cards#map",      as: :share_card_map,      constraints: { format_name: /story|post|wide/ }
         post  "post/:format_name"     => "share_cards#compose",  as: :share_card_compose,  constraints: { format_name: /story|post|square|wide/ }
+
+        # The course map: an image of the route only, for an article.
+        # ⚠️ The server makes each image, and no image comes from Mapbox to the browser: its URL has a token.
+        scope "course-map" do
+          get   "/"              => "course_maps#show",     as: :course_map
+          patch "/"              => "course_maps#update"
+          get   "status"         => "course_maps#status",   as: :course_map_status
+          post  "reload"         => "course_maps#reload",   as: :course_map_reload
+          get   "preview/:shape" => "course_maps#preview",  as: :course_map_preview, constraints: { shape: /landscape|square/ }
+          get   "layer/:shape"   => "course_maps#layer",    as: :course_map_layer,   constraints: { shape: /landscape|square/ }
+          post  "download"       => "course_maps#download", as: :course_map_download
+          post  "draft"          => "course_maps#draft",    as: :course_map_draft
+        end
       end
     end
   end

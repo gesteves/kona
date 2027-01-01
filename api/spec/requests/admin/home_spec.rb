@@ -96,7 +96,7 @@ RSpec.describe "Admin home", type: :request do
       get "/"
       expect(response.body).to include("admin-wordmark--phone")
 
-      get "/course-maps"
+      get "/contentful/uploads"
       expect(response.body).not_to include("admin-wordmark--phone")
     end
 
@@ -223,12 +223,12 @@ RSpec.describe "Admin home", type: :request do
     end
 
     it "gets a status for each record that publishes" do
-      id = TrackLibrary.new.stage(instance_double(GpxTrack, id: "run", title: "Run course", activity_type: nil, activity_start: nil, bounds: {}, start_coord: nil, end_coord: nil, start_icon: "bicycle", coordinates: []))
+      allow_any_instance_of(UploadLibrary).to receive(:all).and_return([ { "id" => "a1", "title" => "Photo", "status" => "processing" } ])
 
       get "/"
 
-      expect(response.body).to include("Run course", 'data-job-status-url-value="/course-maps/status"',
-                                       %(data-job-status-id="#{id}" data-job-status-state="processing"))
+      expect(response.body).to include('data-job-status-url-value="/contentful/uploads/status"',
+                                       'data-job-status-id="a1" data-job-status-state="processing"')
     end
 
     describe "the Spam badge" do
@@ -318,7 +318,7 @@ RSpec.describe "Admin home", type: :request do
 
         expect(tabs.map { |tag| tag[/href="([^"]+)"/, 1] }).to eq([ "/", "/social", "/share-cards", nil ])
         expect(tabs.last).to include("data-toggle-nav")
-        [ I18n.t("admin.pages.home"), I18n.t("admin.pages.social"), I18n.t("admin.nav.tabs.share_cards"),
+        [ I18n.t("admin.pages.home"), I18n.t("admin.pages.social"), I18n.t("admin.pages.share_cards"),
           I18n.t("admin.nav.more") ].each { |label| expect(tab_bar).to include(label) }
       end
 
@@ -332,11 +332,11 @@ RSpec.describe "Admin home", type: :request do
         desktop_only = items.select { |item| item[/<li\b[^>]*>/].include?("wa-desktop-only") }
 
         expect(desktop_only.map { |item| item[/href="([^"]+)"/, 1] }).to eq(%w[/ /social /share-cards])
-        expect(items.length).to eq(8)
+        expect(items.length).to eq(7)
       end
 
       it "marks More on a page that is in the sheet" do
-        get "/course-maps"
+        get "/contentful/uploads"
         expect(tabs.last).to include("aria-current")
 
         get "/"

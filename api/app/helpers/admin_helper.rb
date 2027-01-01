@@ -18,8 +18,7 @@ module AdminHelper
       ] },
       { key: "make", label: t("admin.nav.groups.make"), items: [
         { label: t("admin.pages.social"), tab: t("admin.pages.social"), path: social_path, icon: %w[classic light paper-plane] },
-        { label: t("admin.pages.share_cards"), tab: t("admin.nav.tabs.share_cards"), path: share_cards_path, icon: %w[classic light wave-pulse] },
-        { label: t("admin.pages.course_maps"), path: course_maps_path, icon: %w[classic light route] },
+        { label: t("admin.pages.share_cards"), tab: t("admin.pages.share_cards"), path: share_cards_path, icon: %w[classic light wave-pulse] },
         { label: t("admin.pages.contentful_uploads"), path: contentful_uploads_path, icon: %w[classic light images] }
       ] },
       { key: "site", label: t("admin.nav.groups.site"), items: [
@@ -62,7 +61,7 @@ module AdminHelper
   end
 
   # @param before [Date, nil] The last day of a group of activities, or nil for the newest group.
-  # @return [String] The id of the frame of that group on the Activity cards page.
+  # @return [String] The id of the frame of that group on the Activities page.
   def share_card_activities_frame(before) = [ "share-card-activities", before ].compact.join("-")
 
   # Tells if a nav item points at the page that the code renders, or at a page above it.

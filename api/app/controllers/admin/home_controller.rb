@@ -16,7 +16,6 @@ module Admin
                                 quarantine_expires_at: SpamQuarantine.new.next_expiry,
                                 apps: connected_apps,
                                 uploads: UploadLibrary.new.all,
-                                tracks: TrackLibrary.new.all,
                                 posts: ScheduledPost.all,
                                 republish_at: @nav.scheduled_at,
                                 published_at: @nav.published_at,

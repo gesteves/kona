@@ -41,7 +41,9 @@
                  hint: t(@alt_text ? ".files_hint_alt" : ".files_hint", count: Admin::ContentfulUploadsController::MAX_FILES) %>
     </wa-file-input>
 
-    <div data-media-upload-target="tiles"></div>
+    <div data-media-upload-target="tiles">
+      <%= render "file", file: @file, alt_text: @alt_text if @file %>
+    </div>
 
     <%# The server renders the empty tile from the SAME partial that a stored tile uses, thus the
         markup of a tile is in one place. %>

@@ -79,8 +79,7 @@ RSpec.describe "Admin location", type: :request do
     end
 
     # ⚠️ The map runs in the browser, thus its token is in the page. It must be the public token.
-    # MAPBOX_SECRET_TOKEN has tilesets:write, and StaticMap uses it first for a render on the
-    # *server*. That is the value that must never appear here.
+    # MAPBOX_SECRET_TOKEN has tilesets:write, and it must never appear here.
     it "renders the public Mapbox token and never the secret one" do
       get "/location"
 

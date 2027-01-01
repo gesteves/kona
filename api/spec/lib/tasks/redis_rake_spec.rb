@@ -15,7 +15,7 @@ RSpec.describe "redis:export and redis:import" do
   let(:file) { Rails.root.join("tmp", "redis-rake-spec-#{SecureRandom.hex(4)}.json").to_s }
 
   let(:durable_hashes) do
-    [ SpamQuarantine::REDIS_KEY, TrackLibrary::REDIS_KEY, StandardSite::FINGERPRINTS_KEY,
+    [ SpamQuarantine::REDIS_KEY, "maps:tracks", StandardSite::FINGERPRINTS_KEY,
       *credential_classes.map { |klass| klass::REDIS_KEY } ]
   end
 

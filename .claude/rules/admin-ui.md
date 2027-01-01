@@ -3,12 +3,12 @@ paths:
   - "api/app/views/admin/**"
   - "api/app/views/layouts/**"
   - "api/app/controllers/admin/**"
-  - "api/app/presenters/{admin_nav_presenter,connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,latest_activity_presenter,location_presenter,map_track_presenter,share_card_activity_presenter,share_card_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
+  - "api/app/presenters/{admin_nav_presenter,connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,latest_activity_presenter,location_presenter,course_map_presenter,share_card_activity_presenter,share_card_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
   - "api/app/helpers/{admin,icons}_helper.rb"
   - "api/app/javascript/**"
   - "api/config/locales/**"
   - "api/spec/requests/admin/**"
-  - "api/spec/presenters/{admin_nav,connected_app,contentful_upload,home,latest_activity,location,map_track,social,spam_message}_presenter_spec.rb"
+  - "api/spec/presenters/{admin_nav,connected_app,contentful_upload,home,latest_activity,location,social,spam_message}_presenter_spec.rb"
   - "api/spec/support/translation_helpers.rb"
 ---
 <!-- Last audited: 2026-12-12 -->
@@ -135,11 +135,13 @@ Each admin page uses the same parts. Keep a new page the same:
 - `<main>` is a `wa-stack wa-gap-xl`. Thus a page sets no margin between its blocks.
 - `layouts/_page_header` makes the tab title, the back link, the `<h1>`, and the lead text.
   Home hides its title with `visually_hidden`.
-- A list of items is a `plain-list` of rows with a line between them, and not of cards. The Activity
-  cards, Course maps, Images, and Connected apps pages do that.
+- A list of items is a `plain-list` of rows with a line between them, and not of cards. The
+  Activities, Images, and Connected apps pages do that.
 - A page that goes to each edge of the window (the two editors, Location, Spam) is in the `:has()` list of
   `_admin-main.scss`, and it makes its own `<h1>` or puts the header in its own grid.
-- The card editor and the course map editor share `_editor-layout.scss`.
+- The card editor and the map editor share `_editor-layout.scss`, the partials `_map_handle`,
+  `_image_states`, and `_hidden_parts` of `admin/share_cards`, and the `share_card`, `card_map`, and
+  `map_preview` controllers.
 - A file picker is a `<wa-file-input class="drop-zone">` with `admin/shared/_drop_zone`.
 
 A form is a `wa-stack wa-gap-l`, and its buttons go in a `wa-cluster wa-gap-s` at its end. Each
@@ -148,9 +150,9 @@ confirm button in its dialog only, because the brand color is red.
 
 The messages. Each message that an action gives is a toast, and there is no flash callout.
 
-Text that stays on a page is a different thing, and it is correct. An empty state (Spam, Course maps), a
-`<wa-callout>` with a warning about the configuration (Location, Course maps), and the error of one app or
-one row (Connected apps, a failed track) are all true at each load of that page. A toast goes
+Text that stays on a page is a different thing, and it is correct. An empty state (Spam, an activity with no map), a
+`<wa-callout>` with a warning about the configuration (Location, Images), and the error of one app or
+one row (Connected apps, a failed image) are all true at each load of that page. A toast goes
 away after some seconds and never comes back, thus do not change one of those into a toast.
 
 ## The admin specs

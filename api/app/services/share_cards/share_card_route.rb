@@ -25,8 +25,13 @@ module ShareCardRoute
   # @param settings [ShareCardSettings]
   # @return [Array] The part of the route that the card shows. It is empty when the card has no map.
   def visible(data, settings)
-    return [] unless settings["show_map"]
+    settings["show_map"] ? shown(data, settings) : []
+  end
 
+  # @param data [Hash] The data of ShareCardData or of CourseMapData.
+  # @param settings [ShareCardSettings, CourseMapSettings]
+  # @return [Array] The route with no hidden part.
+  def shown(data, settings)
     # The hidden distances are in feet for an athlete with imperial units.
     units = data["unit"] == "imperial" ? ShareCardStats::FEET_PER_METER : 1
     trim(data["route"], first: settings["hide_first"] / units, last: settings["hide_last"] / units)

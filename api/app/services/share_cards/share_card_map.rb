@@ -33,18 +33,27 @@ module ShareCardMap
   # @!attribute y [Float] The same, down.
   # @!attribute bleed_x [Integer] The pixels of map to add at the left and at the right of the frame.
   # @!attribute bleed_y [Integer] The same, above and below.
-  Frame = Data.define(:width, :height, :top, :padding, :zoom, :x, :y, :bleed_x, :bleed_y) do
-    def initialize(zoom: 0.0, x: 0.0, y: 0.0, bleed_x: 0, bleed_y: 0, **) = super
+  # @!attribute scale [Numeric] The pixels of this frame for one pixel of a card. Refer to #scaled.
+  Frame = Data.define(:width, :height, :top, :padding, :zoom, :x, :y, :bleed_x, :bleed_y, :scale) do
+    def initialize(zoom: 0.0, x: 0.0, y: 0.0, bleed_x: 0, bleed_y: 0, scale: 1, **) = super
+
+    # The same part of the map in a larger image.
+    # @param factor [Numeric]
+    # @return [Frame]
+    def scaled(factor)
+      sizes = %i[width height top bleed_x bleed_y].to_h { |name| [ name, (public_send(name) * factor).round ] }
+      with(**sizes, padding: padding * factor, x: x * factor, y: y * factor, scale: scale * factor)
+    end
 
     # @param points [Array<Array(Float, Float)>] The route, in any flat unit.
-    # @param max [Numeric] The largest scale that fits a route by itself. ⚠️ It applies before the
-    #   zoom, or the zoom would do nothing for a short route.
+    # @param max [Numeric] The largest scale that fits a route by itself, in pixels of a card. ⚠️ It
+    #   applies before the zoom, or the zoom would do nothing for a short route.
     # @return [Array(Float, Float, Float)] The pixels for one unit at zoom 0, and the center of the route.
     def fit(points, max:)
       xs, ys = points.transpose
       across = [ xs.max - xs.min, Float::EPSILON ].max
       down = [ ys.max - ys.min, Float::EPSILON ].max
-      scale = [ (width - 2 * padding) / across, (height - top - 2 * padding) / down, max ].min
+      scale = [ (width - 2 * padding) / across, (height - top - 2 * padding) / down, max * self.scale ].min
       [ scale, (xs.min + xs.max) / 2, (ys.min + ys.max) / 2 ]
     end
 
@@ -73,11 +82,12 @@ module ShareCardMap
 
   # @param route [Array] The visible part of the route, from ShareCardRoute.
   # @param world [ZwiftWorld, nil] The Zwift world, or nil for the true world.
-  # @param style [String] A key of StaticMap::STYLE_PRESETS, for a map of the true world.
+  # @param style [String] A key of MapStyles::PRESETS, for a map of the true world.
+  # @param cache [Boolean] False for an image that is too large for Redis.
   # @return [Result]
   # @raise [Error] When the map is not available.
-  def self.build(route:, frame:, world:, style:)
-    world ? ZwiftCardMap.new.build(route, frame, world) : MapboxCardMap.new.build(route, frame, style)
+  def self.build(route:, frame:, world:, style:, cache: true)
+    world ? ZwiftCardMap.new.build(route, frame, world) : MapboxCardMap.new(store: cache ? ShareCardStore.new : nil).build(route, frame, style)
   end
 
   # @param image [Vips::Image]

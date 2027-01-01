@@ -84,7 +84,7 @@ class ShareCardStore
     bytes == IMAGE_FAILED ? :failed : bytes.b
   end
 
-  def save_image(image_key, png) = $redis.setex(key("image", image_key), IMAGE_TTL.to_i, png)
+  def save_image(image_key, png, ttl: IMAGE_TTL) = $redis.setex(key("image", image_key), ttl.to_i, png)
 
   def fail_image(image_key) = $redis.setex(key("image", image_key), FAILURE_TTL.to_i, IMAGE_FAILED)
 
@@ -119,7 +119,7 @@ class ShareCardStore
 
   private
 
-  def key(kind, id) = "#{PREFIX}#{kind}:#{id}"
+  def key(kind, id) = "#{self.class::PREFIX}#{kind}:#{id}"
 
   def merge(id, change)
     name = key("settings", id)

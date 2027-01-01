@@ -30,17 +30,15 @@ class HomePresenter
   # @param quarantine_expires_at [Time, nil] The time that the oldest of those messages goes away.
   # @param apps [ConnectedAppList]
   # @param uploads [Array<Hash>] The records of UploadLibrary.
-  # @param tracks [Array<Hash>] The records of TrackLibrary.
   # @param posts [Array<ScheduledPost>]
   # @param republish_at [Time, nil] The time of the scheduled republish.
   # @param published_at [Time, nil] The time of the last deploy of the web site.
   # @param time_zone [String] The IANA timezone of each time on the page.
-  def initialize(quarantine_count:, quarantine_expires_at:, apps:, uploads:, tracks:, posts:, republish_at:, published_at:, time_zone:)
+  def initialize(quarantine_count:, quarantine_expires_at:, apps:, uploads:, posts:, republish_at:, published_at:, time_zone:)
     @quarantine_count = quarantine_count.to_i
     @quarantine_expires_at = quarantine_expires_at
     @apps = apps
     @uploads = uploads
-    @tracks = tracks
     @posts = posts
     @republish_at = republish_at
     @published_at = published_at
@@ -54,7 +52,7 @@ class HomePresenter
 
   # @return [Array<Publishing>] It is empty when nothing publishes now.
   def publishing
-    [ publishing_tracks, publishing_uploads ].compact
+    [ publishing_uploads ].compact
   end
 
   # @return [Array<Scheduled>] The next one is first.
@@ -65,8 +63,7 @@ class HomePresenter
   # @return [Array<Done>] The oldest is first.
   def done_today
     [
-      done(published_times(@tracks, "ready")) { |count| t("done.tracks", count: count) },
-      done(published_times(@uploads, "published")) { |count| t("done.uploads", count: count) },
+      done(published_times(@uploads)) { |count| t("done.uploads", count: count) },
       done([ @published_at ].compact) { t("done.site") }
     ].compact.sort_by(&:at)
   end
@@ -89,15 +86,6 @@ class HomePresenter
 
     days = [ ((@quarantine_expires_at - @now) / 1.day).ceil, 0 ].max
     @quarantine_count == 1 ? t("alerts.spam.only_one", count: days) : t("alerts.spam.oldest", count: days)
-  end
-
-  # @return [Publishing, nil] One row for each track, because each one has a title.
-  def publishing_tracks
-    tracks = processing(@tracks)
-    return if tracks.empty?
-
-    rows = tracks.map { |track| Row.new(title: track["title"], text: t("publishing.track"), ids: [ track["id"] ]) }
-    Publishing.new(status_path: course_maps_status_path, rows: rows)
   end
 
   # @return [Publishing, nil] One row for all the images.
@@ -129,9 +117,9 @@ class HomePresenter
     Scheduled.new(kind: kind, id: id, at: at, day: day_name(local.to_date, today: @now.to_date), time: clock(local), title: title, detail: detail, editable: editable)
   end
 
-  # @return [Array<Time>] The time that each record with that status was published.
-  def published_times(records, status)
-    records.select { |record| record["status"] == status }.filter_map { |record| Time.iso8601(record["published_at"].to_s) rescue nil }
+  # @return [Array<Time>] The time that each record was published.
+  def published_times(records)
+    records.select { |record| record["status"] == "published" }.filter_map { |record| Time.iso8601(record["published_at"].to_s) rescue nil }
   end
 
   # @param times [Array<Time>]

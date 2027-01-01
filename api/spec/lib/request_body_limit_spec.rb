@@ -14,11 +14,6 @@ RSpec.describe RequestBodyLimit do
     expect(status_for("/webhooks/contentful", length: 1.megabyte)).to eq(200)
   end
 
-  it "gives the course-map upload its own larger limit" do
-    expect(status_for("/course-maps", length: 30.megabytes)).to eq(200)
-    expect(status_for("/course-maps", length: 33.megabytes)).to eq(413)
-  end
-
   # ⚠️ The first prefix match wins, thus `/social/photos` must stay above `/social`. Its limit is
   # above `Admin::SocialPhotosController::MAX_BYTES`, thus the action gives the message and this
   # middleware catches only a body that is far larger.

@@ -19,8 +19,12 @@ module Admin
     IN_HAND = %w[processing published].freeze
 
     # GET /contentful/uploads
+    #
+    # `file` is the id of a file that the app made and staged, for example a course map. The form then
+    # starts with its tile.
     def index
       staged = StagedUpload.new
+      @file = prepared_file(staged)
       today = Time.current.in_time_zone(TimeZoneResolver.default).to_date
       @uploads = library.all.map do |record|
         ContentfulUploadPresenter.new(record, staged: record["status"] == "failed" && staged.exists?(record["id"]), today: today)
@@ -105,6 +109,14 @@ module Admin
 
     def library
       @library ||= UploadLibrary.new
+    end
+
+    # @return [ContentfulUploadPresenter::File, nil] Nil with no such file, and for one that the owner already
+    #   submitted.
+    def prepared_file(staged)
+      id = params[:file].to_s
+      file = staged.fetch(id)
+      ContentfulUploadPresenter::File.new(id: id, title: file[:title], alt: file[:alt]) if file && library.find(id).nil?
     end
 
     # The tiles of the form, in order.

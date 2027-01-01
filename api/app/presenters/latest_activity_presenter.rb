@@ -13,9 +13,6 @@ class LatestActivityPresenter < ShareCardActivityPresenter
     @map_path = map_path
   end
 
-  # @return [Boolean] True when the activity has GPS data. A pool swim has none.
-  def map? = Array(@activity[:stream_types]).include?("latlng")
-
   # @return [String] For example "2:04:10, 38.6 mi, 1,210 ft".
   def stats = numbers(STATS + MORE_STATS)
 

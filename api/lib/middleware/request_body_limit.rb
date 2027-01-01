@@ -11,13 +11,12 @@
 class RequestBodyLimit
   # ⚠️ Plain integers: this file loads before ActiveSupport adds `megabytes` to Integer.
   MEGABYTE = 1024 * 1024
-  # The most bytes for each path prefix. The first match wins. The course-map upload permits
-  # MAX_FILES GPX files of MAX_BYTES in total, and the other paths take a form or a small JSON.
+  # The most bytes for each path prefix. The first match wins. A path that is not here takes a
+  # form or a small JSON.
   # ⚠️ `/social/photos` is above `/social`, because the first match wins. A photo upload is one
   # file of as much as `PictureUpload::MAX_BYTES`, which is 50MB, and the draft is a small form.
   # This number is above that limit for the envelope of the multipart body.
   LIMITS = [
-    [ "/course-maps", 32 * MEGABYTE ],
     [ "/social/photos", 64 * MEGABYTE ],
     # ⚠️ `/contentful/uploads/files` is above `/contentful` for the same reason: one picked file is
     # as much as `PictureUpload::MAX_BYTES`, and the page itself is a small form of ids and text.
