@@ -15,7 +15,7 @@ const FILE = "[data-media-upload-target='file']";
  * it.
  */
 export default class extends Controller {
-  static targets = ["fileInput", "tiles", "fileTemplate", "file", "submit"];
+  static targets = ["fileInput", "tiles", "fileTemplate", "file", "submit", "submitLabel", "footer"];
   static values = { url: String, maxFiles: Number };
 
   connect() {
@@ -56,16 +56,17 @@ export default class extends Controller {
   }
 
   /**
-   * Turns the submit on or off, and turns the picker off at the most files.
+   * Turns the submit on or off with the number of files on it, and turns the picker off at the most files.
    *
    * ⚠️ A tile whose upload is still out has no id, and the action would drop it. Thus the submit
    * waits for every upload.
    */
   settle() {
-    if (this.hasSubmitTarget) {
-      this.submitTarget.disabled = this.fileCount === 0 || this.pictures.uploading;
-    }
-    this.fileInputTarget.disabled = this.fileCount >= this.maxFilesValue;
+    const count = this.fileCount;
+    this.footerTarget.hidden = count === 0;
+    this.submitTarget.disabled = count === 0 || this.pictures.uploading;
+    if (count > 0) this.submitLabelTarget.textContent = t(this.words, "add", { count });
+    this.fileInputTarget.disabled = count >= this.maxFilesValue;
   }
 
   /**

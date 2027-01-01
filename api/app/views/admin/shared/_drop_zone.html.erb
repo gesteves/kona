@@ -1,0 +1,10 @@
+<%# The content of the dropzone of a <wa-file-input class="drop-zone">, as one row.
+    ⚠️ The full dropzone is the button, thus `choose` is only text that looks like one. %>
+<span slot="dropzone" class="drop-zone__content">
+  <%= raw icon_svg("classic", "light", icon) %>
+  <span class="drop-zone__text">
+    <strong><%= title %></strong>
+    <span class="drop-zone__hint"><%= hint %></span>
+  </span>
+  <span class="drop-zone__choose"><%= choose %></span>
+</span>

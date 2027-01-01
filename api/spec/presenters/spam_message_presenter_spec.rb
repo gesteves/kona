@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe SpamMessagePresenter do
-  subject(:presenter) { described_class.new(payload: payload, not_spam_path: "/contact/abc/not-spam", delete_path: "/contact/abc") }
+  subject(:presenter) { described_class.new(payload: payload, not_spam_path: "/contact/abc/not-spam", path: "/contact/abc") }
 
   let(:payload) do
     {
@@ -19,14 +19,14 @@ RSpec.describe SpamMessagePresenter do
     expect(presenter).to have_attributes(
       id: "abc", name: "Ivan", email: "ivan@example.com", message: "cheap pills",
       received_at: "2026-08-01T12:00:00Z",
-      not_spam_path: "/contact/abc/not-spam", delete_path: "/contact/abc"
+      not_spam_path: "/contact/abc/not-spam", path: "/contact/abc"
     )
   end
 
   it "gives the check that marked the message, and Akismet for an entry with no reason" do
     expect(presenter.reason).to eq(SpamQuarantine::AKISMET)
 
-    abusive = described_class.new(payload: payload.merge("reason" => SpamQuarantine::ABUSIVE), not_spam_path: "", delete_path: "")
+    abusive = described_class.new(payload: payload.merge("reason" => SpamQuarantine::ABUSIVE), not_spam_path: "", path: "")
     expect(abusive.reason).to eq(SpamQuarantine::ABUSIVE)
   end
 
@@ -73,15 +73,15 @@ RSpec.describe SpamMessagePresenter do
   end
 
   describe "the preview" do
-    it "leaves a short message whole and needs no disclosure" do
-      expect(presenter).not_to be_truncated
+    it "leaves a short message whole, on one line" do
+      payload["message"] = "cheap\n\n  pills"
+
       expect(presenter.preview).to eq("cheap pills")
     end
 
     it "cuts a long message at a word boundary" do
       payload["message"] = "spam " * 200
 
-      expect(presenter).to be_truncated
       expect(presenter.preview.length).to be <= described_class::PREVIEW_LIMIT
       expect(presenter.preview).to end_with("...")
       expect(presenter.message.length).to eq(1000)

@@ -14,6 +14,7 @@ RSpec.describe MapTilesetJob do
     allow(library).to receive(:update)
     allow(library).to receive(:discard_pending)
     allow(uploader).to receive(:create_from_coordinates!).and_return("testuser.abc")
+    allow_any_instance_of(Intervals).to receive(:distance_unit).and_return(:imperial)
   end
 
   it "publishes the staged track and marks it ready" do
@@ -22,7 +23,8 @@ RSpec.describe MapTilesetJob do
     expect(uploader).to have_received(:create_from_coordinates!)
       .with(id: "abc", name: "2026 Morning Run", coordinates: coordinates)
     expect(library).to have_received(:update).with("abc", hash_including(
-      "status" => "ready", "tileset_id" => "testuser.abc", "source_layer" => "track"
+      "status" => "ready", "tileset_id" => "testuser.abc", "source_layer" => "track",
+      "distance" => be_within(200).of(131_780), "distance_unit" => "imperial"
     ))
   end
 
@@ -55,7 +57,7 @@ RSpec.describe MapTilesetJob do
     described_class.new.perform("abc")
 
     expect(uploader).not_to have_received(:create_from_coordinates!)
-    expect(library).to have_received(:update).with("abc", hash_including("status" => "failed"))
+    expect(library).to have_received(:update).with("abc", hash_including("status" => "failed", "failed_at" => be_present))
   end
 
   # ⚠️ It raises and does not record a failure, thus Sidekiq does the job again. A mark of "failed"
@@ -64,7 +66,7 @@ RSpec.describe MapTilesetJob do
     allow(uploader).to receive(:create_from_coordinates!).and_raise("Mapbox failed to publish tileset")
 
     expect { described_class.new.perform("abc") }.to raise_error(/failed to publish/)
-    expect(library).not_to have_received(:update).with("abc", hash_including("status" => "failed"))
+    expect(library).not_to have_received(:update).with("abc", hash_including("status" => "failed", "failed_at" => be_present))
   end
 
   describe "when Sidekiq gives up" do

@@ -1,4 +1,4 @@
-# The cards of the Connected apps page, in order. The Home page reads the same list, thus the two
+# The apps of the Connected apps page, in order. The Home page reads the same list, thus the two
 # pages cannot say different things about one app.
 #
 # ⚠️ Each value here comes from Redis or from the environment, and no card makes a request. Both
@@ -7,6 +7,9 @@
 class ConnectedAppList
   include Rails.application.routes.url_helpers
 
+  # The sections of the page, and the apps of each one.
+  SECTIONS = { "posting" => %i[bluesky mastodon threads instagram], "training" => %i[strava whoop trainer_road] }.freeze
+
   # ⚠️ A card is in the list only when its integration can operate. Whoop, Threads, Instagram,
   # and Strava need credentials in the environment, thus without those their method gives nil and no card
   # offers an action that cannot work. For Bluesky, Mastodon, and TrainerRoad the credentials are
@@ -14,6 +17,13 @@ class ConnectedAppList
   # @return [Array<ConnectedAppPresenter>]
   def all
     @all ||= [ bluesky_app, instagram_app, mastodon_app, strava_app, threads_app, trainer_road_app, whoop_app ].compact
+  end
+
+  # @return [Hash{String => Array<ConnectedAppPresenter>}] The apps of each section. An app that does not
+  #   work is not here, because it is in #needing_attention.
+  def sections
+    working = all - needing_attention
+    SECTIONS.transform_values { |keys| keys.filter_map { |key| working.find { |app| app.key == key } } }.reject { |_, apps| apps.empty? }
   end
 
   # @return [Array<ConnectedAppPresenter>] The apps that are connected but do not work.
@@ -81,9 +91,9 @@ class ConnectedAppList
     connected = service.connected?
 
     ConnectedAppPresenter.new(
+      key: key,
       name: I18n.t("admin.networks.#{key}"),
-      description: card_description(connected: connected, account: service.account_label,
-                                    summary: I18n.t("admin.connected_apps.summary.#{key}")),
+      description: card_description(key, connected: connected, account: service.account_label),
       connected: connected,
       connect_path: connect_path,
       disconnect_path: disconnect_path,
@@ -120,22 +130,17 @@ class ConnectedAppList
   # @return [String]
   def meta_impact(service) = I18n.t("admin.connected_apps.meta_impact.#{service.expired? ? "expired" : "refused"}")
 
-  # The one line of a card. A connected app names its account, thus the page says which account
-  # it holds and not what the integration does.
+  # The one line of an app: what the integration does, and its account when one is connected and known.
   #
-  # ⚠️ Each `account` here comes from Redis, and no card makes a request to name its account. The
+  # ⚠️ Each `account` here comes from Redis, and no app makes a request to name its account. The
   # page renders on each load of the admin, thus a fetch would put an upstream failure in the path
   # of the navigation.
+  # @param key [Symbol] The key of the app.
   # @param account [String, nil] The name of that account, in the form of its own service.
-  # @param summary [String] The line to show when nothing is connected: what the integration does.
-  def card_description(connected:, account:, summary:)
-    return summary unless connected
+  def card_description(key, connected:, account:)
+    return I18n.t("admin.connected_apps.summary.#{key}") unless connected && account.present?
 
-    if account.present?
-      I18n.t("admin.connected_apps.account.named", account: account)
-    else
-      I18n.t("admin.connected_apps.account.unnamed")
-    end
+    I18n.t("admin.connected_apps.account.#{key}", account: account)
   end
 
   # Whoop, Threads, Instagram, and Strava each keep their tokens in Redis after the service refuses them.

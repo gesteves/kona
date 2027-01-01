@@ -56,10 +56,7 @@ RSpec.describe "Admin location", type: :request do
       get "/location"
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("43.48, -110.76")
-      expect(response.body).to match(
-        /<wa-badge[^>]*variant="success"[^>]*>#{Regexp.escape(I18n.t("admin.location.state.saved"))}</m
-      )
+      expect(response.body).to include(I18n.t("admin.location.status.saved"))
       # ⚠️ Mapbox needs the longitude first. With the latitude first, the pin goes into the sea.
       expect(response.body).to include('data-location-map-center-value="[-110.76,43.48]"')
     end
@@ -115,18 +112,17 @@ RSpec.describe "Admin location", type: :request do
 
       get "/location"
 
-      expect(response.body).to include(I18n.t("admin.location.prompt"))
-      expect(response.body).to match(/<wa-badge[^>]*variant="neutral"[^>]*>Not set</m)
+      expect(response.body).to include(I18n.t("admin.location.status.not_set"))
       expect(response.body).to include("data-location-map-center-value=\"#{LocationPresenter::WORLD_CENTER.to_json}\"")
     end
 
     # Nothing is staged at the first render, thus there is nothing to write and nothing to remove.
-    it "renders Save and Undo disabled, and the lookup it stages through" do
+    it "hides Save and Undo, and renders the lookup it stages through" do
       get "/location"
 
       expect(response.body).to include(I18n.t("admin.location.show.save"))
       expect(response.body).to include(I18n.t("admin.location.show.undo"))
-      expect(response.body.scan(/<wa-button[^>]*\sdisabled/m).size).to eq(2)
+      expect(Nokogiri::HTML(response.body).at(".location__actions")["hidden"]).not_to be_nil
       expect(response.body).to include('data-location-map-lookup-url-value="/location/lookup"')
     end
 
@@ -146,22 +142,22 @@ RSpec.describe "Admin location", type: :request do
     end
   end
 
-  # ⚠️ The badge of the server and the badge of the browser must say the same words.
-  # `LocationPresenter#state_label` renders the first state, and location_map_controller.js renders
-  # each state after that. Both read `admin.location.state`, and this spec is what keeps them
+  # ⚠️ The server and the browser must say the same words.
+  # `LocationPresenter#status` renders the first line, and location_map_controller.js renders
+  # each line after that. Both read `admin.location.status`, and this spec is what keeps them
   # together: the words reach the browser in this attribute and nowhere else.
   describe "the words that the map controller renders" do
     before { sign_in! }
 
-    it "hands the browser the same state words that the presenter uses" do
+    it "hands the browser the same status words that the presenter uses" do
       get "/location"
 
       table = JSON.parse(
         Nokogiri::HTML(response.body).at_css("[data-controller='location-map']")["data-admin-i18n"]
       )
 
-      expect(table["state"]).to eq(I18n.t("admin.location.state").deep_stringify_keys)
-      expect(table["state"]["saved"]).to eq(I18n.t("admin.location.state.saved"))
+      expect(table["status"]).to eq(I18n.t("admin.location.status").deep_stringify_keys)
+      expect(table["status"]["saved"]).to eq(I18n.t("admin.location.status.saved"))
       expect(table["map_failed"]).to eq(I18n.t("admin.js.location.map_failed"))
     end
   end

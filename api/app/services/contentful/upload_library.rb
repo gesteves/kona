@@ -31,13 +31,15 @@ class UploadLibrary
   # @param title [String] `fields.title` of the asset.
   # @param alt [String] `fields.description` of the asset.
   # @param file_name [String] The name of the file that the owner picked.
+  # @param thumbnail [Boolean] True when UploadThumbnail has the picture of the file.
   # @return [String] The id.
-  def stage(id:, title:, alt:, file_name:)
+  def stage(id:, title:, alt:, file_name:, thumbnail: false)
     write(id, {
       "id" => id,
       "title" => title.to_s,
       "alt" => alt.to_s,
       "file_name" => file_name.to_s,
+      "thumbnail" => thumbnail,
       "status" => "processing",
       "asset_id" => find(id)&.dig("asset_id"),
       "error" => nil,

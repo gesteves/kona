@@ -1,4 +1,5 @@
 @use "check-mark" as *;
+@use "editor-layout" as *;
 
 // The editor of one card, from share_cards/_editor.html.erb. In a wide window, the card is at the left of its
 // settings. On a phone, the editor is one screen tall, and only the settings scroll.
@@ -9,55 +10,7 @@
   // The height that the card can use. share-card makes the image no taller than this.
   --card-space: max(20rem, 100dvh - 16rem);
 
-  display: grid;
-  flex: 1 1 auto;
-  grid-template: auto 1fr / minmax(0, 1fr) 24rem;
-
-  @media (width < 64rem) {
-    grid-template: auto auto 1fr / minmax(0, 1fr);
-  }
-
-  &__bar {
-    align-items: center;
-    border-block-end: 1px solid var(--admin-nav-border);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem var(--wa-space-m);
-    grid-column: 1 / -1;
-    padding: 0.875rem var(--wa-space-l);
-  }
-
-  &__heading {
-    align-items: center;
-    display: flex;
-    flex: 1 1 15rem;
-    gap: var(--wa-space-xs);
-    min-inline-size: 0;
-  }
-
-  &__title {
-    flex: 1 1 auto;
-    font-size: 1.5625rem;
-    line-height: 1.15;
-    margin: 0;
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-  }
-
-  // A square button with an icon only.
-  &__tool::part(button) {
-    aspect-ratio: 1;
-    block-size: 2.75rem;
-    font-size: 1.125rem;
-    padding: 0;
-  }
-
-  &__actions {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--wa-space-xs);
-  }
+  @include editor-layout;
 
   // The display of a button and of a block beats the attribute.
   &__action[hidden],
@@ -80,35 +33,6 @@
   &__cards {
     inset-block-start: var(--wa-space-l);
     position: sticky;
-  }
-
-  &__settings {
-    border-inline-start: 1px solid var(--admin-nav-border);
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    min-inline-size: 0;
-    padding: 1.25rem var(--wa-space-l) var(--wa-space-xl);
-
-    @media (width < 64rem) {
-      border-inline-start: 0;
-    }
-  }
-
-  &__tabs {
-    --track-color: var(--admin-nav-border);
-
-    wa-tab::part(base) {
-      padding: 0.875rem;
-    }
-
-    &::part(body) {
-      padding-block-start: 1.25rem;
-    }
-
-    wa-tab-panel {
-      --padding: 0;
-    }
   }
 
   // Two short fields on one line.
@@ -479,13 +403,7 @@
   }
 }
 
-// The editor goes to each edge of the page, and it replaces the tab bar of a phone.
-.admin-main:has(.card-editor) {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-}
-
+// The editor replaces the tab bar of a phone.
 @media (width < 768px) {
   html:has(.card-editor) {
     .admin-tab-bar {

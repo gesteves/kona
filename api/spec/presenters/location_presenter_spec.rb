@@ -75,7 +75,6 @@ RSpec.describe LocationPresenter do
       subject = presenter(stored: [ 43.48, -110.76 ])
 
       expect(subject.heading).to eq("Jackson Hole, Wyoming")
-      expect(subject.details).to eq("43.48, -110.76")
     end
 
     # A geocode that finds nothing gives a blank in the widget. The coordinates are more useful than
@@ -84,23 +83,18 @@ RSpec.describe LocationPresenter do
       subject = presenter(stored: [ 43.48, -110.76 ], place: nil)
 
       expect(subject.heading).to eq("43.48, -110.76")
-      expect(subject.details).to eq("43.48, -110.76")
     end
 
     it "asks for a first pin when there's no location at all" do
       subject = presenter(place: nil)
 
       expect(subject.heading).to eq(I18n.t("admin.location.empty_heading"))
-      expect(subject.details).to eq(I18n.t("admin.location.prompt"))
+      expect(subject.status).to eq(I18n.t("admin.location.status.not_set"))
     end
 
-    # The badge says if the app stored the coordinates beside it. Nothing can be staged before the
-    # page loads, thus a stored location is always "Saved" here.
-    it "tags a stored location as saved, and no location as unset" do
-      expect(presenter(stored: [ 43.48, -110.76 ]).state_label).to eq(I18n.t("admin.location.state.saved"))
-      expect(presenter(stored: [ 43.48, -110.76 ]).state_variant).to eq("success")
-      expect(presenter.state_label).to eq(I18n.t("admin.location.state.not_set"))
-      expect(presenter.state_variant).to eq("neutral")
+    # Nothing can be staged before the page loads, thus a location is always in use here.
+    it "says that a location is in use" do
+      expect(presenter(stored: [ 43.48, -110.76 ]).status).to eq(I18n.t("admin.location.status.saved"))
     end
   end
 
@@ -187,7 +181,7 @@ RSpec.describe LocationPresenter do
       expect(race.latitude).to eq(19.64)
       expect(race.longitude).to eq(-155.99)
       expect(race.place).to eq("Kona, Hawaii")
-      expect(race.on).to eq("October 10, 2026")
+      expect(race.on).to eq("Oct 10")
     end
   end
 end

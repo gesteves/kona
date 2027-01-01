@@ -23,15 +23,12 @@ import { Application } from "@hotwired/stimulus";
 
 // <wa-page> imports button, drawer, and icon, thus those three come with it.
 import "@web.awesome.me/webawesome-pro/dist/components/page/page.js";
-import "@web.awesome.me/webawesome-pro/dist/components/card/card.js";
 import "@web.awesome.me/webawesome-pro/dist/components/callout/callout.js";
-// The line on the Location page between the address search and the race shortcuts.
+// The lines between the settings of a course map.
 import "@web.awesome.me/webawesome-pro/dist/components/divider/divider.js";
 import "@web.awesome.me/webawesome-pro/dist/components/badge/badge.js";
-// The cards of the Spam page. wa-details and wa-dialog render their own chevron icon and close
-// icon with <wa-icon library="system">, which gives inline data URIs from the component. Thus
-// the "do not use <wa-icon>" rule does not apply to them.
-import "@web.awesome.me/webawesome-pro/dist/components/details/details.js";
+// wa-dialog renders its own close icon with <wa-icon library="system">, which gives an inline data URI
+// from the component. Thus the "do not use <wa-icon>" rule does not apply to it.
 import "@web.awesome.me/webawesome-pro/dist/components/dialog/dialog.js";
 import "@web.awesome.me/webawesome-pro/dist/components/relative-time/relative-time.js";
 // The menu of a scheduled item on Home.
@@ -78,6 +75,7 @@ import MapPreviewController from "./controllers/map_preview_controller";
 import ShareCardController from "./controllers/share_card_controller";
 import MenuController from "./controllers/menu_controller";
 import LinkedSidesController from "./controllers/linked_sides_controller";
+import RevealController from "./controllers/reveal_controller";
 import RepublishController from "./controllers/republish_controller";
 import ToastController from "./controllers/toast_controller";
 import SocialController from "./controllers/social_controller";
@@ -103,6 +101,7 @@ application.register("map-preview", MapPreviewController);
 application.register("share-card", ShareCardController);
 application.register("menu", MenuController);
 application.register("linked-sides", LinkedSidesController);
+application.register("reveal", RevealController);
 application.register("republish", RepublishController);
 application.register("toast", ToastController);
 application.register("social", SocialController);

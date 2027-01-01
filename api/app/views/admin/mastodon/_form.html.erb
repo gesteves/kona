@@ -1,0 +1,20 @@
+<%# The form that connects the app. It is on the Connected apps page, and on the page of the app, which
+    shows it again after a refusal. `cancel` is true when the reveal controller opens it. %>
+<%# ⚠️ `turbo: false` is necessary. This form gives a redirect to the instance, which is another
+    origin, and Turbo Drive cannot follow one. %>
+<%= form_with url: mastodon_connection_path, method: :post, class: "wa-stack wa-gap-m", data: { turbo: false } do %>
+  <wa-input name="instance" label="<%= t("admin.mastodon.show.instance") %>" value="<%= local_assigns[:instance] %>" autocomplete="off"
+            placeholder="<%= t("admin.mastodon.show.instance_placeholder") %>" required
+            hint="<%= local_assigns[:handle].present? ? t("admin.mastodon.show.connected_hint", handle: local_assigns[:handle]) : t("admin.mastodon.show.instance_hint") %>">
+  </wa-input>
+
+  <div class="wa-cluster wa-gap-s">
+    <wa-button type="submit" variant="brand" appearance="accent">
+      <%= slotted_icon_svg("classic", "light", "link") %>
+      <%= t("admin.mastodon.show.connect") %>
+    </wa-button>
+    <% if local_assigns[:cancel] %>
+      <wa-button type="button" appearance="plain" variant="neutral" data-action="click->reveal#close"><%= t("admin.actions.cancel") %></wa-button>
+    <% end %>
+  </div>
+<% end %>

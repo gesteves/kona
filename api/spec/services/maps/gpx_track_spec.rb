@@ -153,6 +153,14 @@ RSpec.describe GpxTrack do
     end
   end
 
+  describe ".length_of" do
+    it "adds the length of each segment, in meters" do
+      # One degree of latitude is approximately 111.2 km.
+      expect(described_class.length_of([ [ 10.0, 50.0 ], [ 10.0, 51.0 ], [ 10.0, 50.0 ] ])).to be_within(300).of(222_390)
+      expect(described_class.length_of([ [ 10.0, 50.0 ] ])).to eq(0)
+    end
+  end
+
   describe "#start_icon" do
     def icon_for(type)
       build(<<~XML).start_icon

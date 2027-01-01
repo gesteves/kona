@@ -42,7 +42,6 @@ RSpec.describe "Admin connected apps", type: :request do
       it "offers a Connect link that opts out of Turbo" do
         get "/connected-apps"
 
-        expect(response.body).to include(I18n.t("admin.connected_apps.status.disconnected"))
         expect(response.body).to include("/whoop/auth")
         # ⚠️ /whoop/auth is same-origin, but it gives a 302 to Whoop, and Turbo Drive cannot
         # follow that.
@@ -60,7 +59,6 @@ RSpec.describe "Admin connected apps", type: :request do
       it "offers Disconnect instead of Connect" do
         get "/connected-apps"
 
-        expect(response.body).to include(I18n.t("admin.connected_apps.status.connected"))
         expect(response.body).to include(I18n.t("admin.connected_apps.show.disconnect"))
         expect(response.body).not_to include("/whoop/auth")
       end
@@ -80,18 +78,18 @@ RSpec.describe "Admin connected apps", type: :request do
 
         get "/connected-apps"
 
-        expect(response.body).to include(I18n.t("admin.connected_apps.account.named", account: "athlete@example.com"))
+        expect(response.body).to include(I18n.t("admin.connected_apps.account.whoop", account: "athlete@example.com"))
       end
 
       # The label arrives with the next scheduled refresh for a connection that this app made
-      # before it stored one. Until then the card must still read as connected.
-      it "says Connected with no label stored yet" do
+      # before it stored one. Until then the row still has its Disconnect button.
+      it "says what Whoop does with no label stored yet" do
         allow_any_instance_of(Whoop).to receive(:account_email).and_return(nil)
 
         get "/connected-apps"
 
-        expect(response.body).to include(I18n.t("admin.connected_apps.account.unnamed"))
-        expect(response.body).not_to include(t_before("admin.connected_apps.account.named", :account))
+        expect(response.body).to include(I18n.t("admin.connected_apps.summary.whoop"))
+        expect(response.body).to include(I18n.t("admin.connected_apps.show.disconnect"))
       end
 
       # ⚠️ Use a Web Awesome component in place of a native element. A plain <button> means that a
@@ -120,7 +118,7 @@ RSpec.describe "Admin connected apps", type: :request do
       it "flags it and says what went wrong" do
         get "/connected-apps"
 
-        expect(response.body).to include(I18n.t("admin.connected_apps.status.error"))
+        expect(response.body).to include(I18n.t("admin.connected_apps.show.reconnect_title", app: I18n.t("admin.networks.whoop")))
         expect(response.body).to include(I18n.t("admin.connected_apps.whoop.consequence"))
         expect(response.body).to include("401")
         expect(response.body).to include("August 18, 2026")
@@ -129,10 +127,21 @@ RSpec.describe "Admin connected apps", type: :request do
       it "offers Reconnect alongside Disconnect, so the fix doesn't need a disconnect first" do
         get "/connected-apps"
 
-        expect(response.body).to include(I18n.t("admin.connected_apps.connect.again"))
+        expect(response.body).to include(I18n.t("admin.connected_apps.show.reconnect"))
         expect(response.body).to include("/whoop/auth")
         expect(response.body).to include(I18n.t("admin.connected_apps.show.disconnect"))
       end
+    end
+
+    it "puts an app that does not work above the lists, and not in them" do
+      allow_any_instance_of(Whoop).to receive_messages(configured?: true, connected?: true,
+                                                       refresh_error: { code: 401, at: "2026-08-18T22:00:00Z" })
+
+      get "/connected-apps"
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.css(".app-alert__title").map(&:text)).to eq([ I18n.t("admin.connected_apps.show.reconnect_title", app: I18n.t("admin.networks.whoop")) ])
+      expect(page.css(".app__name").map(&:text)).not_to include(I18n.t("admin.networks.whoop"))
     end
 
     it "never lets an admin page be stored" do
@@ -150,11 +159,11 @@ RSpec.describe "Admin connected apps", type: :request do
       allow_any_instance_of(Whoop).to receive(:configured?).and_return(false)
     end
 
-    it "offers a link to the credentials form when nothing is attached" do
+    it "has the credentials form when nothing is attached" do
       get "/connected-apps"
 
       expect(response.body).to include(I18n.t("admin.networks.bluesky"))
-      expect(response.body).to include("/connected-apps/bluesky")
+      expect(Nokogiri::HTML(response.body).at("#connect-bluesky[hidden] form[action='/connected-apps/bluesky']")).to be_present
     end
 
     context "when credentials are stored" do
@@ -163,7 +172,7 @@ RSpec.describe "Admin connected apps", type: :request do
       it "reports it as connected and offers Disconnect" do
         get "/connected-apps"
 
-        expect(response.body).to include(I18n.t("admin.connected_apps.account.named", account: "@me.bsky.social"))
+        expect(response.body).to include(I18n.t("admin.connected_apps.account.bluesky", account: "@me.bsky.social"))
         expect(response.body).to match(%r{<form[^>]*action="/connected-apps/bluesky"}m)
         expect(response.body).to include('name="_method" value="delete"')
       end
@@ -182,12 +191,11 @@ RSpec.describe "Admin connected apps", type: :request do
       allow_any_instance_of(Whoop).to receive(:configured?).and_return(false)
     end
 
-    it "offers a link to the instance form when no account is attached" do
+    it "has the instance form when no account is attached" do
       get "/connected-apps"
 
       expect(response.body).to include(I18n.t("admin.networks.mastodon"))
-      expect(response.body).to include("/connected-apps/mastodon")
-      expect(response.body).to include(I18n.t("admin.connected_apps.status.disconnected"))
+      expect(Nokogiri::HTML(response.body).at("#connect-mastodon[hidden] form[action='/connected-apps/mastodon']")["data-turbo"]).to eq("false")
     end
 
     context "when an account is connected" do
@@ -202,7 +210,7 @@ RSpec.describe "Admin connected apps", type: :request do
       it "names the account and offers Disconnect" do
         get "/connected-apps"
 
-        expect(response.body).to include(I18n.t("admin.connected_apps.account.named", account: "@me@mastodon.social"))
+        expect(response.body).to include(I18n.t("admin.connected_apps.account.mastodon", account: "@me@mastodon.social"))
         expect(response.body).to match(%r{<form[^>]*action="/connected-apps/mastodon"}m)
         expect(response.body).to include('name="_method" value="delete"')
       end
@@ -221,12 +229,11 @@ RSpec.describe "Admin connected apps", type: :request do
       allow_any_instance_of(Whoop).to receive(:configured?).and_return(false)
     end
 
-    it "offers a link to the calendar form when no feed is connected" do
+    it "has the calendar form when no feed is connected" do
       get "/connected-apps"
 
       expect(response.body).to include(I18n.t("admin.networks.trainer_road"))
-      expect(response.body).to include("/connected-apps/trainerroad")
-      expect(response.body).to include(I18n.t("admin.connected_apps.status.disconnected"))
+      expect(Nokogiri::HTML(response.body).at("#connect-trainer-road[hidden] form[action='/connected-apps/trainerroad']")).to be_present
     end
 
     context "when a feed is connected" do
@@ -236,11 +243,11 @@ RSpec.describe "Admin connected apps", type: :request do
         )
       end
 
-      # A calendar feed has no account, thus the card says only that it is connected.
+      # A calendar feed has no account, thus the row says what the app does.
       it "reports it as connected and offers Disconnect" do
         get "/connected-apps"
 
-        expect(response.body).to include(I18n.t("admin.connected_apps.account.unnamed"))
+        expect(response.body).to include(I18n.t("admin.connected_apps.summary.trainer_road"))
         expect(response.body).to match(%r{<form[^>]*action="/connected-apps/trainerroad"}m)
         expect(response.body).to include('name="_method" value="delete"')
       end
@@ -287,7 +294,7 @@ RSpec.describe "Admin connected apps", type: :request do
       it "names the athlete, offers Disconnect, and never renders a token" do
         get "/connected-apps"
 
-        expect(response.body).to include(I18n.t("admin.connected_apps.account.named", account: "Jane Doe"))
+        expect(response.body).to include(I18n.t("admin.connected_apps.account.strava", account: "Jane Doe"))
         expect(response.body).to match(%r{<form[^>]*action="/connected-apps/strava"}m)
         expect(response.body).not_to include("an-access-token")
         expect(response.body).not_to include("a-refresh-token")
@@ -361,7 +368,7 @@ RSpec.describe "Admin connected apps", type: :request do
       it "names the account and offers Disconnect" do
         get "/connected-apps"
 
-        expect(response.body).to include(I18n.t("admin.connected_apps.account.named", account: "@me"))
+        expect(response.body).to include(I18n.t("admin.connected_apps.account.threads", account: "@me"))
         expect(response.body).to match(%r{<form[^>]*action="/connected-apps/threads"}m)
         expect(response.body).to include('name="_method" value="delete"')
       end
@@ -380,10 +387,10 @@ RSpec.describe "Admin connected apps", type: :request do
         it "flags it and offers Reconnect alongside Disconnect" do
           get "/connected-apps"
 
-          expect(response.body).to include(I18n.t("admin.connected_apps.status.error"))
+          expect(response.body).to include(I18n.t("admin.connected_apps.show.reconnect_title", app: I18n.t("admin.networks.threads")))
           expect(response.body).to include(I18n.t("admin.connected_apps.threads.consequence"))
           expect(response.body).to include("400")
-          expect(response.body).to include(I18n.t("admin.connected_apps.connect.again"))
+          expect(response.body).to include(I18n.t("admin.connected_apps.show.reconnect"))
           expect(response.body).to include(I18n.t("admin.connected_apps.show.disconnect"))
         end
       end
@@ -396,11 +403,11 @@ RSpec.describe "Admin connected apps", type: :request do
         it "flags it with the date and offers Reconnect" do
           get "/connected-apps"
 
-          expect(response.body).to include(I18n.t("admin.connected_apps.status.error"))
+          expect(response.body).to include(I18n.t("admin.connected_apps.show.reconnect_title", app: I18n.t("admin.networks.threads")))
           expect(response.body).to include(
             "#{t_before("admin.connected_apps.threads.expired_on", :date)}August 20, 2026"
           )
-          expect(response.body).to include(I18n.t("admin.connected_apps.connect.again"))
+          expect(response.body).to include(I18n.t("admin.connected_apps.show.reconnect"))
           expect(response.body).to include(I18n.t("admin.connected_apps.show.disconnect"))
         end
       end

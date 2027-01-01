@@ -27,8 +27,7 @@ method, or in a JS file.
   purpose. `spec/support/translation_helpers.rb` has `t_before`, for a message where an
   interpolated value — a date, a count — is the thing that the spec must prove.
 - Only the words move. An icon id, a path, a CSS class, a `data-` hook, a DOM id, and a Web
-  Awesome `variant` stay in the code. `ConnectedAppPresenter#status_variant` stays beside
-  `#status_label`, which left.
+  Awesome `variant` stay in the code. `ConnectedAppPresenter::ICONS` stays there for that reason.
 - A DOM id must never come from a translated word. The caption of a nav group takes its id
   from the `:key` of that group, and `aria-labelledby` points at it. An id from the label would
   move when a person changes a word.
@@ -136,18 +135,22 @@ Each admin page uses the same three parts. Keep a new page the same:
 - `<main>` is a `wa-stack wa-gap-xl`. Thus a page sets no margin between its blocks.
 - `layouts/_page_header` makes the tab title, the back link, the `<h1>`, and the lead text.
   Home hides its title with `visually_hidden`.
-- A list of items is an `admin-card-list plain-list wa-grid wa-gap-m` of `admin-card` cards. Refer to
-  `_admin-card.scss`.
+- A list of items is a `plain-list` of rows with a line between them, and not of cards. The Activity
+  cards, Course maps, Images, and Connected apps pages do that.
+- A page that goes to each edge of the window (the two editors, Location, Spam) is in the `:has()` list of
+  `_admin-main.scss`, and it makes its own `<h1>` or puts the header in its own grid.
+- The card editor and the course map editor share `_editor-layout.scss`.
+- A file picker is a `<wa-file-input class="drop-zone">` with `admin/shared/_drop_zone`.
 
 A form is a `wa-stack wa-gap-l`, and its buttons go in a `wa-cluster wa-gap-s` at its end. Each
-button and each callout has an icon. A delete button on a card is `neutral`, and red is for the
+button and each callout has an icon. A delete button on a row is `neutral`, and red is for the
 confirm button in its dialog only, because the brand color is red.
 
 The messages. Each message that an action gives is a toast, and there is no flash callout.
 
-A `<wa-callout>` that stays on a page is a different thing, and it is correct. An empty state
-(Spam, Course maps), a warning about the configuration (Location, Course maps), and the error of one
-card or one row (Connected apps, a failed track) are all true at each load of that page. A toast goes
+Text that stays on a page is a different thing, and it is correct. An empty state (Spam, Course maps), a
+`<wa-callout>` with a warning about the configuration (Location, Course maps), and the error of one app or
+one row (Connected apps, a failed track) are all true at each load of that page. A toast goes
 away after some seconds and never comes back, thus do not change one of those into a toast.
 
 ## The admin specs

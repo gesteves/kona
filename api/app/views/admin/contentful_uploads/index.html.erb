@@ -1,4 +1,4 @@
-<%= render "layouts/page_header", title: t("admin.pages.contentful_uploads"), lead: t(".lead") %>
+<%= render "layouts/page_header", title: t("admin.pages.contentful_uploads") %>
 
 <%# A submit comes back to this page. Turbo then keeps the scroll position. %>
 <% content_for :head, tag.meta(name: "turbo-refresh-scroll", content: "preserve") %>
@@ -17,107 +17,91 @@
   </wa-callout>
 <% end %>
 
-<%# The picker uploads each file at the moment the owner picks it, and this form then carries the
-    id and the words of each tile. A file input cannot be refilled by the server, thus a page that
-    renders again would lose every file. %>
-<%= form_with url: contentful_uploads_path, method: :post,
-              class: "media-upload wa-stack wa-gap-l",
-              data: { controller: "media-upload",
-                      action: "input->media-upload#settle",
-                      admin_i18n: admin_i18n_data("admin.js.media_upload"),
-                      media_upload_url_value: contentful_upload_files_path,
-                      media_upload_max_files_value: Admin::ContentfulUploadsController::MAX_FILES } do %>
+<div class="media-columns">
+  <%# The picker uploads each file at the moment the owner picks it, and this form then carries the
+      id and the words of each tile. A file input cannot be refilled by the server, thus a page that
+      renders again would lose every file. %>
+  <%= form_with url: contentful_uploads_path, method: :post, class: "media-upload",
+                data: { controller: "media-upload",
+                        action: "input->media-upload#settle",
+                        admin_i18n: admin_i18n_data("admin.js.media_upload"),
+                        media_upload_url_value: contentful_upload_files_path,
+                        media_upload_max_files_value: Admin::ContentfulUploadsController::MAX_FILES } do %>
+    <h2 class="wa-visually-hidden"><%= t(".new") %></h2>
 
-  <%# ⚠️ The file input has NO `name`, on purpose: the files must never go with this form. The
-      controller uploads each one and then empties the input, thus the component draws no file
-      list of its own and the tiles are the one list. %>
-  <wa-file-input accept="image/*" multiple
-                 label="<%= t(".files") %>" hint="<%= t(".files_hint", count: Admin::ContentfulUploadsController::MAX_FILES) %>"
-                 data-media-upload-target="fileInput"
-                 data-action="change->media-upload#filesPicked"
-                 <%= "disabled" unless @configured %>>
-  </wa-file-input>
+    <%# ⚠️ The file input has NO `name`, on purpose: the files must never go with this form. The
+        controller uploads each one and then empties the input, thus the component draws no file
+        list of its own and the tiles are the one list. %>
+    <wa-file-input class="drop-zone" accept="image/*" multiple with-label
+                   data-media-upload-target="fileInput"
+                   data-action="change->media-upload#filesPicked"
+                   <%= "disabled" unless @configured %>>
+      <span slot="label" class="wa-visually-hidden"><%= t(".files") %></span>
+      <%= render "admin/shared/drop_zone", icon: "images", title: t(".drop"), choose: t(".choose"),
+                 hint: t(@alt_text ? ".files_hint_alt" : ".files_hint", count: Admin::ContentfulUploadsController::MAX_FILES) %>
+    </wa-file-input>
 
-  <div class="media-upload__tiles" data-media-upload-target="tiles"></div>
+    <div data-media-upload-target="tiles"></div>
 
-  <%# The server renders the empty tile from the SAME partial that a stored tile uses, thus the
-      markup of a tile is in one place. %>
-  <template data-media-upload-target="fileTemplate">
-    <%= render "file", file: ContentfulUploadPresenter::File.new, alt_text: @alt_text %>
-  </template>
+    <%# The server renders the empty tile from the SAME partial that a stored tile uses, thus the
+        markup of a tile is in one place. %>
+    <template data-media-upload-target="fileTemplate">
+      <%= render "file", file: ContentfulUploadPresenter::File.new, alt_text: @alt_text %>
+    </template>
 
-  <div class="wa-cluster wa-gap-s">
-    <wa-button type="submit" variant="brand" appearance="accent" disabled
-               data-media-upload-target="submit">
-      <%= slotted_icon_svg("classic", "light", "cloud-arrow-up") %>
-      <%= t(".upload") %>
-    </wa-button>
-  </div>
-<% end %>
+    <%# The controller shows this with the first tile. %>
+    <div class="media-upload__submit" data-media-upload-target="footer" hidden>
+      <wa-button type="submit" variant="brand" appearance="accent" disabled data-media-upload-target="submit">
+        <%= slotted_icon_svg("classic", "light", "cloud-arrow-up") %>
+        <span data-media-upload-target="submitLabel"></span>
+      </wa-button>
+      <p><%= t(".destination") %></p>
+    </div>
+  <% end %>
 
-<section class="wa-stack wa-gap-m">
-  <h2 class="wa-heading-l"><%= t(".recent") %></h2>
+  <section aria-labelledby="recent-heading">
+    <h2 class="media-columns__title" id="recent-heading"><%= t(".recent") %></h2>
 
-  <%# ⚠️ The X of a card and the status poll load this frame only. A load of the full page removes
-      each tile in the form above that the owner did not submit yet. %>
-  <turbo-frame id="recent-uploads" class="wa-stack wa-gap-m">
-  <% if @uploads.empty? %>
-    <wa-callout variant="neutral">
-      <%= slotted_icon_svg("classic", "light", "images", slot: "icon") %>
-      <%= t(".empty") %>
-    </wa-callout>
-  <% else %>
-    <%# The list reads the status while a file publishes, and then it stops. Contentful processes a
-        file asynchronously, thus the server can send nothing to the page. %>
-    <ul class="admin-card-list plain-list wa-grid wa-gap-m"
-        data-controller="job-status"
-        data-job-status-url-value="<%= contentful_uploads_status_path %>">
-      <% @uploads.each do |upload| %>
-        <li data-job-status-id="<%= upload.id %>" data-job-status-state="<%= upload.status %>">
-          <wa-card class="admin-card">
-            <div class="wa-stack wa-gap-m">
-              <div class="wa-split wa-gap-s media-record__header">
-                <wa-badge variant="<%= upload.status_variant %>" appearance="outlined">
-                  <%= upload.status_label %>
-                </wa-badge>
-
-                <%# The X takes the record off the list, and the asset stays in Contentful. It asks
-                    nothing, because the list is a receipt. ⚠️ It is absent while the file is
-                    processing: the job reads this record, thus a removal would stop the publish. %>
-                <% unless upload.processing? %>
-                  <%= form_with url: contentful_upload_path(upload.id), method: :delete, class: "media-record__dismiss" do %>
-                    <wa-button type="submit" appearance="plain" size="small">
-                      <%= raw icon_svg("classic", "light", "circle-xmark") %>
-                      <span class="wa-visually-hidden"><%= t(".dismiss", title: upload.title) %></span>
-                    </wa-button>
-                  <% end %>
+    <%# ⚠️ The buttons of a row and the status poll load this frame only. A load of the full page removes
+        each tile in the form that the owner did not submit yet. %>
+    <turbo-frame id="recent-uploads">
+      <% if @uploads.empty? %>
+        <p class="media-record__details"><%= t(".empty") %></p>
+      <% else %>
+        <%# The list reads the status while a file publishes, and then it stops. Contentful processes a
+            file asynchronously, thus the server can send nothing to the page. %>
+        <ul class="plain-list" data-controller="job-status" data-job-status-url-value="<%= contentful_uploads_status_path %>">
+          <% @uploads.each do |upload| %>
+            <li class="media-record" data-job-status-id="<%= upload.id %>" data-job-status-state="<%= upload.status %>">
+              <span class="media-record__picture">
+                <% if upload.thumbnail? %>
+                  <img src="<%= contentful_upload_thumbnail_path(upload.id) %>" alt="" loading="lazy">
+                <% else %>
+                  <%= raw icon_svg("classic", "light", "image") %>
                 <% end %>
+              </span>
+              <div class="media-record__body">
+                <h3 class="media-record__title"><%= upload.title %></h3>
+                <p class="media-record__details">
+                  <% if upload.processing? %><wa-spinner></wa-spinner><% end %>
+                  <%= upload.details %>
+                </p>
               </div>
 
-              <h3 class="admin-card__title wa-heading-m"><%= upload.title %></h3>
-
-              <p class="admin-card__summary"><%= upload.file_name %></p>
-
-              <% if upload.failed? && upload.error %>
-                <wa-callout variant="danger">
-                  <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
-                  <%= upload.error %>
-                </wa-callout>
+              <% if upload.failed? %>
+                <%# A file that the job cannot publish again can only leave the list. %>
+                <% path = upload.retryable? ? contentful_upload_retry_path(upload.id) : contentful_upload_path(upload.id) %>
+                <%= form_with url: path, method: upload.retryable? ? :post : :delete do %>
+                  <wa-button type="submit" size="s" appearance="outlined" variant="neutral">
+                    <%= t(upload.retryable? ? ".retry" : ".remove") %>
+                    <span class="wa-visually-hidden"><%= upload.title %></span>
+                  </wa-button>
+                <% end %>
               <% end %>
-
-              <% if upload.processing? %>
-                <span class="wa-cluster wa-gap-xs wa-caption-s">
-                  <wa-spinner></wa-spinner>
-                  <%= t(".publishing") %>
-                </span>
-              <% end %>
-
-              <wa-relative-time class="wa-caption-s" date="<%= upload.uploaded_at %>" sync></wa-relative-time>
-            </div>
-          </wa-card>
-        </li>
+            </li>
+          <% end %>
+        </ul>
       <% end %>
-    </ul>
-  <% end %>
-  </turbo-frame>
-</section>
+    </turbo-frame>
+  </section>
+</div>

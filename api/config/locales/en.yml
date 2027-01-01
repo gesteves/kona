@@ -189,23 +189,25 @@ en:
         gone: "That message is no longer in the queue."
         released: "Message sent to your inbox."
       index:
-        # The badge and the release button of a card follow the check that marked the message.
-        badge:
-          abusive: "Abusive"
-          akismet: "Spam"
-        delete_body: "This permanently deletes the message."
+        delete_body: "You can't get it back."
         delete_title: "Delete this message?"
-        empty: "No spam. Flagged messages stay here for 30 days."
+        empty_text: "New ones show up here, and on Home."
+        empty_title: "No flagged messages"
+        flagged_by: "Flagged by"
         ip: "IP"
-        lead: "Contact form messages that were flagged."
+        lead: "Flagged messages from the contact form. Each one is deleted after 30 days."
+        list: "Messages"
         location: "Location"
         network: "Network"
         port: "Source port"
+        reason:
+          abusive: "The abuse check"
+          akismet: "Akismet"
         release:
           abusive: "Not abusive"
           akismet: "Not spam"
-        show_full: "Show full message"
         submitted: "Submitted"
+        unknown: "Not known"
         user_agent: "User agent"
 
     # The name of each network. ⚠️ Connected apps and the Posts page both read these, thus a
@@ -221,27 +223,26 @@ en:
 
     connected_apps:
       show:
-        lead: "Services the site posts to or reads from."
+        connect: "Connect"
         disconnect: "Disconnect"
-        # The confirmation. ⚠️ The stored credentials are the only copy, thus a disconnect that
-        # a person did not mean costs a new authorization or a new app password.
-        disconnect_title: "Disconnect %{app}?"
         disconnect_body: "This deletes the saved credentials for %{app}."
+        disconnect_title: "Disconnect %{app}?"
+        posting: "Where you post"
+        reconnect: "Reconnect"
+        reconnect_title: "Reconnect %{app}"
+        training: "Where training data comes from"
       # The badge, from ConnectedAppPresenter#status_label.
-      status:
-        connected: "Connected"
-        disconnected: "Not connected"
-        error: "Needs attention"
       # The connect action. ⚠️ An app in the :error state offers a NEW authorization, thus the word
       # is different.
-      connect:
-        again: "Reconnect"
-        new: "Connect"
       # The one line of a card. A connected card names its account, and each other card says what
       # the integration does.
       account:
-        named: "Connected as %{account}."
-        unnamed: "Connected."
+        bluesky: "%{account}. Also publishes Standard.site records."
+        instagram: "%{account}. Stories and activity cards."
+        mastodon: "%{account}"
+        strava: "%{account}. Names and describes activities, and fills the monthly totals."
+        threads: "%{account}"
+        whoop: "%{account}. Adds strain to descriptions, and fills the Whoop widget."
       summary:
         bluesky: "Shares posts to Bluesky and publishes the site as Standard.site records."
         instagram: "Posts photos and activity cards to your Instagram story."
@@ -383,46 +384,54 @@ en:
 
     location:
       show:
-        lead: "Sets the location for the weather widget."
-        address: "Address"
-        address_placeholder: "An address, or the name of a place"
-        go: "Find"
+        address: "Move to"
+        address_placeholder: "Address or place"
+        here: "Use my current location"
         # ⚠️ An `_html` key is html_safe, and Rails escapes each value that goes into it. Thus the
         # <code> element is a value and the sentence stays one string.
         no_token_html: "Set %{variable} in the environment to show the map."
         overridden_html: "%{variable} is set to %{value} in the environment and overrides this page."
         races: "Upcoming races"
-        save: "Save"
+        save: "Save location"
+        selected: "Selected"
         undo: "Undo"
-      # The line below the heading, and the heading when the geocode finds no name.
+      # The heading when there is no location.
       empty_heading: "Nowhere yet"
-      prompt: "Search, pick a race, or click the map."
-      # ⚠️ The server renders the FIRST state and location_map_controller.js renders each state
+      # ⚠️ The server renders the FIRST line and location_map_controller.js renders each line
       # after that. Both read these keys, thus the two cannot become different.
-      state:
-        not_set: "Not set"
-        saved: "Saved"
-        unsaved: "Unsaved"
+      status:
+        just_saved: "Saved. The weather widget now uses this location."
+        just_saved_overridden: "Saved, but the environment still overrides it."
+        not_set: "Search, pick a race, or click the map."
+        saved: "The weather widget uses this location."
+        unsaved: "Not saved yet. The weather widget still uses %{place}."
+        unsaved_first: "Not saved yet."
 
     contentful_uploads:
       index:
-        dismiss: "Remove %{title} from the list"   # Visually hidden, on the X of a card.
-        empty: "No uploads yet."
+        added: "%{day} at %{time}"
+        choose: "Choose images"
+        destination: "They go to Contentful as published assets."
+        drop: "Drop images here"
+        empty: "Nothing yet."
+        failed: "Contentful refused this file."
         files: "Images"
         files_hint: "Up to %{count} at a time."
-        file_title: "Title"
+        files_hint_alt: "Up to %{count} at a time. Claude writes the alt text for you to check."
+        new: "New images"
         no_worker_html: "No Sidekiq worker is running, so these images won't publish. Run %{command} to start one."
-        publishing: "Publishing to Contentful…"
-        recent: "Recent uploads"
-        lead: "Upload images to Contentful."
+        publishing: "Publishing to Contentful"
+        recent: "Added this week"
+        remove: "Remove"
+        retry: "Try again"
         unconfigured_html: "Set %{space} and %{token} in the environment to upload images."
-        upload: "Upload"
       # One tile of the form.
       file:
         file_alt: "Alt text"
         file_title: "Title"
-        generate_alt: "Generate alt text"
+        generate_alt: "Write it again"
         remove_file: "Remove this image"
+        writing: "Writing alt text"
       # The JSON answers of the per-file endpoints.
       files:
         alt_failed: "Claude couldn't describe that image. Try again."
@@ -433,10 +442,6 @@ en:
         unconfigured: "Uploading needs a Contentful management token."
         upload_refused: "Contentful refused that file. Try again."
       # The status of one upload, from ContentfulUploadPresenter#status_label.
-      status:
-        failed: "Failed"
-        processing: "Processing"
-        published: "Published"
       flash:
         expired: "%{files} expired before it uploaded. Add it again."
         no_files: "Pick at least one image."
@@ -450,48 +455,53 @@ en:
 
     course_maps:
       index:
+        choose: "Choose files"
         delete_body_html: "This permanently deletes %{title} and its Mapbox tileset."
         delete_title: "Delete this track?"
+        download: "Download PNG"
+        drop: "Drop GPX files here"
         empty: "No tracks yet."
         files: "GPX files"
         files_hint: "Mapbox takes a minute or two to process each track."
+        menu: "Actions for %{title}"
         no_worker_html: "No Sidekiq worker is running, so these tracks won't publish. Run %{command} to start one."
-        open: "Edit map"
-        publishing: "Publishing to Mapbox…"
-        tracks: "Tracks"
+        publishing: "Publishing to Mapbox"
+        remove: "Remove"
         unconfigured_html: "Set %{username} and %{token} in the environment to upload tracks."
-        upload: "Upload"
-        lead: "Turn a GPX file into a course map."
+        uploading: "Uploading the files"
       show:
-        back: "← Course maps"
         base_style: "Base style"
+        caption: "%{width} pixels wide, exported at 2x. Changes save as you make them."
         custom_style: "Custom style"
         custom_style_hint: "Overrides the base style."
         custom_style_placeholder: "mapbox://styles/…"
         download: "Download PNG"
         end_color: "Finish color"
         end_icon: "Finish icon"
-        extra_map: "Margin"
-        extra_map_hint: "Map around the track, in kilometers."
         finish_on_top: "Finish pin on top"
         finish_on_top_hint: "For out-and-back courses where the pins overlap."
         framing: "Framing"
+        full_size: "Full size"
         height: "Height"
-        # ⚠️ The width is an interpolation, thus the number is in StaticMap and not in a sentence.
-        height_hint: "Leave blank to fit the track. The width is always %{width}."
+        height_hint: "Leave blank to fit the track."
         height_placeholder: "Auto"
         image_alt: "Map of %{title}"
-        markers: "Markers"
+        line: "Line"
+        margin: "Margin"
+        margin_hint: "Map around the track, in kilometers."
         padding: "Padding"
         padding_hint: "Space around the track, in pixels."
+        pins: "Pins"
+        reset: "Reset"
+        reset_body: "This gives the map its original settings."
+        reset_map: "Reset map"
+        reset_title: "Reset this map?"
         start_color: "Start color"
         start_icon: "Start icon"
         style: "Style"
-        track: "Track"
         track_color: "Line color"
         track_opacity: "Line opacity"
         track_width: "Line width"
-        zoom: "View at full size"
       # The four sides of the padding and of the extra map.
       sides:
         bottom: "Bottom"
@@ -500,10 +510,13 @@ en:
         right: "Right"
         top: "Top"
       # The status of a track, from MapTrackPresenter#status_label.
-      status:
+      details:
         failed: "Failed"
-        processing: "Processing"
-        ready: "Ready"
+        failed_on: "Failed on %{date}"
+        on_date: "Uploaded %{date}"
+        on_date_distance: "%{distance}, uploaded %{date}"
+        today: "Uploaded today"
+        today_distance: "%{distance}, uploaded today"
       # The dropdown of the marker icons. ⚠️ The name says what the icon MARKS, and it is not the
       # Maki id of the icon.
       icons:
@@ -838,6 +851,7 @@ en:
           "2": "Your location isn't available right now."
           "3": "Getting your location timed out."
           unknown: "Couldn't get your location."
+        locating: "Getting your location…"
         map_failed: "Couldn't load the map."
         need_address: "Type an address first."
         refused: "Couldn't save that location."
@@ -846,15 +860,13 @@ en:
         unreachable: "Couldn't reach the server."
         unreachable_save: "Couldn't reach the server. Nothing was saved."
       media_upload:
-        # The server refused the alt text and named no reason.
+        add:
+          one: "Add %{count} image to the site"
+          other: "Add %{count} images to the site"
         alt_failed: "Couldn't generate alt text."
-        # The POST did not reach the server.
         alt_unreachable: "Couldn't reach the server. No alt text was generated."
-        # The owner picked more files than the form has room for.
         too_many_files: "You can add up to %{limit} images. The rest weren't added."
-        # The server refused the file and named no reason.
         upload_failed: "Couldn't add that image."
-        # The POST did not reach the server, thus nothing was stored.
         upload_unreachable: "Couldn't reach the server. The image wasn't added."
       republish:
         now: "Republish now"

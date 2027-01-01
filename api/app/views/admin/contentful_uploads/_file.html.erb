@@ -37,15 +37,18 @@
     </wa-input>
 
     <wa-textarea class="media-file__alt" name="files[alts][]" label="<%= t(".file_alt") %>"
-                 rows="3" resize="auto" size="small"
+                 rows="2" resize="auto" size="small"
                  value="<%= file.alt %>" data-file-alt>
     </wa-textarea>
+
+    <%# The styles show this in place of the field while Claude writes. %>
+    <p class="media-file__writing"><wa-spinner></wa-spinner> <%= t(".writing") %></p>
 
     <%# ⚠️ `type="button"`, as each button of a dialog carries: a <wa-button> is form-associated,
         and one with no type in a form could submit the page. The controller sets `loading` and
         `disabled` together while the request is out, thus a second click starts nothing. %>
     <% if alt_text %>
-      <wa-button class="media-file__generate" type="button" appearance="outlined" size="small"
+      <wa-button class="media-file__generate" type="button" appearance="plain" variant="neutral" size="small"
                  data-file-generate data-action="click->media-upload#generateAlt"
                  <%= "disabled" if file.id.blank? %>>
         <%= slotted_icon_svg("classic", "light", "sparkles") %>
@@ -54,9 +57,9 @@
     <% end %>
   </div>
 
-  <wa-button class="media-file__remove" type="button" appearance="plain" size="small"
+  <wa-button class="media-file__remove" type="button" appearance="plain" variant="neutral" size="small"
              data-action="click->media-upload#removeFile">
-    <%= raw icon_svg("classic", "light", "circle-xmark") %>
+    <%= raw icon_svg("classic", "light", "xmark") %>
     <span class="wa-visually-hidden"><%= t(".remove_file") %></span>
   </wa-button>
 </div>

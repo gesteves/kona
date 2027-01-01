@@ -81,6 +81,13 @@ class TrackLibrary
     write(id, record.merge("settings" => (record["settings"] || {}).merge(allowed)))
   end
 
+  # Gives a track the settings that it had at its upload.
+  # @return [Hash, nil] The updated record, or nil with no such track.
+  def reset_settings(id)
+    record = find(id)
+    update(id, "settings" => StaticMap.defaults_for(GpxTrack.start_icon_for(record["activity_type"]))) if record
+  end
+
   # @return [Array<String>] All the render-setting keys that the code knows.
   def self.setting_keys
     StaticMap::DEFAULTS.keys

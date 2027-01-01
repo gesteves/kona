@@ -1,0 +1,65 @@
+// A <wa-file-input> as one row, with the content of shared/_drop_zone.html.erb.
+
+.drop-zone {
+  // ⚠️ The label is for a screen reader, and it must take no height.
+  &::part(form-control-label) {
+    block-size: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    position: absolute;
+  }
+
+  &::part(dropzone) {
+    background-color: var(--wa-color-surface-lowered);
+    border: 2px dashed var(--admin-nav-border);
+    border-radius: var(--wa-border-radius-l);
+    padding: 1.25rem var(--wa-space-l);
+  }
+
+  &__content {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    inline-size: 100%;
+    text-align: start;
+
+    > svg {
+      block-size: 1.625rem;
+      color: var(--admin-color-heading);
+      flex: none;
+      inline-size: 1.625rem;
+    }
+  }
+
+  &__text {
+    flex: 1 1 12.5rem;
+
+    strong {
+      color: var(--admin-color-heading);
+      display: block;
+      font-size: 1.125rem;
+    }
+  }
+
+  &__hint {
+    color: var(--wa-color-text-quiet);
+    font-size: var(--wa-font-size-s);
+  }
+
+  // It looks like an outlined button of Web Awesome.
+  &__choose {
+    border: 1px solid var(--wa-color-neutral-border-loud);
+    border-radius: var(--wa-form-control-border-radius);
+    color: var(--admin-color-heading);
+    font-weight: var(--wa-font-weight-action);
+    padding: var(--wa-space-xs) var(--wa-space-m);
+  }
+
+  // The button lines up with the text.
+  @media (width < 768px) {
+    &__choose {
+      margin-inline-start: 2.875rem;
+    }
+  }
+}

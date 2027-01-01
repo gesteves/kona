@@ -77,15 +77,9 @@ RSpec.describe "Admin spam quarantine", type: :request do
       it "labels an entry with no reason as an Akismet mark" do
         get "/spam"
 
-        expect(response.body).to include(I18n.t("admin.spam.index.badge.akismet"))
+        expect(response.body).to include(I18n.t("admin.spam.index.reason.akismet"))
         expect(response.body).to include(I18n.t("admin.spam.index.release.akismet"))
-        expect(response.body).not_to include(I18n.t("admin.spam.index.badge.abusive"))
-      end
-
-      it "shows a short message whole, with no disclosure" do
-        get "/spam"
-
-        expect(response.body).not_to include("<wa-details")
+        expect(response.body).not_to include(I18n.t("admin.spam.index.reason.abusive"))
       end
     end
 
@@ -94,17 +88,21 @@ RSpec.describe "Admin spam quarantine", type: :request do
 
       get "/spam"
 
-      expect(response.body).to include(I18n.t("admin.spam.index.badge.abusive"))
+      expect(response.body).to include(I18n.t("admin.spam.index.reason.abusive"))
       expect(response.body).to include(I18n.t("admin.spam.index.release.abusive"))
       expect(response.body).not_to include(I18n.t("admin.spam.index.release.akismet"))
     end
 
-    it "hides a long message behind a disclosure" do
-      allow(quarantine).to receive(:all).and_return([ message.merge("message" => "spam " * 200) ])
+    it "opens the first message, and links each one" do
+      allow(quarantine).to receive(:all).and_return([ message, message.merge("id" => "def456", "name" => "Second", "message" => "Two") ])
 
       get "/spam"
 
-      expect(response.body).to include(%(<wa-details summary="#{I18n.t("admin.spam.index.show_full")}"))
+      page = Nokogiri::HTML(response.body)
+      expect(page.css(".spam__link").map { |link| link["href"] }).to eq([ "/spam/abc123", "/spam/def456" ])
+      expect(page.css(".spam__link[aria-current]").map { |link| link["href"] }).to eq([ "/spam/abc123" ])
+      expect(page.at("#spam-sender").text).to eq("Ivan Petrov")
+      expect(page.at(".spam--reading")).to be_nil
     end
 
     # ⚠️ These fields are the only input from an attacker that this app renders as HTML with no
@@ -127,7 +125,7 @@ RSpec.describe "Admin spam quarantine", type: :request do
 
       get "/spam"
 
-      expect(response.body).to include(I18n.t("admin.spam.index.empty"))
+      expect(response.body).to include(I18n.t("admin.spam.index.empty_title"))
       # The layout always holds the Republish form, thus this looks for a delete confirmation.
       expect(response.body).not_to include('id="spam-delete-')
     end
@@ -139,6 +137,30 @@ RSpec.describe "Admin spam quarantine", type: :request do
       expect(response.headers["Cache-Control"]).to eq("no-store")
       expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
       expect(response.headers["CDN-Cache-Control"]).to be_nil
+    end
+  end
+
+  describe "GET /spam/:id" do
+    before { sign_in! }
+
+    it "opens that message, and a phone shows it without the list" do
+      allow(quarantine).to receive(:all).and_return([ message, message.merge("id" => "def456", "name" => "Second") ])
+
+      get "/spam/def456"
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at("#spam-sender").text).to eq("Second")
+      expect(page.at(".spam--reading")).to be_present
+      expect(page.at("form[action='/spam/def456/not-spam']")).to be_present
+    end
+
+    it "goes back to the list when the message is gone" do
+      allow(quarantine).to receive(:all).and_return([ message ])
+
+      get "/spam/nope"
+
+      expect(response).to redirect_to("/spam")
+      expect(flash[:alert]).to eq(I18n.t("admin.spam.flash.gone"))
     end
   end
 
@@ -245,6 +267,11 @@ RSpec.describe "Admin spam quarantine", type: :request do
   describe "without an owner session" do
     it "redirects the page to the sign-in screen" do
       get "/spam"
+      expect(response).to redirect_to("/signin")
+    end
+
+    it "refuses to show one message" do
+      get "/spam/abc123"
       expect(response).to redirect_to("/signin")
     end
 

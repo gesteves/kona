@@ -3,13 +3,22 @@
 # Each integration holds its credentials in Redis, thus "connected" is a live check and not a
 # stored flag. The caller gives the state, thus the view makes no service call.
 class ConnectedAppPresenter
-  attr_reader :name, :description, :connect_path, :disconnect_path, :error, :impact
+  # The icon of each app in the brands of Font Awesome. Each other app shows its initials.
+  ICONS = { bluesky: "bluesky", mastodon: "mastodon", threads: "threads", instagram: "instagram", strava: "strava" }.freeze
+  INITIALS = { whoop: "W", trainer_road: "TR" }.freeze
 
+  # The apps that connect with a form of this app, and not at the other service.
+  FORMS = %i[bluesky mastodon trainer_road].freeze
+
+  attr_reader :key, :name, :description, :connect_path, :disconnect_path, :error, :impact
+
+  # @param key [Symbol] The key of the app in ConnectedAppList, for example :trainer_road.
   # @param connected [Boolean] True if an account is connected now.
   # @param error [String, nil] The cause of a failure of a connected account, for example
   #   credentials that the service refuses. It is nil when the account works.
   # @param impact [String, nil] What stops, or will stop, while the app does not work. The Home page shows it.
-  def initialize(name:, description:, connected:, connect_path:, disconnect_path:, error: nil, impact: nil)
+  def initialize(key:, name:, description:, connected:, connect_path:, disconnect_path:, error: nil, impact: nil)
+    @key = key
     @name = name
     @description = description
     @connected = connected
@@ -39,27 +48,18 @@ class ConnectedAppPresenter
     @error.present? ? :error : :connected
   end
 
-  # ⚠️ This class has no view context, thus it calls `I18n.t` and not the bare `t`.
-  def status_label
-    I18n.t("admin.connected_apps.status.#{state}")
-  end
+  # @return [Boolean] True for an app in the error state too, because its credentials are still there.
+  def disconnectable? = state != :disconnected
 
-  # @return [String] The Web Awesome badge variant for the current state.
-  def status_variant
-    { disconnected: "neutral", connected: "success", error: "danger" }.fetch(state)
-  end
+  # @return [String, nil] The id of a Font Awesome icon.
+  def icon = ICONS[key]
 
-  # An app in the error state also offers connect. A new authorization *is* the correction, and a
-  # disconnect first would remove the one thing that makes it different from a new setup.
-  def connectable?
-    state == :disconnected || state == :error
-  end
+  # @return [String, nil] The letters that take the place of an icon.
+  def initials = INITIALS[key]
 
-  def disconnectable?
-    state == :connected || state == :error
-  end
+  # @return [Boolean] True when the page has the form that connects this app.
+  def form? = FORMS.include?(key)
 
-  def connect_label
-    I18n.t("admin.connected_apps.connect.#{state == :error ? "again" : "new"}")
-  end
+  # @return [String] The DOM id of that form.
+  def form_id = "connect-#{key.to_s.dasherize}"
 end

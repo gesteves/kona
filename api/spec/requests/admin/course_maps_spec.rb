@@ -52,22 +52,28 @@ RSpec.describe "Admin course maps", type: :request do
       expect(response.body).to include('aria-current="page"')
     end
 
-    it "lists a track with its status and shape" do
+    it "lists a track with its day, its sport icon, and a link to the editor" do
       allow(library).to receive(:all).and_return([ ready_track ])
 
       get "/course-maps"
 
-      expect(response.body).to include("2026 Morning Run", I18n.t("admin.course_maps.status.ready"), "Running")
-      expect(response.body).to include('<wa-button href="/course-maps/morning_run_abc"')
+      row = Nokogiri::HTML(response.body).at(".track-list__item")
+      expect(row.at("h2 a[href='/course-maps/morning_run_abc']").text).to eq("2026 Morning Run")
+      expect(row.text).to include(t_before("admin.course_maps.details.on_date", :date))
+      expect(row.css("wa-dropdown-item").map { |item| item["value"] }).to eq(%w[map-download-morning_run_abc map-delete-morning_run_abc])
+      expect(row.at("form#map-download-morning_run_abc")["data-turbo"]).to eq("false")
     end
 
-    it "shows a spinner and no Open button while Mapbox is still publishing" do
+    it "shows a spinner and no link while Mapbox is still publishing" do
       allow(library).to receive(:all).and_return([ ready_track.merge("status" => "processing") ])
 
       get "/course-maps"
 
-      expect(response.body).to include("Processing", "<wa-spinner>")
-      expect(response.body).not_to include('<wa-button href="/course-maps/morning_run_abc"')
+      row = Nokogiri::HTML(response.body).at(".track-list__item")
+      expect(row.text).to include(I18n.t("admin.course_maps.index.publishing"))
+      expect(row.at("wa-spinner")).to be_present
+      expect(row.at("h2 a")).to be_nil
+      expect(row.css("wa-dropdown-item").map { |item| item["value"] }).to eq(%w[map-delete-morning_run_abc])
     end
 
     it "surfaces why a track failed" do
@@ -75,7 +81,9 @@ RSpec.describe "Admin course maps", type: :request do
 
       get "/course-maps"
 
-      expect(response.body).to include("Failed", "bad geometry")
+      row = Nokogiri::HTML(response.body).at(".track-list__item--failed")
+      expect(row.text).to include(I18n.t("admin.course_maps.details.failed"), "bad geometry")
+      expect(row.at("form[action='/course-maps/morning_run_abc'] input[name='_method']")["value"]).to eq("delete")
     end
 
     # ⚠️ This is the one admin page whose main function needs the worker. Locally the worker is
@@ -281,6 +289,26 @@ RSpec.describe "Admin course maps", type: :request do
 
       expect(response).to redirect_to("/course-maps")
       expect(flash[:alert]).to include(I18n.t("admin.course_maps.flash.gone"))
+    end
+  end
+
+  describe "POST /course-maps/:id/reset" do
+    it "gives the track its first settings again" do
+      sign_in!
+      allow(library).to receive(:find).with("morning_run_abc").and_return(ready_track)
+      expect(library).to receive(:reset_settings).with("morning_run_abc")
+
+      post "/course-maps/morning_run_abc/reset"
+
+      expect(response).to redirect_to("/course-maps/morning_run_abc")
+    end
+
+    it "needs the owner session" do
+      expect(library).not_to receive(:reset_settings)
+
+      post "/course-maps/morning_run_abc/reset"
+
+      expect(response).to redirect_to("/signin")
     end
   end
 

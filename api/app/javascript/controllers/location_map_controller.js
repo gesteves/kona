@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus";
 import { i18nTable, t } from "../lib/i18n";
 import { csrfHeader } from "../lib/csrf";
+import { toast } from "../lib/toast";
 
 // The only place with the version. The code loads Mapbox GL JS from the CDN of Mapbox and not
 // from the bundle: it is several times the size of the admin bundle, and only this page needs
@@ -13,7 +14,7 @@ const STYLESHEET_URL = `https://api.mapbox.com/mapbox-gl-js/${VERSION}/mapbox-gl
 // It also keeps the stored value easy to read.
 const PRECISION = 6;
 
-// The accuracy of the line above the map, approximately 110m. It agrees with
+// The accuracy of a location with no name, approximately 110m. It agrees with
 // LocationPresenter::DISPLAY_PRECISION. It applies to the screen only: the app stores PRECISION.
 const DISPLAY_PRECISION = 3;
 
@@ -25,15 +26,13 @@ const MARKER_SCALE = 1;
 // scale.
 const MARKER_OFFSET = [ 0, -14 * MARKER_SCALE ];
 
-// The zoom of the map after a stage that does not start on the map: an address or a race
-// shortcut. It is near enough to show which building you are in. Geolocation is not in that
-// list: the Mapbox control moves to the reading itself.
+// The zoom of the map after a stage that does not start on the map: an address, a race shortcut, or the
+// location of the browser. It is near enough to show which building you are in.
 const LOCATED_ZOOM = 14;
 
-// The variant of the saved or unsaved badge. ⚠️ `LocationPresenter#state_variant` renders the
-// "saved" half on the server, and the two must agree. The words come from
-// `admin.location.state.*`, which `LocationPresenter#state_label` also reads.
-const STATE_VARIANTS = { saved: "success", unsaved: "warning" };
+// The panel covers the left side of the map in a window that is at least this wide.
+// ⚠️ The same width is in _location.scss and in the `mobile-breakpoint` of layouts/admin.html.erb.
+const WIDE = "(width >= 768px)";
 
 // At the module level, thus the code gets the script one time for each full page load.
 // ⚠️ Do not use `content_for :head`: Turbo adds the elements of a new head at the end, thus this
@@ -69,20 +68,21 @@ function loadMapbox() {
 /**
  * The location picker of the admin: a Mapbox map, and its pin is the location to save.
  *
- * A click on the map, a move of the pin, the Geolocation button, the address box, and the race
- * shortcuts all stage a pair of coordinates. Nothing goes to Redis until you press Save changes.
- * Save and Undo are off when the staged pair is the same as the stored pair.
+ * A click on the map, a move of the pin, the button for the current location, the address box, and the
+ * race shortcuts all stage a pair of coordinates. Nothing goes to Redis until you press Save location.
+ * Save and Undo show only when the staged pair is different from the stored pair.
  *
  * ⚠️ Only the map needs `token`. The address box, the race shortcuts, and Save all go through the
  * server and are useful with no map. Thus no code here can stop early when there is no token.
  */
 export default class extends Controller {
-  static targets = ["map", "place", "status", "state", "address", "save", "undo"];
+  static targets = ["map", "place", "status", "address", "actions", "save", "race"];
   static values = {
     token: String,
     style: String,
     latitude: String,
     longitude: String,
+    overridden: Boolean,
     center: Array,
     zoom: Number,
     saveUrl: String,
@@ -96,33 +96,32 @@ export default class extends Controller {
     this.teardown = this.teardown.bind(this);
     document.addEventListener("turbo:before-cache", this.teardown);
 
-    // The words come from the locale file, through `data-admin-i18n`. Refer to STATE_VARIANTS.
+    // The words come from the locale file, through `data-admin-i18n`.
     this.i18n = i18nTable(this.element);
 
     // The value in Redis, and the value that the page would write. They are the same at the first
-    // render, which is why the server renders the Save and Undo buttons in the off state.
+    // render, which is why the server renders the Save and Undo buttons hidden.
     this.stored = this.pair(this.latitudeValue, this.longitudeValue);
     this.staged = this.stored;
+    this.saved = false;
 
     // The text that the server rendered. Thus Undo can put the page back when there is no stored
     // location, and this file does not repeat the text of the presenter.
     this.initial = {
       place: this.hasPlaceTarget ? this.placeTarget.textContent.trim() : "",
-      status: this.hasStatusTarget ? this.statusTarget.textContent.trim() : "",
-      label: this.hasStateTarget ? this.stateTarget.textContent.trim() : "",
-      // ⚠️ The attribute, and not the property. Before the upgrade of <wa-badge>, `variant` is
-      // undefined, and Undo would then write that into the badge.
-      variant: this.hasStateTarget ? (this.stateTarget.getAttribute("variant") ?? "") : ""
+      status: this.hasStatusTarget ? this.statusTarget.textContent.trim() : ""
     };
 
     // The name of the stored location, thus Undo needs no second lookup.
     this.storedPlace = this.initial.place;
+    this.markRace();
 
     if (this.tokenValue) this.start();
   }
 
   disconnect() {
     document.removeEventListener("turbo:before-cache", this.teardown);
+    this.wide?.removeEventListener("change", this.pad);
     this.teardown();
   }
 
@@ -138,7 +137,7 @@ export default class extends Controller {
     try {
       mapboxgl = await loadMapbox();
     } catch {
-      this.report(this.words("map_failed"));
+      toast(this.words("map_failed"), "danger");
       return;
     }
 
@@ -153,7 +152,12 @@ export default class extends Controller {
       zoom: this.zoomValue
     });
     this.map.addControl(new mapboxgl.NavigationControl(), "top-right");
-    this.map.addControl(this.geolocation(mapboxgl), "top-right");
+
+    this.wide = window.matchMedia(WIDE);
+    this.pad = () => this.map?.setPadding({ top: 0, right: 0, bottom: 0, left: this.wide.matches ? this.panelWidth : 0 });
+    this.wide.addEventListener("change", this.pad);
+    this.pad();
+
     this.map.on("click", (event) => this.stage(event.lngLat.lat, event.lngLat.lng));
 
     this.marker = new mapboxgl.Marker({
@@ -169,30 +173,22 @@ export default class extends Controller {
     this.pin(this.staged);
   }
 
-  /**
-   * The Geolocation button of Mapbox. It stages the location that it finds.
-   *
-   * It is on the map because the control moves to the reading, draws its accuracy circle, and
-   * turns itself off where the browser cannot geolocate.
-   * @returns {object} The control, for addControl.
-   */
-  geolocation(mapboxgl) {
-    const control = new mapboxgl.GeolocateControl({
-      positionOptions: { enableHighAccuracy: true, timeout: 10000 },
-      // ⚠️ Do not use `trackUserLocation`. In its active-lock mode the control sends an event for
-      // each position update, and each event here moves the pin and starts a lookup. One press must
-      // give one reading.
-      trackUserLocation: false
-    });
+  /** @returns {number} The width of the map that the panel covers, thus the pin is in the part that shows. */
+  get panelWidth() {
+    const panel = this.element.querySelector(".location__panel");
+    return panel ? panel.getBoundingClientRect().right - this.element.getBoundingClientRect().left : 0;
+  }
 
-    // ⚠️ Do not use `fly`. The control already moved the map there, and a second move from this
-    // code would stop its animation.
-    control.on("geolocate", ({ coords }) => this.stage(coords.latitude, coords.longitude));
-    control.on("error", (error) =>
-      this.report(this.words(`geolocation.${error.code}`) || this.words("geolocation.unknown"))
+  /** Stages the location that the browser gives. */
+  locate() {
+    if (!navigator.geolocation) return toast(this.words("geolocation.unknown"), "danger");
+
+    this.report(this.words("locating"));
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => this.element.isConnected && this.stage(coords.latitude, coords.longitude, { fly: true }),
+      (error) => this.fail(this.words(`geolocation.${error.code}`) || this.words("geolocation.unknown")),
+      { enableHighAccuracy: true, timeout: 10000 }
     );
-
-    return control;
   }
 
   /** Geocodes the text in the address box and stages the result. The lookup writes nothing. */
@@ -201,7 +197,7 @@ export default class extends Controller {
     event.preventDefault();
 
     const address = this.hasAddressTarget ? this.addressTarget.value.trim() : "";
-    if (!address) return this.report(this.words("need_address"));
+    if (!address) return toast(this.words("need_address"), "warning");
 
     this.report(this.words("searching"));
     // ⚠️ Two searches in a row must not let the slower answer win. It is the rule of preview().
@@ -220,8 +216,8 @@ export default class extends Controller {
   }
 
   /**
-   * Stages a location: the pin moves there, the heading shows the name of that location, and Save
-   * changes becomes available. This writes nothing.
+   * Stages a location: the pin moves there, the heading shows the name of that location, and the Save
+   * button shows. This writes nothing.
    * @param {boolean} [options.fly] True to move the map also, for a stage that did not start on it.
    * @param {string} [options.place] A name that the caller already found. It saves a second
    *   lookup.
@@ -231,6 +227,7 @@ export default class extends Controller {
     if (!staged) return;
 
     this.staged = staged;
+    this.saved = false;
     // A search that is still out must not move a pin that the owner put down after it.
     this.searchSeq = (this.searchSeq ?? 0) + 1;
     this.pin(staged);
@@ -249,13 +246,16 @@ export default class extends Controller {
 
     const staged = this.staged;
     this.report(this.words("saving"));
+    this.saveTarget.loading = true;
 
     const result = await this.write(staged, this.words("refused"));
+    this.saveTarget.loading = false;
     if (!result) return;
 
     // ⚠️ Use `staged`, and not `this.staged`. The pin can move again during the request, and a
     // mark of that pair as stored would turn Save off for a change that is not saved.
     this.stored = staged;
+    this.saved = true;
     this.storedPlace = result.place || this.format(staged);
     // The heading names the staged location, and that can be another one now.
     if (this.key(this.staged) === this.key(staged)) this.describe(this.storedPlace);
@@ -276,13 +276,11 @@ export default class extends Controller {
     this.staged = null;
     this.marker?.remove();
     this.describe(this.initial.place);
-    this.report(this.initial.status);
-    this.flag(this.initial);
     this.settle();
   }
 
   /**
-   * Puts the name of the staged location below the heading. It is the same name that the weather
+   * Puts the name of the staged location in the heading. It is the same name that the weather
    * widget would show, thus the page previews it before the save. A lookup that fails keeps the
    * last name, and does not make the heading empty.
    */
@@ -295,38 +293,46 @@ export default class extends Controller {
     this.describe(result.place || this.format(staged));
   }
 
-  /** Makes the badge, the two buttons, and the coordinates agree with the staged location. */
+  /** Makes the line below the heading, the two buttons, and the races agree with the staged location. */
   settle() {
     const pending = this.changed;
-    if (this.hasSaveTarget) this.saveTarget.disabled = !pending;
-    if (this.hasUndoTarget) this.undoTarget.disabled = !pending;
+    // ⚠️ A button that hides loses the focus. The panel then has none, and a Tab starts at the top.
+    const focused = this.actionsTarget.contains(document.activeElement);
+    this.actionsTarget.hidden = !pending;
+    if (!pending && focused) this.addressTarget.focus();
 
-    // Undo went back to no location. The caller already put back the line that the server
-    // rendered, and there are no coordinates to write over it.
-    if (!this.staged) return;
-
-    this.flag(pending ? "unsaved" : "saved");
-    this.report(this.format(this.staged));
+    this.markRace();
+    this.report(this.sentence(pending));
   }
 
   /**
-   * Writes the badge of one state.
-   * @param {string|object} state A name of STATE_VARIANTS, or the `{label, variant}` that the
-   *   server rendered, which Undo puts back when there is no stored location.
+   * @param {boolean} pending True when the staged location is not saved.
+   * @returns {string} The line below the heading.
    */
-  flag(state) {
-    if (!this.hasStateTarget) return;
+  sentence(pending) {
+    if (pending) return this.stored ? this.words("status.unsaved", { place: this.storedPlace }) : this.words("status.unsaved_first");
+    if (this.saved) return this.words(this.overriddenValue ? "status.just_saved_overridden" : "status.just_saved");
 
-    const label = typeof state === "string" ? this.words(`state.${state}`) : state.label;
-    const variant = typeof state === "string" ? STATE_VARIANTS[state] : state.variant;
-
-    this.stateTarget.textContent = label;
-    this.stateTarget.variant = variant;
+    return this.initial.status;
   }
 
-  /** @returns {string} The words of one key below the i18n table of this controller. */
-  words(key) {
-    return t(this.i18n, key);
+  /** Marks the race whose place is the staged location. */
+  markRace() {
+    this.raceTargets.forEach((race) => {
+      const { latitude, longitude } = race.dataset;
+      const on = this.staged !== null && this.key(this.pair(latitude, longitude)) === this.key(this.staged);
+      race.toggleAttribute("data-on", on);
+      race.querySelector("[data-selected]").hidden = !on;
+    });
+  }
+
+  /**
+   * @param {string} key
+   * @param {object} [values] The values that the sentence needs.
+   * @returns {string} The words of one key below the i18n table of this controller.
+   */
+  words(key, values) {
+    return t(this.i18n, key, values);
   }
 
   /** @returns {boolean} True if the staged location is different from the stored one. */
@@ -358,13 +364,13 @@ export default class extends Controller {
       });
 
       if (!response.ok) {
-        if (refusal) this.report(refusal);
+        if (refusal) this.fail(refusal);
         return null;
       }
 
       return await response.json();
     } catch {
-      if (refusal) this.report(this.words("unreachable"));
+      if (refusal) this.fail(this.words("unreachable"));
       return null;
     }
   }
@@ -386,19 +392,25 @@ export default class extends Controller {
       });
 
       if (!response.ok) {
-        this.report(refusal);
+        this.fail(refusal);
         return null;
       }
 
       return await response.json();
     } catch {
-      this.report(this.words("unreachable_save"));
+      this.fail(this.words("unreachable_save"));
       return null;
     }
   }
 
   describe(place) {
     if (this.hasPlaceTarget) this.placeTarget.textContent = place;
+  }
+
+  /** Shows a failure as a toast, and puts the line below the heading back. */
+  fail(message) {
+    toast(message, "danger");
+    this.report(this.sentence(this.changed));
   }
 
   report(message) {

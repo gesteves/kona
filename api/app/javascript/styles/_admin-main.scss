@@ -38,6 +38,13 @@
   }
 }
 
+// These pages go to each edge of the window.
+.admin-main:has(.card-editor, .map-editor, .location, .spam) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
 // Keeps a focused field and a toast clear of the action bar of a form.
 html:has(.action-bar) {
   scroll-padding-block-end: 7rem;

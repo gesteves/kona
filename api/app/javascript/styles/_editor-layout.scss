@@ -1,0 +1,82 @@
+// The layout that the card editor and the course map editor share: the bar with the title and the actions,
+// the picture, and the tabs with the settings next to it. Include it at the top of the block.
+@mixin editor-layout {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template: auto 1fr / minmax(0, 1fr) 24rem;
+
+  @media (width < 64rem) {
+    grid-template: auto auto 1fr / minmax(0, 1fr);
+  }
+
+  &__bar {
+    align-items: center;
+    border-block-end: 1px solid var(--admin-nav-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem var(--wa-space-m);
+    grid-column: 1 / -1;
+    padding: 0.875rem var(--wa-space-l);
+  }
+
+  &__heading {
+    align-items: center;
+    display: flex;
+    flex: 1 1 15rem;
+    gap: var(--wa-space-xs);
+    min-inline-size: 0;
+  }
+
+  &__title {
+    flex: 1 1 auto;
+    font-size: 1.5625rem;
+    line-height: 1.15;
+    margin: 0;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  // A square button with an icon only.
+  &__tool::part(button) {
+    aspect-ratio: 1;
+    block-size: 2.75rem;
+    font-size: 1.125rem;
+    padding: 0;
+  }
+
+  &__actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wa-space-xs);
+  }
+
+  &__settings {
+    border-inline-start: 1px solid var(--admin-nav-border);
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-inline-size: 0;
+    padding: 1.25rem var(--wa-space-l) var(--wa-space-xl);
+
+    @media (width < 64rem) {
+      border-inline-start: 0;
+    }
+  }
+
+  &__tabs {
+    --track-color: var(--admin-nav-border);
+
+    wa-tab::part(base) {
+      padding: 0.875rem;
+    }
+
+    &::part(body) {
+      padding-block-start: 1.25rem;
+    }
+
+    wa-tab-panel {
+      --padding: 0;
+    }
+  }
+}

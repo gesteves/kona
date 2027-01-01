@@ -217,6 +217,10 @@ Rails.application.routes.draw do
       get    "contentful/uploads/status" => "contentful_uploads#status",  as: :contentful_uploads_status
       delete "contentful/uploads/:id"    => "contentful_uploads#destroy", as: :contentful_upload,
              constraints: { id: /\h{32}/ }
+      post   "contentful/uploads/:id/retry" => "contentful_uploads#retry", as: :contentful_upload_retry,
+             constraints: { id: /\h{32}/ }
+      get    "contentful/uploads/:id/thumbnail" => "contentful_uploads#thumbnail", as: :contentful_upload_thumbnail,
+             constraints: { id: /\h{32}/ }
 
       # One picked file, before the owner submits the form. The page uploads each one at the moment
       # the owner picks it, and the form then carries the id.
@@ -231,7 +235,8 @@ Rails.application.routes.draw do
       # the path of the public form (POST /api/contact), and nothing here takes a submission.
       get    "spam"              => "spam#index",    as: :spam
       post   "spam/:id/not-spam" => "spam#not_spam", as: :spam_not_spam
-      delete "spam/:id"          => "spam#destroy",  as: :spam_message
+      get    "spam/:id"          => "spam#show",     as: :spam_message
+      delete "spam/:id"          => "spam#destroy",  as: nil
 
       # The GPX tracks, which Mapbox renders as static map images. `preview` and `download` proxy
       # the render and do not send the browser to Mapbox, because the Static Images API has the
@@ -244,6 +249,7 @@ Rails.application.routes.draw do
       get    "course-maps/:id"          => "course_maps#show",     as: :course_map
       patch  "course-maps/:id"          => "course_maps#update"
       delete "course-maps/:id"          => "course_maps#destroy"
+      post   "course-maps/:id/reset"    => "course_maps#reset",    as: :course_map_reset
       get    "course-maps/:id/preview"  => "course_maps#preview",  as: :course_map_preview
       get    "course-maps/:id/download" => "course_maps#download", as: :course_map_download
 

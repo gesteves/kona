@@ -126,6 +126,19 @@ RSpec.describe TrackLibrary do
     end
   end
 
+  describe "#reset_settings" do
+    it "gives the track the settings of its sport" do
+      source = track
+      library.stage(source)
+      first = library.find(source.id)["settings"]
+      library.update_settings(source.id, "padding_top" => 12)
+
+      library.reset_settings(source.id)
+
+      expect(library.find(source.id)["settings"]).to eq(first)
+    end
+  end
+
   describe "#statuses" do
     it "maps ids to statuses and nothing else" do
       id = library.stage(track)
