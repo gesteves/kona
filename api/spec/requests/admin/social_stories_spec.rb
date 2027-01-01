@@ -55,6 +55,33 @@ RSpec.describe "Admin Instagram stories", type: :request do
         end
       end
 
+      it "puts the photo of the query string in the two forms, with no framing, and opens on the post" do
+        get "/social", params: { photo: photos.first }
+
+        page = Nokogiri::HTML(response.body)
+        story = page.at_css('[data-type="story"] .social-story__photos')
+        expect(page.css('[data-type="post"] input[name="posts[][photos][]"]').map { |input| input["value"] }).to include(photos.first)
+        expect(story.css("input").map { |input| [ input["name"], input["value"].to_s ] })
+          .to eq([ [ "stories[][photo]", photos.first ], [ "stories[][zoom]", "" ], [ "stories[][x]", "" ], [ "stories[][y]", "" ] ])
+        expect(response.body).to match(/data-type="post" >/).and match(/data-type="story" hidden>/)
+      end
+
+      it "puts a photo that is gone in neither form" do
+        get "/social", params: { photo: "0" * 32 }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include("0" * 32)
+        expect(Nokogiri::HTML(response.body).css(".social-story__photos .story-photo")).to be_empty
+      end
+
+      it "puts the photo in the post form alone when the account cannot post a story" do
+        instagram(usable: false)
+        get "/social", params: { photo: photos.first }
+
+        expect(response.body.scan(%(value="#{photos.first}")).size).to eq(1)
+        expect(response.body).to include(%(name="posts[][photos][]" value="#{photos.first}"))
+      end
+
       it "has no Story choice without the Meta secrets" do
         instagram(configured: false, usable: false)
         get "/social", params: { type: "story" }

@@ -28,6 +28,8 @@ or at a date and a time. The Story form of the page posts photos to the Instagra
   The submit of an edit removes the old jobs and adds new ones with new keys. ⚠️ A network whose old job
   is gone has the post already, thus it gets no new job.
 - A story has no edit.
+- "Draft post" in the card editor opens this page with `?photo=<id>`. The photo goes in the post form and
+  in the Story form, and the owner selects one of them.
 - The preview is beside the form, and it shows one network at a time. The server makes its text at each
   pause of the owner. Do not make that text in the browser.
 - The two forms share `_action_bar.html.erb`. ⚠️ Its time fields are in the zone of the browser.

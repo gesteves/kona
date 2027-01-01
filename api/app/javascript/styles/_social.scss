@@ -406,6 +406,18 @@
   &__grip,
   &__remove {
     margin-block-start: calc((1lh - var(--wa-form-control-height)) / 2);
+
+    // The field is not beside them on a phone.
+    @media (width < 768px) {
+      margin-block-start: 0;
+    }
+  }
+
+  // ⚠️ The text is before this control in the document, and it takes the second row on a phone.
+  &__remove {
+    @media (width < 768px) {
+      grid-area: 1 / 4;
+    }
   }
 
   &__grip {
@@ -428,6 +440,10 @@
   &__media {
     margin-block-start: 1lh;
     position: relative;
+
+    @media (width < 768px) {
+      margin-block-start: 0;
+    }
   }
 
   &__image {
@@ -469,6 +485,10 @@
     flex-direction: column;
     gap: var(--wa-space-2xs);
     min-width: 0;
+
+    @media (width < 768px) {
+      grid-area: 2 / 1 / auto / -1;
+    }
   }
 
   // The Generate control, below the alt text field and not as wide as it.

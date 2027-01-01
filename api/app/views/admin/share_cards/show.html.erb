@@ -1,6 +1,6 @@
 <% if @card.ready? %>
   <% content_for :title, @card.page_title %>
-  <%= render "editor", card: @card, query: @query, instagram_account: @instagram_account %>
+  <%= render "editor", card: @card, query: @query %>
 <% else %>
   <%= render "layouts/page_header", title: @card.page_title, back: [ t(".back"), share_cards_path ] %>
 <% end %>

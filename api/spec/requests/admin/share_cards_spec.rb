@@ -240,15 +240,20 @@ RSpec.describe "Admin share cards", type: :request do
         expect(rows.first.text).to include("116", I18n.t("admin.js.card_choices.reorder", name: I18n.t("admin.share_cards.stats.load"), position: 1, count: 2))
       end
 
-      # The button of the story takes the place of the draft on a phone.
-      it "shows the story only with an Instagram account, and a draft in the menu only then" do
+      it "shows a draft button for each format but the stats ones, and no story button" do
         store.ready("i1", share_card_data)
-        get "/share-cards/i1"
-        expect(response.body).not_to include("share-card-story", "card-editor__action--menu", 'value="share-card-compose-story"')
+        ShareCardRenderer::FORMATS.each_key do |format|
+          store.save_settings("i1", { "format" => format })
+          get "/share-cards/i1"
 
-        allow(Instagram).to receive(:new).and_return(instance_double(Instagram, configured?: false, usable?: true, account_label: "@example"))
-        get "/share-cards/i1"
-        expect(response.body).to include('id="share-card-story"', "card-editor__action--menu", 'value="share-card-compose-story"', "@example")
+          page = Nokogiri::HTML(response.body)
+          shown = page.css(".card-editor__actions form:not([hidden])")
+          expected = ShareCardSettings::STATS_FORMATS.include?(format) ? [] : [ "/share-cards/i1/post/#{format}" ]
+          expect(shown.map { |form| form["action"] }).to eq(expected)
+          expect(shown.map { |form| form.text.strip }).to all(eq(words("show.compose")))
+          expect(page.css('.card-editor__actions [data-share-card-target="share"]').size).to eq(1)
+          expect(page.css(".card-editor__menu wa-dropdown-item").map { |item| item["value"] }).to eq([ "share-card-reset" ])
+        end
       end
 
       it "hides the controls that the stats format does not use, and has no maximum of stats" do
@@ -454,54 +459,6 @@ RSpec.describe "Admin share cards", type: :request do
 
         expect(response).to redirect_to("/share-cards/i1")
         expect(flash[:alert]).to eq(I18n.t("admin.share_cards.show.render_failed"))
-      end
-
-      describe "the Instagram story" do
-        let(:key) { "a" * 32 }
-        let(:png) { Vips::Image.black(108, 192, bands: 3).copy(interpretation: :srgb).pngsave_buffer }
-
-        before do
-          stub_env("INSTAGRAM_APP_ID" => "app-id", "INSTAGRAM_APP_SECRET" => "app-secret")
-          InstagramCredentials.store_account(access_token: "a-token", expires_in: 60.days.to_i, user_id: "1", username: "gtt")
-          InstagramStoryJob.jobs.clear
-          answer_with { |image_key| store.save_image(image_key, png) }
-        end
-
-        it "has a button on the 9:16 card only, and only with an account that can post" do
-          get "/share-cards/i1"
-          expect(response.body.scan('data-share-card-target="story"').size).to eq(1)
-          expect(response.body).to include(words("show.story_text", account: "@gtt"), 'action="/share-cards/i1/story"')
-
-          $redis.hset(InstagramCredentials::REDIS_KEY, "expires_at", 1.hour.ago.utc.iso8601)
-          get "/share-cards/i1"
-          expect(response.body).not_to include('data-share-card-target="story"', "/share-cards/i1/story")
-        end
-
-        it "posts the card with the settings of the page, one time for each key" do
-          2.times { post "/share-cards/i1/story?settings[title]=Mine", params: { key: key } }
-
-          expect(response).to redirect_to("/share-cards/i1")
-          expect(flash[:notice]).to eq(I18n.t("admin.share_cards.show.story_sent"))
-          expect(ShareCardRenderJob).to have_received(:perform_async).with("i1", "story", hash_including("title" => "Mine"), any_args)
-          expect(InstagramStoryJob.jobs.size).to eq(1)
-          photo, sent_key = InstagramStoryJob.jobs.first["args"]
-          expect(sent_key).to eq(key)
-          expect(SocialPhotos.new.fetch(photo)).to include(width: 108, height: 192)
-        end
-
-        it "posts nothing with no key, with no account, or with no image" do
-          post "/share-cards/i1/story"
-          expect(response).to have_http_status(:unprocessable_content)
-
-          answer_with { |image_key| store.fail_image(image_key) }
-          post "/share-cards/i1/story?settings[title]=Other", params: { key: key }
-          expect(flash[:alert]).to eq(I18n.t("admin.share_cards.show.render_failed"))
-
-          InstagramCredentials.clear
-          post "/share-cards/i1/story", params: { key: key }
-          expect(flash[:alert]).to eq(I18n.t("admin.share_cards.show.story_disconnected"))
-          expect(InstagramStoryJob.jobs).to be_empty
-        end
       end
 
       it "gives an error when the render fails, when no worker answers, and when the data is gone" do
