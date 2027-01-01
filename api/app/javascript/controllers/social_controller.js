@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus";
 import { i18nTable, t } from "../lib/i18n";
 import { hasLinks } from "../lib/markdown_links";
 import { MentionRows } from "../lib/mention_rows";
+import { PostSettings } from "../lib/post_settings";
 import { PreviewPanel } from "../lib/preview_panel";
 import { ScheduleFields } from "../lib/schedule_fields";
 import { toast } from "../lib/toast";
@@ -26,7 +27,8 @@ export default class extends Controller {
     "schedule", "scheduleFields", "date", "time", "timeZone",
     "mentions", "mentionRows", "mentionTemplate", "mention",
     "previewSwitcher", "previewSpinner", "previewBody", "previewEmpty",
-    "previewGroupTemplate", "previewRowTemplate", "removeDialog", "markdownNetwork", "topicField",
+    "previewGroupTemplate", "previewRowTemplate", "removeDialog", "markdownNetwork",
+    "settings", "settingsRow", "settingsLines",
   ];
   static values = { maxPosts: Number, previewUrl: String };
 
@@ -63,6 +65,14 @@ export default class extends Controller {
       words: this.words,
     });
 
+    this.settings = new PostSettings({
+      row: this.settingsRowTarget,
+      lines: this.settingsLinesTarget,
+      fields: this.settingsTarget,
+      networks: () => this.networks,
+      words: this.words,
+    });
+
     // The reason that `applyBlueskyOnly` turned each row off, by network key. ⚠️ A row with no
     // entry counts as null, thus the first `validate()` of a draft with no Markdown link and no
     // photo does nothing at all. Without that the restore branch would run at connect and untick
@@ -78,7 +88,8 @@ export default class extends Controller {
     // A Turbo restoration visit renders a snapshot that holds the values and no controller state.
     // Thus the schedule runs at connect and not at the first event only.
     Promise.all(
-      ["wa-radio-group", "wa-radio", "wa-checkbox", "wa-textarea", "wa-date-input", "wa-time-input", "wa-input"]
+      ["wa-radio-group", "wa-radio", "wa-checkbox", "wa-textarea", "wa-date-input", "wa-time-input", "wa-input",
+       "wa-select", "wa-switch", "wa-combobox"]
         .map((tag) => customElements.whenDefined(tag))
     ).then(() => {
       if (!this.element.isConnected) return;
@@ -338,7 +349,7 @@ export default class extends Controller {
     // ⚠️ It runs BEFORE `canPost`, which reads the ticks that this method can change.
     this.applyBlueskyOnly();
     // ⚠️ And AFTER it, because a Markdown link unticks and disables the Threads row.
-    this.applyTopic();
+    this.settings.update();
 
     this.submitTarget.disabled = !this.canPost;
     // ⚠️ A network that the owner unticks goes away at once, with no request.
@@ -403,17 +414,10 @@ export default class extends Controller {
     });
   }
 
-  /**
-   * Shows the topic field only while the Threads row can take a post and is ticked.
-   *
-   * ⚠️ It reads `disabled` as well as `checked`: a row with no account is disabled, and
-   * `applyBlueskyOnly` disables that row too. Thus that method runs first.
-   * ⚠️ It never clears the field. A topic that the owner wrote stays after an untick.
-   */
-  applyTopic() {
-    const box = this.networks.find((row) => row.value === this.topicFieldTarget.dataset.network);
-
-    this.topicFieldTarget.hidden = !(box && !box.disabled && box.checked);
+  /** Puts each post setting back to its default. ⚠️ A value that code writes fires no `input`. */
+  resetSettings() {
+    this.settings.reset();
+    this.validate();
   }
 
   /**
@@ -477,6 +481,7 @@ export default class extends Controller {
     if (posts.some((post) => this.postController(post)?.blocked)) return false;
 
     if (!this.networks.some((box) => box.checked && !box.disabled)) return false;
+    if (this.settings.incomplete) return false;
 
     // A moment that has passed is not incomplete: it means "post now".
     return !this.schedule.incomplete;

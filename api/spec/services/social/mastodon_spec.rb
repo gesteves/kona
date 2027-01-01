@@ -265,6 +265,37 @@ RSpec.describe Mastodon do
       )
     end
 
+    describe "the quote setting" do
+      # @return [Hash] The body of the status.
+      def body_of(**options)
+        body = nil
+        allow(HTTParty).to receive(:post) do |_url, request|
+          body = request[:body]
+          http_response({ id: "1", url: "https://mastodon.social/@me/1" })
+        end
+        post!(**options)
+        body
+      end
+
+      def store_version(version) = $redis.set("mastodon:api-version:mastodon.social", version)
+
+      it "goes with the visibility of the post" do
+        store_version(7)
+        expect(body_of(visibility: "unlisted", quote_policy: "followers"))
+          .to include(visibility: "unlisted", quote_approval_policy: "followers")
+      end
+
+      it "goes to an instance that this app did not ask yet" do
+        expect(body_of(quote_policy: "nobody")).to include(quote_approval_policy: "nobody")
+      end
+
+      it "stays out for an old instance, and for a post with none" do
+        expect(body_of).not_to have_key(:quote_approval_policy)
+        store_version(6)
+        expect(body_of(quote_policy: "nobody", idempotency_key: "3kabd")).not_to have_key(:quote_approval_policy)
+      end
+    end
+
     # ⚠️ It answers with the id as well as the URL. A thread names the status above it by its id.
     it "answers with the id and the URL of the status" do
       expect(post!).to eq({ "id" => "1", "url" => "https://mastodon.social/@me/1" })

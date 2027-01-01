@@ -62,6 +62,12 @@ class Threads < ApplicationService
   # The two characters that Meta refuses in a topic.
   TOPIC_FORBIDDEN = /[.&]/
 
+  # Who can reply to a post.
+  REPLY_CONTROLS = %w[everyone followers_only accounts_you_follow mentioned_only].freeze
+
+  # Meta refused a media container, with a 4xx status. A 5xx status is not a refusal.
+  class RefusedContainerError < RuntimeError; end
+
   # An emoji, for .post_length: a pictograph, a flag letter, or the keycap mark.
   EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/
 
@@ -129,11 +135,16 @@ class Threads < ApplicationService
   # @param topic [String, nil] The topic tag, with no "#".
   # @param photos [Array<Hash>] `[{ url:, alt: }, …]`, MAX_CAROUSEL_ITEMS at the most. Meta GETs
   #   each URL itself, thus each one must be public.
+  # @param reply_control [String, nil] One of REPLY_CONTROLS. Nil lets everyone reply.
+  # @param review_replies [Boolean] True to hide each reply until the owner approves it.
+  # @param share_to_instagram [Boolean] True to share the post to the Instagram story of the owner.
+  #   ⚠️ Give it for the first post of a thread only.
   # @return [String] The id of the post that Meta made.
   # @raise [PermanentError] When no usable account is connected, or when the post
   #   is empty or has too many photos. The job does not run again.
   # @raise [RuntimeError] At each other failure, thus the job does the work again.
-  def post!(text:, url: nil, idempotency_key:, reply_to_id: nil, topic: nil, photos: [])
+  def post!(text:, url: nil, idempotency_key:, reply_to_id: nil, topic: nil, photos: [],
+            reply_control: nil, review_replies: false, share_to_instagram: false)
     raise PermanentError, "Threads is not connected" unless connected?
     raise PermanentError, "The Threads token expired; connect the account again" if expired?
     if photos.length > MAX_CAROUSEL_ITEMS
@@ -149,14 +160,17 @@ class Threads < ApplicationService
     return published if published.present?
 
     container_id = container_for(text: text, url: url, key: idempotency_key,
-                                 reply_to_id: reply_to_id, topic: topic, photos: photos)
+                                 reply_to_id: reply_to_id, topic: topic, photos: photos,
+                                 reply_control: reply_control, review_replies: review_replies,
+                                 share_to_instagram: share_to_instagram)
     wait_for_container(container_id, key: idempotency_key)
-    published = publish_container(container_id)
+    published, share_status = publish_container(container_id)
 
     # ⚠️ It remembers the post and forgets the container only after Meta published it. To forget
     # the container earlier would let a retry make a second post.
     $redis.set(published_key(idempotency_key), published, ex: PUBLISHED_TTL)
     $redis.del(container_key(idempotency_key))
+    log_share(published, share_status) if share_to_instagram
     published
   end
 
@@ -169,12 +183,13 @@ class Threads < ApplicationService
   def published_key(key) = "threads:published:#{key}"
 
   # Gets the container that a previous attempt made, or makes one.
+  # @param fields [Hash] The arguments of #create_container.
   # @return [String] The container id.
-  def container_for(text:, url:, key:, reply_to_id: nil, topic: nil, photos: [])
+  def container_for(key:, **fields)
     stored = $redis.get(container_key(key))
     return stored if stored.present?
 
-    container_id = create_container(text: text, url: url, reply_to_id: reply_to_id, topic: topic, photos: photos)
+    container_id = create_container(**fields)
     $redis.set(container_key(key), container_id, ex: CONTAINER_TTL)
     container_id
   end
@@ -182,10 +197,11 @@ class Threads < ApplicationService
   # Makes the media container that gets published: TEXT with no photo, IMAGE with one, and
   # CAROUSEL with more.
   #
-  # ⚠️ The text, the topic, and the reply go on THIS container, and never on a carousel item.
+  # ⚠️ The text, the topic, the reply, and the settings go on THIS container, and never on a carousel item.
   # `link_attachment` is for a TEXT post only. The composer refuses photos and a link on one post.
   # @return [String] The container id.
-  def create_container(text:, url:, reply_to_id: nil, topic: nil, photos: [])
+  def create_container(text:, url:, reply_to_id: nil, topic: nil, photos: [], reply_control: nil,
+                       review_replies: false, share_to_instagram: false)
     body =
       case photos.length
       when 0 then { media_type: "TEXT" }
@@ -198,8 +214,33 @@ class Threads < ApplicationService
     # ⚠️ The reply goes on the CONTAINER and not on the publish. Meta reads it only here.
     # @see https://developers.facebook.com/documentation/threads/reference/publishing
     body[:reply_to_id] = reply_to_id if reply_to_id.present?
+    body[:reply_control] = reply_control if reply_control.present?
+    body[:enable_reply_approvals] = true if review_replies
 
-    make_container(body)
+    share_to_instagram ? make_shared_container(body) : make_container(body)
+  end
+
+  # Makes a container that also goes to the Instagram story.
+  #
+  # ⚠️ Meta refuses the full container when the account has no linked Instagram account. Thus a refusal
+  # makes the container again with no share: the post goes out, and only the share is lost.
+  # @return [String] The container id.
+  def make_shared_container(body)
+    make_container(body.merge(crossreshare_to_ig: true))
+  rescue RefusedContainerError => e
+    container_id = make_container(body)
+    Rails.logger.warn("Threads: posting with no share to the Instagram story: #{e.message}")
+    container_id
+  end
+
+  # Logs what Meta said about the share to the Instagram story.
+  #
+  # ⚠️ It never raises. The post is out, and a retry cannot share it again.
+  # @param status [String, nil] "SUCCESS" or "FAILED". Meta can also give nothing.
+  # @return [void]
+  def log_share(post_id, status)
+    level = status == "SUCCESS" ? :info : :warn
+    Rails.logger.public_send(level, "Threads: crossreshare_to_ig_status of #{post_id}: #{status || "none"}")
   end
 
   # @param photo [Hash] `{ url:, alt: }`.
@@ -233,7 +274,8 @@ class Threads < ApplicationService
     unless response.success?
       # ⚠️ It names the fields that it sent, and never their values: the text of a post is content
       # and it does not belong in an error report.
-      raise "Threads refused the container (#{body.keys.join(', ')}): #{error_message(response)}"
+      error = response.code.to_i.between?(400, 499) ? RefusedContainerError : RuntimeError
+      raise error, "Threads refused the container (#{body.keys.join(', ')}): #{error_message(response)}"
     end
 
     id = parse_json(response)&.dig(:id)
@@ -323,7 +365,8 @@ class Threads < ApplicationService
   end
 
   # Publishes a container.
-  # @return [String] The id of the post.
+  # @return [Array(String, String)] The id of the post, and the status of its share to the Instagram
+  #   story. The status is nil for a post with no share.
   def publish_container(container_id)
     response = HTTParty.post("#{API_URL}/#{@credentials.user_id}/threads_publish",
                              body: { creation_id: container_id,
@@ -331,9 +374,10 @@ class Threads < ApplicationService
                              timeout: REQUEST_TIMEOUT)
     raise "Threads refused to publish: #{error_message(response)}" unless response.success?
 
-    id = parse_json(response)&.dig(:id)
+    published = parse_json(response)
+    id = published&.dig(:id)
     raise "Threads gave no post id" if id.blank?
 
-    id
+    [ id, published[:crossreshare_to_ig_status].presence ]
   end
 end

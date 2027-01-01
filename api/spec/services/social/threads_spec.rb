@@ -436,6 +436,82 @@ RSpec.describe Threads do
         .with(a_string_ending_with("/threads"), hash_including(body: hash_including(:topic_tag)))
     end
 
+    describe "the post settings" do
+      let(:settings) { { reply_control: "followers_only", review_replies: true, share_to_instagram: true } }
+      let(:sent) { [] }
+      let(:share_status) { "SUCCESS" }
+      # The HTTP status for a container with the share.
+      let(:share_code) { 200 }
+
+      before do
+        allow(Rails.logger).to receive(:info)
+        allow(Rails.logger).to receive(:warn)
+        allow(HTTParty).to receive(:post) do |endpoint, options|
+          next http_response({ id: "post-1", crossreshare_to_ig_status: share_status }.compact) unless endpoint.end_with?("/threads")
+
+          body = options[:body]
+          sent << body.except(:access_token)
+          refused = body[:crossreshare_to_ig] && share_code != 200
+          refused ? http_response({ error: { message: "No Instagram account" } }, success: false, code: share_code) : http_response({ id: "container-#{sent.length}" })
+        end
+      end
+
+      def fields(body) = body.slice(:reply_control, :enable_reply_approvals, :crossreshare_to_ig)
+
+      it "sends none for the defaults" do
+        post!
+
+        expect(fields(sent.sole)).to be_empty
+      end
+
+      it "sends each one, and logs the status of the share" do
+        post!(**settings)
+
+        expect(fields(sent.sole)).to eq(reply_control: "followers_only", enable_reply_approvals: true, crossreshare_to_ig: true)
+        expect(Rails.logger).to have_received(:info).with(/crossreshare_to_ig_status of post-1: SUCCESS/)
+      end
+
+      it "sends them on the parent of a carousel, and not on its photos" do
+        photos = %w[a b].map { |name| { url: "https://example.test/#{name}.jpg", alt: "" } }
+        post!(url: nil, photos: photos, **settings)
+
+        expect(sent.map { |body| fields(body).size }).to eq([ 0, 0, 3 ])
+        expect(sent.last[:media_type]).to eq("CAROUSEL")
+      end
+
+      [ "FAILED", nil ].each do |status|
+        context "when the status of the share is #{status.inspect}" do
+          let(:share_status) { status }
+
+          it "logs it and keeps the post, thus the job does not retry" do
+            expect(post!(**settings)).to eq("post-1")
+            expect(Rails.logger).to have_received(:warn).with(/crossreshare_to_ig_status of post-1: #{status || "none"}/)
+            expect($redis.get(published_key)).to eq("post-1")
+          end
+        end
+      end
+
+      context "when Meta refuses the container, because no Instagram account is linked" do
+        let(:share_code) { 400 }
+
+        it "posts with no share, and keeps the other settings" do
+          expect(post!(**settings)).to eq("post-1")
+
+          expect(sent.map { |body| fields(body).keys }).to eq([ %i[reply_control enable_reply_approvals crossreshare_to_ig], %i[reply_control enable_reply_approvals] ])
+          expect(Rails.logger).to have_received(:warn).with(/posting with no share/)
+        end
+      end
+
+      context "when Meta has an outage" do
+        let(:share_code) { 503 }
+
+        it "raises, thus the retry asks for the share again" do
+          expect { post!(**settings) }.to raise_error(/refused the container/)
+          expect(sent.length).to eq(1)
+        end
+      end
+    end
+
     it "publishes the container it made, and answers with the id of the post" do
       expect(post!).to eq("post-1")
 

@@ -22,8 +22,18 @@ RSpec.describe ThreadsPostJob do
     described_class.new.perform([ post("3kabc", "Read this", url) ])
 
     expect(threads).to have_received(:post!)
-      .with(text: "Read this", url: url, idempotency_key: "3kabc", reply_to_id: nil, topic: nil, photos: [])
+      .with(text: "Read this", url: url, idempotency_key: "3kabc", reply_to_id: nil, topic: nil, photos: [],
+            reply_control: nil, review_replies: false, share_to_instagram: false)
     expect(open_graph).not_to have_received(:fetch)
+  end
+
+  # ⚠️ A job from before the post settings has none of these keys, and the example above gives it none.
+  it "gives each setting of the post to Threads" do
+    described_class.new.perform([ post("3kabc", "Hi").merge("reply_control" => "followers_only", "review_replies" => true,
+                                                            "share_to_instagram" => true) ])
+
+    expect(threads).to have_received(:post!)
+      .with(hash_including(reply_control: "followers_only", review_replies: true, share_to_instagram: true))
   end
 
   # ⚠️ Meta takes one topic for each post, thus the composer sends the same one with every post of

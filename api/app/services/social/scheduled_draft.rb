@@ -10,7 +10,11 @@ class ScheduledDraft
   # @!attribute mentions [Array<Hash>] As `SocialDraft#mention_rows`.
   # @!attribute networks [Array<String>] The key of each network of the post.
   # @!attribute topic [String]
-  Saved = Data.define(:posts, :mentions, :networks, :topic)
+  # @!attribute settings [Hash, nil] As `SocialSettings#to_h`.
+  Saved = Data.define(:posts, :mentions, :networks, :topic, :settings) do
+    # ⚠️ A draft from before the post settings has none, and it must still open.
+    def initialize(settings: nil, **rest) = super
+  end
 
   # Keeps a draft until its post goes out.
   # @param id [String] The id of its ScheduledPost.
@@ -18,7 +22,8 @@ class ScheduledDraft
   # @param networks [Array<String>] The networks that got a job.
   # @param at [Time] The time of the post.
   def self.save(id, draft, networks:, at:)
-    saved = Saved.new(posts: draft.posts, mentions: draft.mention_rows, networks: networks, topic: draft.topic)
+    saved = Saved.new(posts: draft.posts, mentions: draft.mention_rows, networks: networks, topic: draft.topic,
+                      settings: draft.settings.to_h)
     $redis.set(key_for(id), saved.to_h.to_json, ex: [ (at - Time.current).ceil, 1 ].max)
   end
 

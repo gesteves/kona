@@ -9,6 +9,7 @@ class BlueskyPostJob < SocialPostJob
 
   # @param posts [Array<Hash>] `[{ "key" =>, "text" =>, "link" =>, "photos" => }, …]`, the whole
   #   thread. `photos` is `[{ "id" =>, "alt" => }, …]` and it is absent from a post with none.
+  #   `replies` and `quotes` are absent for the defaults. Refer to SocialSettings#payload.
   # @param index [Integer] Which post of that list this job writes.
   # @param reply [Hash, nil] `{ "root" =>, "parent" => }` of the post above, or nil for the first.
   def perform(posts, index = 0, reply = nil)
@@ -40,7 +41,8 @@ class BlueskyPostJob < SocialPostJob
       text = post["text"]
     end
 
-    written = Bluesky.new.post!(rkey: post["key"], text: text, card: embed, reply: reply, photos: photos)
+    written = Bluesky.new.post!(rkey: post["key"], text: text, card: embed, reply: reply, photos: photos,
+                                replies: post["replies"], quotes: post.fetch("quotes", true))
     Rails.logger.info("BlueskyPostJob: posted #{index + 1}/#{posts.length} at #{written['url']}")
 
     enqueue_next(posts, index + 1, next_reply(reply, written))

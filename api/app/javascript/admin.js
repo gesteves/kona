@@ -54,7 +54,7 @@ import "@web.awesome.me/webawesome-pro/dist/components/toast/toast.js";
 import "@web.awesome.me/webawesome-pro/dist/components/textarea/textarea.js";
 import "@web.awesome.me/webawesome-pro/dist/components/checkbox/checkbox.js";
 import "@web.awesome.me/webawesome-pro/dist/components/checkbox-group/checkbox-group.js";
-// The Threads topic field of the Posts page.
+// The Threads topic, in the post settings of the Posts page.
 import "@web.awesome.me/webawesome-pro/dist/components/combobox/combobox.js";
 // The schedule fields of the Posts page.
 import "@web.awesome.me/webawesome-pro/dist/components/date-input/date-input.js";

@@ -884,6 +884,28 @@ RSpec.describe "Admin posts", type: :request do
       expect(response.body).not_to include('data-type="story"')
     end
 
+    it "opens the post settings again" do
+      submit(settings: { bluesky: { reply: "some", who: %w[mentioned], quotes: "0" }, threads: { review: "1" } })
+      get "/social", params: { edit: schedule }
+
+      expect(response.body).to match(/name="settings\[bluesky\]\[reply\]"[^>]*value="some"/)
+      expect(response.body).to match(/value="mentioned"[^>]*\schecked>/)
+      expect(response.body).not_to match(/value="followers" size[^>]*\schecked>/)
+      expect(response.body).not_to match(/<wa-switch name="settings\[bluesky\]\[quotes\]"[^>]*\schecked>/)
+      expect(response.body).to match(/<wa-switch name="settings\[threads\]\[review\]"[^>]*\schecked>/)
+    end
+
+    # ⚠️ A draft from before the post settings holds none.
+    it "opens a draft with no settings, with the defaults" do
+      id = scheduled_id
+      key = "#{ScheduledDraft::KEY_PREFIX}#{id}"
+      $redis.set(key, JSON.parse($redis.get(key)).except("settings").to_json)
+      get "/social", params: { edit: id }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to match(/name="settings\[bluesky\]\[reply\]"[^>]*value="anyone"/)
+    end
+
     it "replaces the jobs and the draft" do
       id = scheduled_id
       submit(text: "New words", networks: %w[bluesky mastodon], replaces: id)
@@ -1229,12 +1251,12 @@ RSpec.describe "Admin posts", type: :request do
     end
   end
 
-  # ⚠️ The field shows only while the Threads row can take a post and is ticked. The server
+  # ⚠️ The section of a network shows only while its row can take a post and is ticked. The server
   # renders that state, thus it does not show for a moment before the Stimulus controller runs.
-  describe "GET /social with the topic field" do
+  describe "GET /social with the post settings" do
     before { sign_in_as(email: owner_email) }
 
-    it "shows the field when Threads is connected" do
+    it "shows the topic when Threads is connected" do
       connect(bluesky: false, mastodon: false, threads: true)
 
       get "/social"
@@ -1243,15 +1265,86 @@ RSpec.describe "Admin posts", type: :request do
       SocialPresenter::TOPICS.each do |option|
         expect(response.body).to include(%(<wa-option value="#{option}"))
       end
-      expect(response.body).not_to match(/class="social__topic"[^>]*hidden/)
+      expect(response.body).not_to match(/data-network="threads" hidden/)
     end
 
-    it "hides the field when Threads has no account" do
+    it "has a section for each connected network only, and starts from the defaults" do
       connect(bluesky: true, mastodon: false, threads: false)
 
       get "/social"
 
-      expect(response.body).to match(/class="social__topic"[^>]*hidden/)
+      expect(response.body).to include('data-network="bluesky"', I18n.t("admin.js.social.settings.default"))
+      expect(response.body).not_to include('data-network="threads"')
+      expect(response.body).not_to include('data-network="mastodon"')
+      expect(response.body).to match(/name="settings\[bluesky\]\[reply\]"[^>]*value="anyone"/)
+      expect(response.body).not_to match(/data-social-target="settingsRow" hidden/)
+    end
+
+    it "hides the row when no network is connected" do
+      connect(bluesky: false, mastodon: false, threads: false)
+
+      get "/social"
+
+      expect(response.body).to match(/data-social-target="settingsRow" hidden/)
+    end
+
+    # ⚠️ A page load must not wait for the instance, thus a job asks it.
+    it "asks the instance for its version one time, and hides the quotes of an old one" do
+      connect(bluesky: false, mastodon: true, threads: false)
+      allow_any_instance_of(Mastodon).to receive(:connected?).and_return(true)
+      MastodonVersionJob.clear
+
+      allow_any_instance_of(Mastodon).to receive(:quote_policy?).and_return(nil)
+      get "/social"
+      expect(response.body).to include('name="settings[mastodon][quotes]"')
+      expect(MastodonVersionJob.jobs.size).to eq(1)
+
+      allow_any_instance_of(Mastodon).to receive(:quote_policy?).and_return(false)
+      get "/social"
+      expect(response.body).not_to include('name="settings[mastodon][quotes]"')
+      expect(response.body).to include('name="settings[mastodon][visibility]"')
+      expect(MastodonVersionJob.jobs.size).to eq(1)
+    end
+  end
+
+  describe "POST /social with post settings" do
+    let(:settings) do
+      { bluesky: { reply: "nobody", quotes: "0" }, mastodon: { visibility: "private" }, threads: { reply: "followers_only", instagram: "1" } }
+    end
+
+    before do
+      sign_in_as(email: owner_email)
+      connect(bluesky: true, mastodon: true, threads: true)
+    end
+
+    def submit(**options)
+      post "/social", params: { posts: [ { text: "One", link: "" }, { text: "Two", link: "" } ],
+                                networks: %w[bluesky mastodon threads], settings: settings, **options }
+    end
+
+    it "gives each job its settings, and the thread-level ones to the first post only" do
+      submit
+
+      extra = ->(job) { job.jobs.sole["args"].first.map { |entry| entry.except("key", "text", "link", "photos", "topic") } }
+      expect(extra.(BlueskyPostJob)).to eq([ { "replies" => [], "quotes" => false }, { "quotes" => false } ])
+      expect(extra.(MastodonPostJob)).to eq([ { "visibility" => "private", "quote_policy" => "nobody" } ] * 2)
+      expect(extra.(ThreadsPostJob)).to eq([ { "reply_control" => "followers_only", "share_to_instagram" => true }, { "reply_control" => "followers_only" } ])
+    end
+
+    it "refuses a value that the page does not offer, and adds no job" do
+      submit(settings: { threads: { reply: "x" } })
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include(ERB::Util.html_escape(I18n.t("admin.social.errors.bad_settings")))
+      expect(ThreadsPostJob.jobs).to be_empty
+    end
+
+    it "keeps the settings in the form after a refusal" do
+      submit(posts: [ { text: "x" * 301, link: "" } ])
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to match(/name="settings\[bluesky\]\[reply\]"[^>]*value="nobody"/)
+      expect(response.body).to match(/name="settings\[mastodon\]\[quotes\]"[^>]*value="nobody"[^>]*disabled/m)
     end
   end
 

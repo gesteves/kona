@@ -24,8 +24,17 @@ RSpec.describe MastodonPostJob do
     described_class.new.perform([ post("3kabc", "Read this", url) ])
 
     expect(mastodon).to have_received(:post!)
-      .with(text: "Read this", url: url, idempotency_key: "3kabc", in_reply_to_id: nil, photos: [])
+      .with(text: "Read this", url: url, idempotency_key: "3kabc", in_reply_to_id: nil, photos: [],
+            visibility: "public", quote_policy: nil)
     expect(open_graph).not_to have_received(:fetch)
+  end
+
+  # ⚠️ A job from before the post settings has neither key. The example above gives it a public post, and
+  # the default quote setting of the account.
+  it "gives the visibility and the quote setting of the post to Mastodon" do
+    described_class.new.perform([ post("3kabc", "Hi").merge("visibility" => "private", "quote_policy" => "nobody") ])
+
+    expect(mastodon).to have_received(:post!).with(hash_including(visibility: "private", quote_policy: "nobody"))
   end
 
   it "posts with no link at all" do
