@@ -8,7 +8,8 @@ const HTML = `
     <h2 data-location-map-target="place">Stored</h2>
     <p data-location-map-target="status"></p>
     <input data-location-map-target="address" value="Kona">
-    <button data-location-map-target="save"></button>
+    <div data-location-map-target="actions" hidden><button data-location-map-target="save"></button></div>
+    <button data-location-map-target="race" data-latitude="19" data-longitude="-155"><span data-selected hidden></span></button>
   </div>`;
 
 describe("location-map", () => {
@@ -33,6 +34,17 @@ describe("location-map", () => {
 
     expect(controller.staged).toEqual([ 19, -155 ]);
     expect(place.textContent).toBe("Kona");
+    expect(controller.actionsTarget.hidden).toBe(false);
+    expect(document.querySelector("[data-selected]").hidden).toBe(false);
+  });
+
+  it("removes the mark of a race and the buttons after an undo", async () => {
+    controller.stage(19, -155, { place: "Kona" });
+    controller.undo();
+
+    expect(place.textContent).toBe("Stored");
+    expect(controller.actionsTarget.hidden).toBe(true);
+    expect(document.querySelector("[data-selected]").hidden).toBe(true);
   });
 
   it("ignores a search that ends after a move of the pin", async () => {
@@ -51,7 +63,7 @@ describe("location-map", () => {
     await settle();
 
     expect(place.textContent).toBe("Saved");
-    expect(controller.saveTarget.disabled).toBe(true);
+    expect(controller.actionsTarget.hidden).toBe(true);
   });
 
   it("keeps the name of the new pin when a save ends after a move", async () => {
@@ -63,6 +75,6 @@ describe("location-map", () => {
 
     expect(place.textContent).toBe("Second");
     expect(controller.storedPlace).toBe("First, saved");
-    expect(controller.saveTarget.disabled).toBe(false);
+    expect(controller.actionsTarget.hidden).toBe(false);
   });
 });

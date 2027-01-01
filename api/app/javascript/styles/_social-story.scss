@@ -1,21 +1,120 @@
-// The Story form of the Social media page: a grid of 9:16 frames, each with one photo.
+// The Story form of the Posts page: a grid of 9:16 frames, each with one photo.
 .social-story {
-  &__photos {
-    display: grid;
-    gap: var(--wa-space-l) var(--wa-space-m);
-    grid-template-columns: repeat(auto-fill, minmax(min(12rem, 45%), 1fr));
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1.25rem;
 
-    // ⚠️ With no photo, it must not add a second gap to the stack.
-    &:not(:has(.story-photo)) {
-      display: none;
+  &__account {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.875rem;
+  }
+
+  &__icon {
+    color: var(--admin-color-heading);
+    display: flex;
+
+    svg {
+      block-size: 1.625rem;
+      inline-size: 1.625rem;
     }
   }
+
+  &__about {
+    flex: 1 1 16rem;
+
+    strong {
+      color: var(--admin-color-heading);
+    }
+
+    p {
+      color: var(--wa-color-text-quiet);
+      margin: 0;
+    }
+  }
+
+  &__count,
+  &__hint {
+    color: var(--wa-color-text-quiet);
+    margin: 0;
+  }
+
+  &__count {
+    font-size: var(--wa-font-size-s);
+  }
+
+  &__grid {
+    counter-reset: story;
+    display: grid;
+    gap: 1.75rem 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(14.25rem, 45%), 1fr));
+  }
+
+  // The photos and the picker share one grid.
+  &__photos {
+    display: contents;
+  }
+
+  // ⚠️ The top space is the height of the bar of a photo, thus the dropzone lines up with the frames.
+  &__picker {
+    min-width: 0;
+    padding-block-start: calc(var(--story-tool-size) + 0.625rem);
+
+    &[hidden] {
+      display: none;
+    }
+
+    // ⚠️ The label is for a screen reader, and it must take no height.
+    &::part(form-control-label) {
+      block-size: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+      position: absolute;
+    }
+
+    &::part(dropzone) {
+      aspect-ratio: 9 / 16;
+      background-color: var(--wa-color-surface-lowered);
+      border: 2px dashed var(--admin-nav-border);
+      border-radius: 0.75rem;
+      box-sizing: border-box;
+      padding: var(--wa-space-m);
+    }
+  }
+
+  &__dropzone {
+    align-items: center;
+    color: var(--admin-color-heading);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+
+    svg {
+      block-size: 1.625rem;
+      inline-size: 1.625rem;
+    }
+  }
+
+  // It looks like an outlined button of Web Awesome.
+  &__choose {
+    border: 1px solid var(--wa-color-neutral-border-loud);
+    border-radius: var(--wa-form-control-border-radius);
+    font-size: var(--wa-font-size-s);
+    font-weight: var(--wa-font-weight-action);
+    padding: var(--wa-space-2xs) var(--wa-space-s);
+  }
+
+  // The size of the tools of a photo.
+  --story-tool-size: 2.25rem;
 }
 
 .story-photo {
   display: flex;
   flex-direction: column;
-  gap: var(--wa-space-xs);
+  counter-increment: story;
+  gap: 0.625rem;
   min-width: 0;
 
   &--dragging {
@@ -24,15 +123,24 @@
 
   &__bar {
     align-items: center;
+    block-size: var(--story-tool-size);
     display: flex;
+    gap: 2px;
+  }
+
+  // ⚠️ The stylesheet counts the photos, thus a drag needs no code for the numbers.
+  &__number {
+    color: var(--admin-color-heading);
+    flex: 1 1 auto;
+    font-size: 1.125rem;
+
+    &::before {
+      content: counter(story);
+    }
   }
 
   &__grip {
     cursor: grab;
-  }
-
-  &__remove {
-    margin-inline-start: auto;
   }
 
   // ⚠️ <wa-button> makes a square icon button only for a <wa-icon> child, and this app never uses it.
@@ -44,8 +152,8 @@
 
   &__frame {
     aspect-ratio: 9 / 16;
-    background: var(--wa-color-surface-lowered);
-    border-radius: var(--wa-border-radius-m);
+    background: var(--color-oxford-blue);
+    border-radius: 0.75rem;
     container-type: inline-size;
     overflow: hidden;
     position: relative;

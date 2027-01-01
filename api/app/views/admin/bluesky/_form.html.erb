@@ -1,0 +1,24 @@
+<%# The form that connects the app. It is on the Connected apps page, and on the page of the app, which
+    shows it again after a refusal. `cancel` is true when the reveal controller opens it. %>
+<%= form_with url: bluesky_connection_path, method: :post, class: "wa-stack wa-gap-m" do %>
+  <wa-input name="handle" label="<%= t("admin.bluesky.show.handle") %>" value="<%= local_assigns[:handle] %>" autocomplete="off"
+            placeholder="<%= t("admin.bluesky.show.handle_placeholder") %>" required>
+  </wa-input>
+
+  <%# ⚠️ The page never renders the stored password into the field. It only says if a password %>
+  <%# exists. %>
+  <wa-input type="password" name="app_password" label="<%= t("admin.bluesky.show.password") %>" autocomplete="off"
+            placeholder="<%= t("admin.bluesky.show.password_placeholder") %>" password-toggle required
+            hint="<%= local_assigns[:stored] ? t("admin.bluesky.show.password_hint") : t("admin.bluesky.show.password_help") %>">
+  </wa-input>
+
+  <div class="wa-cluster wa-gap-s">
+    <wa-button type="submit" variant="brand" appearance="accent">
+      <%= slotted_icon_svg("classic", "light", "link") %>
+      <%= t("admin.bluesky.show.connect") %>
+    </wa-button>
+    <% if local_assigns[:cancel] %>
+      <wa-button type="button" appearance="plain" variant="neutral" data-action="click->reveal#close"><%= t("admin.actions.cancel") %></wa-button>
+    <% end %>
+  </div>
+<% end %>

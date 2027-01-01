@@ -30,6 +30,17 @@ RSpec.describe SpamQuarantine do
     end
   end
 
+  describe "#next_expiry" do
+    it "gives the time that the oldest message goes away" do
+      expect(described_class.new.next_expiry).to be_nil
+
+      oldest = Time.now.utc.floor - 5.days
+      seed(id: "a", received_at: oldest + 1.day)
+      seed(id: "b", received_at: oldest)
+      expect(described_class.new.next_expiry).to eq(oldest + described_class::RETENTION)
+    end
+  end
+
   describe "#store" do
     it "writes the submission under a generated id and returns it" do
       id = described_class.new.store(name: "Ivan", email: "ivan@example.com",

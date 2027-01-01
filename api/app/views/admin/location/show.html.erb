@@ -1,121 +1,95 @@
-<%= render "layouts/page_header", title: t("admin.pages.location"), lead: t(".lead") %>
+<% content_for :title, t("admin.pages.location") %>
 
-<% unless @location.configured? %>
-  <wa-callout variant="warning">
-    <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
-    <%= t(".no_token_html", variable: tag.code("MAPBOX_ACCESS_TOKEN")) %>
-  </wa-callout>
-<% end %>
-
-<% if @location.overridden? %>
-  <wa-callout variant="warning">
-    <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
-    <%= t(".overridden_html", variable: tag.code("LOCATION"), value: @location.override_summary) %>
-  </wa-callout>
-<% end %>
-
-<%# There are three ways to set a location: an address, a race, or the pin. All three only **stage**
-    a location. Save is the one control that writes, and it stays off until the staged location is
-    different from the stored one. %>
+<%# There are four ways to set a location: an address, a race, the location of the browser, or the pin.
+    Each one only **stages** a location. Save is the one control that writes, and it shows only when the
+    staged location is different from the stored one. %>
 <div class="location" data-controller="location-map"
-     data-admin-i18n="<%= admin_i18n_data("admin.js.location", state: "admin.location.state") %>"
+     data-admin-i18n="<%= admin_i18n_data("admin.js.location", status: "admin.location.status") %>"
      data-location-map-token-value="<%= @location.map_token %>"
      data-location-map-style-value="<%= @location.map_style %>"
      data-location-map-latitude-value="<%= @location.latitude %>"
      data-location-map-longitude-value="<%= @location.longitude %>"
+     data-location-map-overridden-value="<%= @location.overridden? %>"
      data-location-map-center-value="<%= @location.center.to_json %>"
      data-location-map-zoom-value="<%= @location.zoom %>"
      data-location-map-save-url-value="<%= @location.save_path %>"
      data-location-map-lookup-url-value="<%= @location.lookup_path %>">
 
-  <div class="location__controls">
-    <div class="location__summary">
-      <%# The name that the weather widget would show for these coordinates. The code makes it again
-          at each new staged location. The status line says if the app stored that location. %>
-      <h2 class="location__place wa-heading-l" data-location-map-target="place"><%= @location.heading %></h2>
-      <%# The badge is the answer of the page to "did the app store this?". Thus it is with the
-          coordinates, and not in the label of the button. `aria-live` is on the line and not on the
-          badge, because the two together are the message. %>
-      <p class="location__status wa-caption-s" aria-live="polite">
-        <wa-badge class="location__state" variant="<%= @location.state_variant %>" appearance="outlined"
-                  data-location-map-target="state"><%= @location.state_label %></wa-badge>
-        <span data-location-map-target="status"><%= @location.details %></span>
-      </p>
+  <%# ⚠️ The parent is the sticky element, and not the map. Mapbox GL JS gives its own `position` to the
+      element below, and its stylesheet loads after ours. %>
+  <div class="location__view">
+    <%# This is empty, on purpose. Mapbox GL JS fills it. The code removes each element in it with the
+        map, before Turbo caches the page. %>
+    <div class="location__map" data-location-map-target="map"></div>
+  </div>
 
-      <%# Both are off at the first render, because nothing is staged. The controller sets both on
-          when the staged location becomes different from the stored one, and off again after a
-          successful save and after Undo. Each label is one word, thus neither one looks like the
-          larger action. %>
-      <div class="location__actions">
-        <wa-button class="location__save" variant="brand" appearance="accent" disabled
-                   data-location-map-target="save" data-action="click->location-map#save">
-          <%= slotted_icon_svg("classic", "light", "floppy-disk") %>
+  <section class="location__panel">
+    <div class="location__summary">
+      <%# The name that the weather widget would show for the staged location. %>
+      <h1 class="location__place" data-location-map-target="place"><%= @location.heading %></h1>
+      <p class="location__status" aria-live="polite" data-location-map-target="status"><%= @location.status %></p>
+
+      <div class="location__actions" data-location-map-target="actions" hidden>
+        <wa-button variant="brand" appearance="accent" data-action="click->location-map#save" data-location-map-target="save">
           <%= t(".save") %>
         </wa-button>
-
-        <wa-button appearance="outlined" disabled
-                   data-location-map-target="undo" data-action="click->location-map#undo">
-          <%= slotted_icon_svg("classic", "light", "arrow-rotate-left") %>
-          <%= t(".undo") %>
-        </wa-button>
+        <wa-button appearance="outlined" variant="neutral" data-action="click->location-map#undo"><%= t(".undo") %></wa-button>
       </div>
     </div>
 
-    <wa-divider></wa-divider>
+    <% unless @location.configured? %>
+      <wa-callout class="location__warning" variant="warning">
+        <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
+        <%= t(".no_token_html", variable: tag.code("MAPBOX_ACCESS_TOKEN")) %>
+      </wa-callout>
+    <% end %>
+
+    <% if @location.overridden? %>
+      <wa-callout class="location__warning" variant="warning">
+        <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
+        <%= t(".overridden_html", variable: tag.code("LOCATION"), value: @location.override_summary) %>
+      </wa-callout>
+    <% end %>
 
     <%# This is a true <form>, thus Enter in the field submits it. But it never reaches the network by
-        itself: the controller stops the submit and posts the address to the same action that a pin
-        uses. There is no path with no JavaScript to keep, because without JavaScript this page has
-        no map. %>
+        itself: the controller stops the submit and asks the lookup action. %>
     <form class="location__search" data-action="submit->location-map#search">
       <wa-input name="address" label="<%= t(".address") %>" placeholder="<%= t(".address_placeholder") %>"
                 autocomplete="off" enterkeyhint="go" data-location-map-target="address">
-      </wa-input>
-
-      <%# This is outlined and not accent: it stages a location, as each other control here does,
-          and the one accent button on the page must be the button that writes. %>
-      <wa-button class="location__go" type="submit" appearance="outlined">
         <%= slotted_icon_svg("classic", "light", "magnifying-glass") %>
-        <%= t(".go") %>
+      </wa-input>
+      <wa-button class="location__here" type="button" appearance="outlined" variant="neutral" data-action="click->location-map#locate">
+        <%= raw icon_svg("classic", "light", "location-crosshairs") %>
+        <span class="wa-visually-hidden"><%= t(".here") %></span>
       </wa-button>
     </form>
 
     <% if @location.races.any? %>
-      <%# This is in the condition: with no race ahead, there are no two parts to separate. %>
-      <wa-divider></wa-divider>
-
       <section class="location__races" aria-labelledby="hed-races">
-        <h2 class="location__races-heading wa-heading-s" id="hed-races"><%= t(".races") %></h2>
+        <h2 class="location__races-heading" id="hed-races"><%= t(".races") %></h2>
 
         <%# The coordinates are on the button, and the code does not make them again: they come from
             Contentful, thus a shortcut puts the pin at the exact place that the race card gives. %>
-        <ul class="plain-list wa-stack wa-gap-2xs">
+        <ul class="plain-list">
           <% @location.races.each do |race| %>
-            <li>
-              <wa-button class="location__race" appearance="outlined"
+            <li class="location__race-item">
+              <wa-button class="location__race" appearance="plain" variant="neutral"
+                         data-location-map-target="race"
                          data-action="click->location-map#useRace"
                          data-latitude="<%= race.latitude %>"
                          data-longitude="<%= race.longitude %>">
-                <span class="location__race-title"><%= race.title %></span>
-                <span class="location__race-detail">
-                  <%= race.on %><% if race.place.present? %> · <%= race.place %><% end %>
+                <span class="location__race-body">
+                  <span class="location__race-title"><%= race.title %></span>
+                  <span class="location__race-detail"><%= race.place %></span>
                 </span>
+                <span class="location__race-detail"><%= race.on %></span>
+                <%# ⚠️ ARIA on the button does nothing, thus the state is in its words. %>
+                <span class="wa-visually-hidden" data-selected hidden><%= t(".selected") %></span>
               </wa-button>
             </li>
           <% end %>
         </ul>
       </section>
     <% end %>
-  </div>
-
-  <%# The parent element is the sticky one, and it must be. ⚠️ Mapbox GL JS adds `mapboxgl-map` to
-      the element below and loads its stylesheet at run time, *after* ours. Thus its
-      `.mapboxgl-map { position: relative }` wins over a `position: sticky` with the same
-      specificity, because of the order. Our `top` then becomes a plain relative offset that moves
-      the map down. %>
-  <div class="location__view">
-    <%# This is empty, on purpose. Mapbox GL JS fills it, and that includes the Geolocation button.
-        The code removes each element in it with the map, before Turbo caches the page. %>
-    <div class="location__map" data-location-map-target="map"></div>
-  </div>
+  </section>
 </div>

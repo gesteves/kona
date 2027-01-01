@@ -2,7 +2,7 @@ require "sidekiq/api"
 
 # Builds the web site again and deploys it. It sends a GitHub `repository_dispatch`, and
 # .github/workflows/web.yml waits for that event. There are three callers, and each one has its own
-# event type: the Contentful webhook, POST /api/build, and the Republish dialog of the admin. They
+# event type: the Contentful webhook, POST /api/build, and the Republish form of the admin. They
 # build in the same way. The types let the Slack notification of the deploy name the cause.
 #
 # A publish of many entries sends more than one event, and the cancel-in-progress concurrency of the
@@ -40,7 +40,7 @@ class SiteBuildJob < ApplicationJob
     !!$redis.set(TRIGGER_LOCK_KEY, "1", nx: true, ex: TRIGGER_LOCK_TTL.to_i)
   end
 
-  # The window that makes a burst of asset publishes one build. The media uploader sends one
+  # The window that makes a burst of asset publishes one build. The Images page sends one
   # publish for each image. Without the window, each one starts a workflow run, and
   # `cancel-in-progress` in web.yml then stops all but the last. Those runs cost Actions minutes
   # and write a Slack line each.
@@ -51,7 +51,7 @@ class SiteBuildJob < ApplicationJob
   #
   # ⚠️ This is not `claim_trigger_lock` and not `schedule_in`. The trigger lock makes a publish
   # inside its window go away with no message, which this caller must never do. `schedule_in` owns
-  # the one scheduled slot of the Republish dialog, and an asset publish must not cancel a
+  # the one scheduled slot of the Republish form, and an asset publish must not cancel a
   # republish that the owner asked for.
   # ⚠️ It cancels nothing, thus no publish is lost: the build runs after the publish that opened
   # the window and after each publish that joined it. A steady stream of publishes cannot push the
@@ -93,6 +93,36 @@ class SiteBuildJob < ApplicationJob
     return false if jid.blank?
 
     !!Sidekiq::ScheduledSet.new.find_job(jid)&.delete
+  end
+
+  # The time of the last deploy that completed. The deploy job of web.yml reports it, thus it covers
+  # a push of code also, which this job never starts.
+  PUBLISHED_AT_KEY = "build:published_at".freeze
+  PUBLISHED_AT_TTL = 90.days
+
+  # Records that the web site was published now.
+  # @return [void]
+  def self.record_published
+    $redis.set(PUBLISHED_AT_KEY, Time.now.utc.iso8601, ex: PUBLISHED_AT_TTL.to_i)
+  end
+
+  # @return [Time, nil] The time of the last deploy, or nil when nothing reported one.
+  def self.published_at
+    value = $redis.get(PUBLISHED_AT_KEY)
+    Time.iso8601(value) if value.present?
+  rescue ArgumentError
+    nil
+  end
+
+  # The time of the scheduled republish.
+  #
+  # ⚠️ It reads the job and not only the key, because a person can delete that job in `/sidekiq`.
+  # @return [Time, nil] The time, or nil when no republish is scheduled.
+  def self.scheduled_at
+    jid = $redis.get(SCHEDULED_JID_KEY)
+    return if jid.blank?
+
+    Sidekiq::ScheduledSet.new.find_job(jid)&.at
   end
 
   # The event type has a default, thus the Contentful caller stays a plain `perform_async`.

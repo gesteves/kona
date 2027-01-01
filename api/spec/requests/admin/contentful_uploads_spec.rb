@@ -89,27 +89,27 @@ RSpec.describe "Admin Contentful uploads", type: :request do
         get "/contentful/uploads"
 
         expect(response.body).to include("A photo")
-        expect(response.body).to include(I18n.t("admin.contentful_uploads.status.processing"))
+        expect(response.body).to include(I18n.t("admin.contentful_uploads.index.publishing"))
         expect(response.body).to include('data-controller="job-status"')
         expect(response.body).to include("data-job-status-state=\"processing\"")
       end
 
-      # ⚠️ The job reads a record that is processing, thus its card has no X.
-      it "puts an X on a card only when the file is no longer processing" do
+      # ⚠️ The job reads a record that is processing, thus its row has no button.
+      it "offers a button only on a failed file" do
         library = UploadLibrary.new
-        library.stage(id: "a" * 32, title: "Busy", alt: "", file_name: "a.jpg")
-        library.stage(id: "b" * 32, title: "Done", alt: "", file_name: "b.jpg")
-        library.update("b" * 32, "status" => "published")
+        busy, done, lost, kept = %w[a b c d].map { |letter| letter * 32 }
+        [ busy, done, lost, kept ].each { |id| library.stage(id: id, title: id, alt: "", file_name: "a.jpg") }
+        library.update(done, "status" => "published", "published_at" => Time.now.utc.iso8601)
+        library.update(lost, "status" => "failed")
+        library.update(kept, "status" => "failed", "asset_id" => "asset-1")
 
         get "/contentful/uploads"
 
-        page = Nokogiri::HTML(response.body)
-        expect(page.at("form[action='/contentful/uploads/#{'a' * 32}']")).to be_nil
-        expect(page.at("form[action='/contentful/uploads/#{'b' * 32}'] input[name='_method']")["value"]).to eq("delete")
-        expect(response.body).to include(ERB::Util.html_escape(I18n.t("admin.contentful_uploads.index.dismiss", title: "Done")))
+        forms = Nokogiri::HTML(response.body).css("#recent-uploads form").map { |form| [ form["action"], form.at("input[name='_method']")&.[]("value") ] }
+        expect(forms).to contain_exactly([ "/contentful/uploads/#{lost}", "delete" ], [ "/contentful/uploads/#{kept}/retry", nil ])
       end
 
-      # The X and the poll load the page again, and the owner must not lose the scroll position.
+      # A button of the list and the poll load the page again, and the owner must not lose the scroll position.
       it "keeps the scroll position when the page loads itself again" do
         get "/contentful/uploads"
 
@@ -309,6 +309,65 @@ RSpec.describe "Admin Contentful uploads", type: :request do
         expect(response).to redirect_to("/contentful/uploads")
         expect(flash[:alert]).to be_nil
       end
+    end
+  end
+
+  describe "POST /contentful/uploads/:id/retry" do
+    let(:library) { UploadLibrary.new }
+    let(:id) { "a" * 32 }
+
+    before { library.stage(id: id, title: "A photo", alt: "", file_name: "a.jpg") }
+
+    it "needs the owner session" do
+      library.update(id, "status" => "failed", "asset_id" => "asset-1")
+
+      post "/contentful/uploads/#{id}/retry"
+
+      expect(response).to redirect_to("/signin")
+      expect(ContentfulAssetJob.jobs).to be_empty
+    end
+
+    context "when the owner is signed in" do
+      before { sign_in_as(email: owner_email) }
+
+      it "starts the job of a failed file again" do
+        library.update(id, "status" => "failed", "error" => "nope", "asset_id" => "asset-1")
+
+        post "/contentful/uploads/#{id}/retry"
+
+        expect(ContentfulAssetJob).to have_enqueued_sidekiq_job(id)
+        expect(library.find(id)).to include("status" => "processing", "error" => nil)
+      end
+
+      it "starts no job for a file that is not failed, or that has nothing to publish" do
+        post "/contentful/uploads/#{id}/retry"
+        library.update(id, "status" => "failed")
+        post "/contentful/uploads/#{id}/retry"
+
+        expect(ContentfulAssetJob.jobs).to be_empty
+        expect(library.find(id)["status"]).to eq("failed")
+      end
+    end
+  end
+
+  describe "GET /contentful/uploads/:id/thumbnail" do
+    it "needs the owner session" do
+      get "/contentful/uploads/#{"a" * 32}/thumbnail"
+
+      expect(response).to redirect_to("/signin")
+    end
+
+    it "gives the picture, and a 404 without one" do
+      sign_in_as(email: owner_email)
+      allow_any_instance_of(UploadThumbnail).to receive(:fetch).and_return("jpeg".b)
+
+      get "/contentful/uploads/#{"a" * 32}/thumbnail"
+      expect(response.media_type).to eq("image/jpeg")
+      expect(response.headers["Cache-Control"]).to include("no-store")
+
+      allow_any_instance_of(UploadThumbnail).to receive(:fetch).and_return(nil)
+      get "/contentful/uploads/#{"a" * 32}/thumbnail"
+      expect(response).to have_http_status(:not_found)
     end
   end
 

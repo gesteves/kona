@@ -1,19 +1,34 @@
-// The image of the Share cards page. The page uses the `map-editor` block for its columns.
+// The image of a card in the card editor, with its map. _card-editor.scss sets the space that it has.
 
 .share-card {
+  // The largest width of each format. ⚠️ The height of the space also limits the image, thus the full
+  // card stays in the window.
+  --card-width: 23.75rem;
+
+  align-items: center;
   display: flex;
   flex-direction: column;
-  gap: var(--wa-space-m);
-  // At this width, the full 9:16 card and its button are in a usual window.
-  max-inline-size: 26rem;
+  gap: 0.875rem;
+  inline-size: 100%;
 
-  // The same scale as the other cards, because these two are wider.
-  &[data-format="stats_row"] {
-    max-inline-size: 46rem;
+  &[data-format="post"] {
+    --card-width: 30rem;
+  }
+
+  &[data-format="square"] {
+    --card-width: 32.5rem;
   }
 
   &[data-format="wide"] {
-    max-inline-size: 52rem;
+    --card-width: 47.5rem;
+  }
+
+  &[data-format="stats"] {
+    --card-width: 20rem;
+  }
+
+  &[data-format="stats_row"] {
+    --card-width: 45rem;
   }
 
   // The `display` above beats the attribute.
@@ -22,7 +37,9 @@
   }
 
   &__frame {
+    box-shadow: 0 12px 40px rgb(9 32 52 / 18%);
     display: grid;
+    inline-size: min(100%, var(--card-width), var(--card-space) * (var(--card-ratio)));
 
     // The image, the spinner, and the error are in one place.
     > * {
@@ -137,12 +154,14 @@
     transition-delay: 0.3s;
   }
 
-  &__compose {
-    inline-size: 100%;
+  &__hint {
+    color: var(--wa-color-text-quiet);
+    font-size: var(--wa-font-size-s);
+    margin: 0;
+    text-align: center;
   }
 
-  // The display of <wa-button> beats the attribute.
-  &__share[hidden] {
+  &[data-map-off] &__hint {
     display: none;
   }
 
@@ -156,21 +175,4 @@
   from {
     visibility: hidden;
   }
-}
-
-// The search field and its button on one line.
-.share-card-search {
-  align-items: end;
-  display: grid;
-  gap: var(--wa-space-s);
-  grid-template-columns: minmax(0, 1fr) auto;
-  max-inline-size: 32rem;
-}
-
-// Two short fields on one line.
-.share-card-pair {
-  align-items: end;
-  display: grid;
-  gap: var(--wa-space-s);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

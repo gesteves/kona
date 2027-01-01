@@ -1,56 +1,39 @@
-<turbo-frame id="share-card-activities" target="_top">
-  <div class="wa-stack wa-gap-l">
-    <% if @activities.empty? %>
-      <wa-callout variant="neutral">
-        <%= slotted_icon_svg("classic", "light", "image", slot: "icon") %>
-        <%= @search ? t(".no_match", search: @search) : t(".empty") %>
-      </wa-callout>
-    <% else %>
-      <%# ⚠️ No prefetch: a visit starts the job of a card, and a pointer on a link must not. %>
-      <ul class="admin-card-list plain-list wa-grid wa-gap-m" data-turbo-prefetch="false">
-        <% @activities.each do |activity| %>
-          <li>
-            <wa-card class="admin-card">
-              <div class="wa-stack wa-gap-m">
-                <div class="wa-stack wa-gap-2xs">
-                  <p class="wa-caption-s"><%= activity.date %></p>
-                  <h2 class="admin-card__title wa-heading-m"><%= activity.title %></h2>
-                  <p class="admin-card__summary wa-cluster wa-gap-xs">
-                    <%= raw icon_svg("classic", "light", activity.icon) %>
-                    <%= activity.summary %>
-                  </p>
-                </div>
+<turbo-frame id="<%= share_card_activities_frame(@before) %>" target="_top">
+  <% if @activities.empty? %>
+    <p class="activity-list__quiet"><%= @search ? t(".no_match") : t(".empty") %></p>
+  <% else %>
+    <%# ⚠️ No prefetch: a visit starts the job of a card, and a pointer on a link must not. %>
+    <ul class="activity-list plain-list" data-turbo-prefetch="false">
+      <% @activities.each do |activity| %>
+        <li class="activity-list__item" data-activity-filter-target="row" data-filter="<%= activity.filter %>">
+          <span class="activity-list__sport">
+            <%= raw icon_svg("classic", "light", activity.icon) %>
+            <span class="wa-visually-hidden"><%= activity.sport_name %></span>
+          </span>
+          <div class="activity-list__body">
+            <h2 class="activity-list__title"><%= activity.title %></h2>
+            <p class="activity-list__quiet"><%= activity.started %></p>
+          </div>
+          <p class="activity-list__stats"><%= activity.stats %></p>
+          <div class="activity-list__action">
+            <wa-button href="<%= activity.path %>" variant="neutral" appearance="<%= activity.saved? ? "plain" : "outlined" %>">
+              <% if activity.saved? %>
+                <%= slotted_icon_svg("classic", "light", "circle-check") %>
+                <%= t("admin.share_cards.latest.open") %>
+              <% else %>
+                <%= t("admin.share_cards.latest.make") %>
+              <% end %>
+              <span class="wa-visually-hidden"><%= activity.title %></span>
+            </wa-button>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
 
-                <div class="wa-cluster wa-gap-s">
-                  <wa-button href="<%= activity.path %>" appearance="outlined" variant="neutral">
-                    <%= slotted_icon_svg("classic", "light", "image") %>
-                    <%= t(".open") %>
-                    <span class="wa-visually-hidden"><%= activity.title %></span>
-                  </wa-button>
-                </div>
-              </div>
-            </wa-card>
-          </li>
-        <% end %>
-      </ul>
-    <% end %>
-
-    <div class="wa-cluster wa-gap-s">
-      <% if @newer_path %>
-        <wa-button href="<%= @newer_path %>" appearance="outlined" variant="neutral">
-          <%= slotted_icon_svg("classic", "light", "arrow-left") %>
-          <%= t(".newer") %>
-        </wa-button>
-      <% end %>
-      <% if @older_path %>
-        <wa-button href="<%= @older_path %>" appearance="outlined" variant="neutral">
-          <%= slotted_icon_svg("classic", "light", "arrow-right", slot: "end") %>
-          <%= t(".older") %>
-        </wa-button>
-      <% end %>
-      <% if @search %>
-        <wa-button href="<%= share_cards_path %>" appearance="outlined" variant="neutral"><%= t(".recent") %></wa-button>
-      <% end %>
-    </div>
-  </div>
+  <% if @older %>
+    <turbo-frame id="<%= share_card_activities_frame(@older) %>" target="_top">
+      <%= render "older", before: @older, label: t(".older"), icon: nil %>
+    </turbo-frame>
+  <% end %>
 </turbo-frame>

@@ -1,19 +1,29 @@
-# The cards of the Connected apps page, in order. The Home page reads the same list, thus the two
+# The apps of the Connected apps page, in order. The Home page reads the same list, thus the two
 # pages cannot say different things about one app.
 #
-# ⚠️ Each value here comes from Redis or from the environment, and no card makes a request. Both
+# ⚠️ Each value here comes from Redis or from the environment, and no app makes a request. Both
 # pages render on each load, thus a fetch would put an upstream failure in the path of the
 # navigation.
 class ConnectedAppList
   include Rails.application.routes.url_helpers
 
-  # ⚠️ A card is in the list only when its integration can operate. Whoop, Threads, Instagram,
-  # and Strava need credentials in the environment, thus without those their method gives nil and no card
+  # The sections of the page, and the apps of each one.
+  SECTIONS = { "posting" => %i[bluesky mastodon threads instagram], "training" => %i[strava whoop trainer_road] }.freeze
+
+  # ⚠️ An app is in the list only when its integration can operate. Whoop, Threads, Instagram,
+  # and Strava need credentials in the environment, thus without those their method gives nil and no app
   # offers an action that cannot work. For Bluesky, Mastodon, and TrainerRoad the credentials are
-  # the connection, thus those cards are always here and the list is never empty.
+  # the connection, thus those apps are always here and the list is never empty.
   # @return [Array<ConnectedAppPresenter>]
   def all
     @all ||= [ bluesky_app, instagram_app, mastodon_app, strava_app, threads_app, trainer_road_app, whoop_app ].compact
+  end
+
+  # @return [Hash{String => Array<ConnectedAppPresenter>}] The apps of each section. An app that does not
+  #   work is not here, because it is in #needing_attention.
+  def sections
+    working = all - needing_attention
+    SECTIONS.transform_values { |keys| keys.filter_map { |key| working.find { |app| app.key == key } } }.reject { |_, apps| apps.empty? }
   end
 
   # @return [Array<ConnectedAppPresenter>] The apps that are connected but do not work.
@@ -21,25 +31,20 @@ class ConnectedAppList
     all.select { |app| app.state == :error }
   end
 
-  # @return [Integer] The number of apps with stored credentials, and this includes each app that
-  #   needs attention.
-  def connected_count
-    all.count { |app| app.state != :disconnected }
-  end
-
   private
 
-  def bluesky_app = card(:bluesky, StandardSite.new, connect_path: bluesky_connection_path)
+  def bluesky_app = build(:bluesky, StandardSite.new, connect_path: bluesky_connection_path)
 
-  def mastodon_app = card(:mastodon, Mastodon.new, connect_path: mastodon_connection_path)
+  def mastodon_app = build(:mastodon, Mastodon.new, connect_path: mastodon_connection_path)
 
-  def trainer_road_app = card(:trainer_road, TrainerRoad.new, connect_path: trainer_road_connection_path)
+  def trainer_road_app = build(:trainer_road, TrainerRoad.new, connect_path: trainer_road_connection_path)
 
   def strava_app
     service = Strava.new
     return unless service.configured?
 
-    card(:strava, service, connect_path: strava_authorize_path, disconnect_path: strava_connection_path) do
+    build(:strava, service, connect_path: strava_authorize_path, disconnect_path: strava_connection_path,
+         impact: I18n.t("admin.connected_apps.strava.impact")) do
       refresh_error_message(:strava, service.refresh_error)
     end
   end
@@ -48,7 +53,8 @@ class ConnectedAppList
     service = Threads.new
     return unless service.configured?
 
-    card(:threads, service, connect_path: threads_authorize_path, disconnect_path: threads_connection_path) do
+    build(:threads, service, connect_path: threads_authorize_path, disconnect_path: threads_connection_path,
+         impact: meta_impact(service)) do
       meta_error_message(:threads, service)
     end
   end
@@ -57,7 +63,8 @@ class ConnectedAppList
     service = Instagram.new
     return unless service.configured?
 
-    card(:instagram, service, connect_path: instagram_authorize_path, disconnect_path: instagram_connection_path) do
+    build(:instagram, service, connect_path: instagram_authorize_path, disconnect_path: instagram_connection_path,
+         impact: meta_impact(service)) do
       meta_error_message(:instagram, service)
     end
   end
@@ -66,38 +73,41 @@ class ConnectedAppList
     service = Whoop.new
     return unless service.configured?
 
-    card(:whoop, service, connect_path: whoop_authorize_path, disconnect_path: whoop_connection_path) do
+    build(:whoop, service, connect_path: whoop_authorize_path, disconnect_path: whoop_connection_path,
+         impact: I18n.t("admin.connected_apps.whoop.impact")) do
       refresh_error_message(:whoop, service.refresh_error)
     end
   end
 
-  # One card of the page. The name and the summary come from the locale file, below the key.
+  # One app of the page. The name and the summary come from the locale file, below the key.
   # @param key [Symbol] The key of the app in `admin.networks` and `admin.connected_apps.summary`.
   # @param service [#connected?, #account_label] The service of the app.
   # @param disconnect_path [String] The same path as `connect_path` for an app with a form.
+  # @param impact [String, nil] What stops, or will stop, while the app does not work.
   # @yieldreturn [String, nil] The error sentence of a connected app. The block runs only for a
   #   connected app.
   # @return [ConnectedAppPresenter]
-  def card(key, service, connect_path:, disconnect_path: connect_path)
+  def build(key, service, connect_path:, disconnect_path: connect_path, impact: nil)
     connected = service.connected?
 
     ConnectedAppPresenter.new(
+      key: key,
       name: I18n.t("admin.networks.#{key}"),
-      description: card_description(connected: connected, account: service.account_label,
-                                    summary: I18n.t("admin.connected_apps.summary.#{key}")),
+      description: app_description(key, connected: connected, account: service.account_label),
       connected: connected,
       connect_path: connect_path,
       disconnect_path: disconnect_path,
-      error: (yield if connected && block_given?)
+      error: (yield if connected && block_given?),
+      impact: impact
     )
   end
 
-  # ⚠️ The card must say two things: that a refresh was refused, while the token is still good,
+  # ⚠️ The page must say two things: that a refresh was refused, while the token is still good,
   # and that the token expired. An expired token of Meta needs a new authorization, and
   # `connected?` stays true with that token in the store.
   # @param key [Symbol] :threads or :instagram.
   # @param service [MetaAccount]
-  # @return [String, nil] A sentence for the card, or nil when the connection works.
+  # @return [String, nil] A sentence for the page, or nil when the connection works.
   def meta_error_message(key, service)
     return unless service.connected?
 
@@ -115,30 +125,30 @@ class ConnectedAppList
     end
   end
 
-  # The one line of a card. A connected app names its account, thus the page says which account
-  # it holds and not what the integration does.
+  # A token that Meta refused to refresh is good until it expires.
+  # @param service [MetaAccount]
+  # @return [String]
+  def meta_impact(service) = I18n.t("admin.connected_apps.meta_impact.#{service.expired? ? "expired" : "refused"}")
+
+  # The one line of an app: what the integration does, and its account when one is connected and known.
   #
-  # ⚠️ Each `account` here comes from Redis, and no card makes a request to name its account. The
+  # ⚠️ Each `account` here comes from Redis, and no app makes a request to name its account. The
   # page renders on each load of the admin, thus a fetch would put an upstream failure in the path
   # of the navigation.
+  # @param key [Symbol] The key of the app.
   # @param account [String, nil] The name of that account, in the form of its own service.
-  # @param summary [String] The line to show when nothing is connected: what the integration does.
-  def card_description(connected:, account:, summary:)
-    return summary unless connected
+  def app_description(key, connected:, account:)
+    return I18n.t("admin.connected_apps.summary.#{key}") unless connected && account.present?
 
-    if account.present?
-      I18n.t("admin.connected_apps.account.named", account: account)
-    else
-      I18n.t("admin.connected_apps.account.unnamed")
-    end
+    I18n.t("admin.connected_apps.account.#{key}", account: account)
   end
 
   # Whoop, Threads, Instagram, and Strava each keep their tokens in Redis after the service refuses them.
   # Thus `connected?` alone cannot show whether an integration works, and the scheduled refresh
-  # job would continue to fail below a green badge.
+  # job would continue to fail, and the page would show no error.
   # @param key [Symbol] The key of the app.
   # @param error [Hash, nil] The `{ code:, at: }` of the last refused refresh.
-  # @return [String, nil] A sentence for the card, or nil when the last refresh was successful.
+  # @return [String, nil] A sentence for the page, or nil when the last refresh was successful.
   def refresh_error_message(key, error)
     return if error.blank?
 

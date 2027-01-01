@@ -1,4 +1,9 @@
-<%= render "layouts/page_header", title: @card.page_title, back: [ t(".back"), share_cards_path ] %>
+<% if @card.ready? %>
+  <% content_for :title, @card.page_title %>
+  <%= render "editor", card: @card, query: @query, instagram_account: @instagram_account %>
+<% else %>
+  <%= render "layouts/page_header", title: @card.page_title, back: [ t(".back"), share_cards_path ] %>
+<% end %>
 
 <% if @card.processing? %>
   <% if @worker_running == false %>
@@ -28,135 +33,4 @@
       <%= t(".retry") %>
     </wa-button>
   <% end %>
-<% else %>
-  <div>
-    <wa-button type="button" appearance="outlined" variant="neutral" size="s" data-dialog="open share-card-reset">
-      <%= slotted_icon_svg("classic", "light", "arrows-rotate") %>
-      <%= t(".reset") %>
-    </wa-button>
-
-    <%# ⚠️ It is in this div because an open dialog in the page itself gets a gap, and moves the page down. %>
-    <wa-dialog id="share-card-reset" label="<%= t(".reset_title") %>" data-controller="dialog">
-      <p><%= t(".reset_text") %></p>
-
-      <%= form_with url: share_card_reset_path(@card.id), method: :post, id: "share-card-reset-form" do %><% end %>
-      <wa-button slot="footer" appearance="outlined" data-dialog="close"><%= t(".reset_cancel") %></wa-button>
-      <%# ⚠️ A slot takes a direct child of the dialog only, thus the button names its form. %>
-      <wa-button slot="footer" type="submit" form="share-card-reset-form" variant="danger" appearance="accent">
-        <%= t(".reset") %>
-      </wa-button>
-    </wa-dialog>
-  </div>
-
-  <%# The same editor as the Course maps page. The form never submits in normal use: the map-preview
-      controller reads it, and it changes the image URLs in place. %>
-  <div class="map-editor" data-controller="map-preview share-card"
-       data-action="map-preview:render->share-card#loading"
-       data-map-preview-save-url-value="<%= share_card_path(@card.id) %>"
-       data-share-card-summary-url-value="<%= share_card_summary_path(@card.id) %>"
-       data-share-card-failed-message="<%= t("admin.share_cards.summary.failed") %>"
-       data-share-card-share-failed-message="<%= t(".share_failed") %>">
-    <%= form_with url: share_card_path(@card.id), method: :get, class: "map-editor__settings", id: "share-card-settings",
-                  data: { map_preview_target: "form", turbo_action: "replace" } do %>
-      <wa-details summary="<%= t(".appearance") %>" open>
-        <div class="wa-stack wa-gap-m">
-          <wa-select name="settings[format]" label="<%= t(".format") %>" value="<%= @card.setting("format") %>"
-                     data-action="change->share-card#selectFormat">
-            <% ShareCardRenderer::FORMATS.each_key do |format| %>
-              <wa-option value="<%= format %>"><%= t("admin.share_cards.formats.#{format}") %></wa-option>
-            <% end %>
-          </wa-select>
-          <wa-radio-group name="settings[style]" label="<%= t(".style") %>" value="<%= @card.setting("style") %>" orientation="horizontal"
-                          data-action="change->share-card#selectStyle">
-            <% ShareCardSettings::STYLES.each do |style, map_style| %>
-              <wa-radio value="<%= style %>" appearance="button" data-map-style="<%= map_style %>"><%= t("admin.share_cards.styles.#{style}") %></wa-radio>
-            <% end %>
-          </wa-radio-group>
-        </div>
-      </wa-details>
-
-      <%# The stats formats have no text, map, or chart, and the square format has no map. Their fields stay in
-          the form, thus the other formats keep their values. %>
-      <% card_only, map_only = [ ShareCardRenderer::FORMATS.keys - ShareCardSettings::STATS_FORMATS, ShareCardSettings::VIEWS.keys ].map do |formats|
-           tag.attributes(data: { share_card_target: "formatOnly", formats: formats.join(" ") }, hidden: formats.exclude?(@card.setting("format")))
-         end %>
-      <wa-details <%= card_only %> summary="<%= t(".text") %>" open>
-        <div class="wa-stack wa-gap-m">
-          <wa-input name="settings[title]" label="<%= t(".title") %>" value="<%= @card.setting("title") %>"
-                    maxlength="<%= ShareCardSettings::MAX_TEXT_LENGTH %>">
-          </wa-input>
-          <wa-textarea name="settings[subtitle]" label="<%= t(".subtitle") %>" value="<%= @card.setting("subtitle") %>"
-                       rows="2" resize="auto" maxlength="<%= ShareCardSettings::MAX_TEXT_LENGTH %>"
-                       data-share-card-target="subtitle">
-          </wa-textarea>
-          <% if @card.summary? %>
-            <div class="wa-cluster">
-              <wa-button type="button" appearance="outlined" variant="neutral" size="s"
-                         data-share-card-target="rewrite" data-action="click->share-card#rewrite">
-                <%= slotted_icon_svg("classic", "light", "sparkles") %>
-                <%= t(".rewrite") %>
-              </wa-button>
-            </div>
-          <% end %>
-        </div>
-      </wa-details>
-
-      <% if @card.map? %>
-        <wa-details <%= map_only %> summary="<%= t(".map") %>" open>
-          <div class="wa-stack wa-gap-m">
-            <%# The hidden field is what sends "off": a switch that is off sends nothing. The two fields
-                have the same name, and the server takes the last one. %>
-            <div>
-              <input type="hidden" name="settings[show_map]" value="0">
-              <wa-switch name="settings[show_map]" value="1" <%= "checked" if @card.setting("show_map") %>><%= t(".show_map") %></wa-switch>
-            </div>
-
-            <div class="wa-stack wa-gap-2xs">
-              <div class="share-card-pair">
-                <% %w[hide_first hide_last].each do |name| %>
-                  <wa-number-input name="settings[<%= name %>]" label="<%= t(".#{name}", unit: @card.distance_unit) %>"
-                                   value="<%= @card.setting(name).round %>" min="0" max="<%= ShareCardSettings::MAX_HIDDEN.to_i %>"
-                                   step="1" without-steppers>
-                  </wa-number-input>
-                <% end %>
-              </div>
-              <p class="wa-caption-s"><%= t(".hide_hint") %></p>
-            </div>
-
-            <% if @card.map_style? %>
-              <wa-select name="settings[map_style]" label="<%= t(".map_style") %>" value="<%= @card.setting("map_style") %>"
-                         data-share-card-target="mapStyle">
-                <% StaticMap.style_options.each do |url, name| %>
-                  <wa-option value="<%= url %>"><%= name %></wa-option>
-                <% end %>
-              </wa-select>
-            <% end %>
-
-            <wa-color-picker name="settings[route_color]" label="<%= t(".route_color") %>"
-                             value="<%= @card.setting("route_color") %>" format="hex">
-            </wa-color-picker>
-            <wa-slider name="settings[route_width]" label="<%= t(".route_width") %>" value="<%= @card.setting("route_width") %>"
-                       min="<%= ShareCardSettings::ROUTE_WIDTH.min %>" max="<%= ShareCardSettings::ROUTE_WIDTH.max %>" step="1" with-tooltip>
-            </wa-slider>
-
-            <div class="wa-cluster">
-              <wa-button type="button" appearance="outlined" variant="neutral" size="s" data-action="click->share-card#resetMaps">
-                <%= slotted_icon_svg("classic", "light", "arrow-rotate-left") %>
-                <%= t(".reset_map") %>
-              </wa-button>
-            </div>
-          </div>
-        </wa-details>
-      <% end %>
-
-      <%= render "choices", card: @card, name: "stats", keys: @card.stats, max: ShareCardStats::COUNT, unlimited: @card.stats_only?, attributes: nil %>
-      <%= render "choices", card: @card, name: "charts", keys: @card.charts, max: ShareCardCharts::COUNT, unlimited: false, attributes: card_only %>
-    <% end %>
-
-    <div class="map-editor__preview">
-      <% ShareCardRenderer::FORMATS.each_key do |format| %>
-        <%= render "preview", card: @card, format: format, query: @query, instagram_account: @instagram_account %>
-      <% end %>
-    </div>
-  </div>
 <% end %>

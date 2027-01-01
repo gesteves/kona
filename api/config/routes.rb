@@ -45,6 +45,9 @@ Rails.application.routes.draw do
     # rate, and rack-attack does not.
     post "build" => "build#create"
 
+    # Records the time of a deploy that completed. The deploy job of web.yml calls it.
+    post "build/published" => "build#published"
+
     # Changes the Font Awesome list that the web build posts into rendered SVGs.
     post "icons" => "icons#create"
 
@@ -52,7 +55,7 @@ Rails.application.routes.draw do
     # Like" section of each article.
     get "related" => "related#show"
 
-    # A photo of a draft on the Social media page, for Meta to GET. This is public, and the
+    # A photo of a draft on the Posts page, for Meta to GET. This is public, and the
     # signature is the permission. ⚠️ It has no extension, because zone rule 2 matches by extension.
     get "social-photos/:id/:signature" => "social_photos#show", as: :social_photo,
         constraints: { id: /\h{32}/, signature: /\h{64}/ }
@@ -170,16 +173,24 @@ Rails.application.routes.draw do
 
       # Builds and deploys the static site again, now or at a time that the owner picks. It adds
       # the same SiteBuildJob that a Contentful publish and POST /api/build add, with its own event
-      # type. There is no page here: the nav opens a dialog, and the dialog posts to this path.
-      post "republish" => "republish#create", as: :republish
+      # type. There is no page here: the form of the nav posts to the first path, and the menu of
+      # the Home page uses the other two.
+      post   "republish"     => "republish#create", as: :republish
+      post   "republish/now" => "republish#now",    as: :republish_now
+      delete "republish"     => "republish#destroy"
 
-      # The Social media page, which drafts one post for the connected social accounts. The nav
+      # The Posts page, which drafts one post for the connected social accounts. The nav
       # always holds it, and the page renders with no account connected: each row is then disabled.
       # The POST adds one job for each network that the owner ticked.
       get  "social" => "social#show", as: :social
       post "social" => "social#create"
       # The Story form of that page, which posts photos to the Instagram story.
       post "social/story" => "social_stories#create", as: :social_story
+
+      # A post or a story that waits for its time: post it now, or cancel it. The Home page has both.
+      post   "social/scheduled/:id" => "scheduled_posts#create", as: :scheduled_post,
+             constraints: { id: /[\w-]+/ }
+      delete "social/scheduled/:id" => "scheduled_posts#destroy", constraints: { id: /[\w-]+/ }
 
       # The photos of a draft. The composer uploads each one at the moment the owner picks it, and
       # the form then carries the id.
@@ -197,7 +208,7 @@ Rails.application.routes.draw do
       # The card of the link that the owner pasted.
       get "social/preview"       => "social#preview",       as: :social_preview
 
-      # The media uploader of the admin, which puts an image into the space as a published asset.
+      # The Images page of the admin, which puts an image into the space as a published asset.
       # ⚠️ `contentful/uploads/status` and `contentful/uploads/files` are static segments. The `:id`
       # of a record is 32 hex digits, thus that route cannot take either one. Keep that constraint,
       # and keep both static segments above any `:id` route with no constraint.
@@ -205,6 +216,10 @@ Rails.application.routes.draw do
       post   "contentful/uploads"        => "contentful_uploads#create"
       get    "contentful/uploads/status" => "contentful_uploads#status",  as: :contentful_uploads_status
       delete "contentful/uploads/:id"    => "contentful_uploads#destroy", as: :contentful_upload,
+             constraints: { id: /\h{32}/ }
+      post   "contentful/uploads/:id/retry" => "contentful_uploads#retry", as: :contentful_upload_retry,
+             constraints: { id: /\h{32}/ }
+      get    "contentful/uploads/:id/thumbnail" => "contentful_uploads#thumbnail", as: :contentful_upload_thumbnail,
              constraints: { id: /\h{32}/ }
 
       # One picked file, before the owner submits the form. The page uploads each one at the moment
@@ -220,7 +235,8 @@ Rails.application.routes.draw do
       # the path of the public form (POST /api/contact), and nothing here takes a submission.
       get    "spam"              => "spam#index",    as: :spam
       post   "spam/:id/not-spam" => "spam#not_spam", as: :spam_not_spam
-      delete "spam/:id"          => "spam#destroy",  as: :spam_message
+      get    "spam/:id"          => "spam#show",     as: :spam_message
+      delete "spam/:id"          => "spam#destroy",  as: nil
 
       # The GPX tracks, which Mapbox renders as static map images. `preview` and `download` proxy
       # the render and do not send the browser to Mapbox, because the Static Images API has the
@@ -233,19 +249,22 @@ Rails.application.routes.draw do
       get    "course-maps/:id"          => "course_maps#show",     as: :course_map
       patch  "course-maps/:id"          => "course_maps#update"
       delete "course-maps/:id"          => "course_maps#destroy"
+      post   "course-maps/:id/reset"    => "course_maps#reset",    as: :course_map_reset
       get    "course-maps/:id/preview"  => "course_maps#preview",  as: :course_map_preview
       get    "course-maps/:id/download" => "course_maps#download", as: :course_map_download
 
       # The share cards: one activity of Intervals.icu as an image for social media. The id is the
       # one of Intervals.icu, for example "i228238799".
-      # ⚠️ `share-cards/activities` is the frame of the index, thus an upstream failure is not in the
-      # path of the page.
+      # ⚠️ `share-cards/activities` is the frame of the index, and `share-cards/latest` is the frame of
+      # the Home page. Thus an upstream failure is not in the path of a page.
       get "share-cards"            => "share_cards#index",      as: :share_cards
       get "share-cards/activities" => "share_cards#activities", as: :share_card_activities
+      get "share-cards/latest"     => "share_cards#latest",     as: :latest_share_card_activities
       scope "share-cards/:id", constraints: { id: /i?\d+/ } do
         get   "/"                => "share_cards#show",     as: :share_card
         patch "/"                => "share_cards#update"
         get   "status"           => "share_cards#status",   as: :share_card_status
+        get   "thumbnail"        => "share_cards#thumbnail", as: :share_card_thumbnail
         post  "reload"           => "share_cards#reload",   as: :share_card_reload
         post  "reset"            => "share_cards#reset",    as: :share_card_reset
         post  "summary"          => "share_cards#summary",  as: :share_card_summary

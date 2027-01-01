@@ -1,0 +1,76 @@
+// What goes out next, and what is done today, from home/_going_out.html.erb.
+
+.schedule {
+  &__publishing {
+    align-items: center;
+    background-color: var(--admin-nav-background);
+    border-radius: var(--wa-border-radius-l);
+    display: flex;
+    gap: 0.875rem;
+    padding: var(--wa-space-m) 1.125rem;
+
+    wa-spinner {
+      flex: none;
+      font-size: 1.25rem;
+    }
+  }
+
+  &__item {
+    align-items: start;
+    border-block-end: 1px solid var(--wa-color-surface-border);
+    display: grid;
+    gap: var(--wa-space-s);
+    grid-template-columns: 5.25rem minmax(0, 1fr) auto;
+    margin: 0;
+    padding-block: 0.875rem;
+  }
+
+  // The day is above the time.
+  &__time {
+    font-size: var(--wa-font-size-s);
+    margin: 0;
+
+    > * {
+      display: block;
+    }
+
+    span {
+      color: var(--wa-color-text-quiet);
+    }
+  }
+
+  &__title,
+  &__detail {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__detail {
+    color: var(--wa-color-text-quiet);
+    font-size: var(--wa-font-size-s);
+  }
+
+  &__menu wa-button svg {
+    block-size: 1.375rem;
+  }
+
+  &__done-title {
+    font-size: 1rem;
+    margin: var(--wa-space-xs) 0 0;
+  }
+
+  &__done {
+    align-items: baseline;
+    display: flex;
+    gap: var(--wa-space-xs);
+
+    > :last-child {
+      margin-inline-start: auto;
+      white-space: nowrap;
+    }
+
+    svg {
+      align-self: center;
+    }
+  }
+}

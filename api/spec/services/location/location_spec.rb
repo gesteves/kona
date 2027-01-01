@@ -7,6 +7,38 @@ RSpec.describe Location do
     described_class.new
   end
 
+  describe ".stored_name" do
+    before do
+      stub_env("LOCATION" => nil)
+      $redis.set(described_class::LOCATION_CACHE_KEY, "43.48,-110.76")
+      described_class.store_name(43.48, -110.76, "Jackson Hole")
+    end
+
+    it "is the name of the stored location" do
+      expect(described_class.stored_name).to eq("Jackson Hole")
+    end
+
+    # The sync job stores the name after the save, thus the old name is there for a short time.
+    it "is nil when the location changed after the name" do
+      $redis.set(described_class::LOCATION_CACHE_KEY, "37.77,-122.42")
+
+      expect(described_class.stored_name).to be_nil
+    end
+
+    it "is nil when LOCATION replaces the stored location" do
+      stub_env("LOCATION" => "37.77,-122.42")
+
+      expect(described_class.stored_name).to be_nil
+    end
+
+    it "keeps no blank name" do
+      $redis.del(described_class::NAME_CACHE_KEY)
+      described_class.store_name(43.48, -110.76, nil)
+
+      expect(described_class.stored_name).to be_nil
+    end
+  end
+
   describe "resolving the current location" do
     it "prefers a valid LOCATION over the value in Redis" do
       location = with_location(env: "43.48,-110.76", redis: "37.77,-122.42")

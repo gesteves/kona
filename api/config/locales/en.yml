@@ -26,47 +26,58 @@ en:
     pages:
       bluesky: "Bluesky"
       connected_apps: "Connected apps"
-      contentful_uploads: "Upload media"
+      contentful_uploads: "Images"
       course_maps: "Course maps"
       home: "Home"
       location: "Location"
       mastodon: "Mastodon"
-      share_cards: "Share cards"
+      share_cards: "Activity cards"
       sidekiq: "Sidekiq"
       sign_in: "Sign in"
-      social: "Social media"
+      social: "Posts"
       spam: "Spam"
 
-    # The shell: the header, the sidebar, and the sign-out button.
+    # The shell: the sidebar, the tab bar and the More sheet of a phone, and the sign-out button.
     layout:
       home: "Home"          # The accessible name of the wordmark link.
       nav_label: "Admin"    # The accessible name of the <nav>.
-      open_menu: "Open menu"
       sign_out: "Sign out"
+      tabs_label: "Main pages" # The accessible name of the tab bar of a phone.
 
-    # The sidebar. `groups` names a caption above a list of links.
+    # The sidebar. `groups` names a caption above a list of links, and `tabs` holds a label that is
+    # too long for the tab bar of a phone.
     nav:
+      attention:                          # Visually hidden, and it follows the label.
+        one: ", 1 needs attention"
+        other: ", %{count} need attention"
       current_page: ", current page"      # Visually hidden, and it follows the label.
+      current_section: ", current section" # The same, on a page below that item.
       groups:
-        messages: "Messages"
-        more: "More"
-        settings: "Settings"
-        tools: "Tools"
+        make: "Make"
+        site: "Site"
+      more: "More"                        # The button of the tab bar, and the title of its sheet.
+      more_attention: ", something needs attention" # Visually hidden, and it follows "More".
       new_tab: "(opens in a new tab)"     # Visually hidden.
-      republish: "Republish site"         # An action, thus it is not a page name.
-      waiting: "waiting"                  # Visually hidden, and it follows a count.
+      tabs:
+        share_cards: "Cards"
+      waiting: ", %{count} waiting"       # Visually hidden, and it follows the label.
 
-    # The Republish dialog, which the layout renders one time.
-    republish_dialog:
+    # The status of the web site at the end of the nav, and the Republish form below it.
+    # ⚠️ Each of the last three is a COMPLETE sentence. The nav can show two of them, one after the
+    # other.
+    site_status:
       cancel: "Cancel"
       minutes: "Delay (minutes)"
+      open: "Republish site"
       submit: "Republish"                 # ⚠️ republish_controller.js replaces this label.
-      title: "Republish site"
+      published_on: "Site published on %{date} at %{time}."
+      published_today: "Site published at %{time}."
+      scheduled: "The next publish is at %{time}."
 
     # The words that more than one page uses.
     actions:
       cancel: "Cancel"
-      delete: "Delete"                    # The button on a card, which opens the confirmation.
+      delete: "Delete"                    # The button that opens the confirmation.
       delete_forever: "Delete forever"    # The confirm button in that dialog.
 
     # The sign-in page, which uses layouts/auth.
@@ -76,37 +87,101 @@ en:
       forbidden: "Not authorized."
       google: "Sign in with Google"
 
-    # The cards of the Home page. Each card has the words of its button and one status line.
+    # The Home page. ⚠️ Each title and each text of an alert is a COMPLETE sentence, and the page shows
+    # the two one after the other.
     home:
       show:
-        apps:
-          action: "Manage apps"
-          # ⚠️ `names` is a list of names that `to_sentence` joins, for example "Whoop and Strava".
-          attention:
-            one: "%{names} needs attention."
-            other: "%{names} need attention."
-          connected:
-            one: "1 app connected."
-            other: "%{count} apps connected."
-          none: "No apps connected."
-        spam:
-          action: "Review spam"
-          empty: "No spam waiting."
-          waiting:
-            one: "1 message waiting."
-            other: "%{count} messages waiting."
-        tracks:
-          action: "View tracks"
-          idle: "No tracks in progress."
-          processing:
-            one: "Publishing 1 track…"
-            other: "Publishing %{count} tracks…"
-        uploads:
-          action: "Upload images"
-          idle: "No uploads in progress."
-          processing:
-            one: "Publishing 1 image…"
-            other: "Publishing %{count} images…"
+        alerts:
+          title: "Needs attention"          # Visually hidden.
+          app:
+            action: "Reconnect"
+            title: "%{name} needs to be reconnected."
+          spam:
+            action: "Review"
+            title:
+              one: "1 contact message was flagged."
+              other: "%{count} contact messages were flagged."
+            # The time that is left before the quarantine deletes the message.
+            only_one:
+              zero: "It's deleted today."
+              one: "It's deleted in 1 day."
+              other: "It's deleted in %{count} days."
+            oldest:
+              zero: "The oldest is deleted today."
+              one: "The oldest is deleted in 1 day."
+              other: "The oldest is deleted in %{count} days."
+        latest:
+          all: "All activities"
+          loading: "Loading your activities…"
+          title: "Latest activities"
+        publishing:
+          track: "Publishing to Mapbox. Takes a minute or two."
+          uploads:
+            text: "Publishing to Contentful."
+            title:
+              one: "1 image"
+              other: "%{count} images"
+        scheduled:
+          empty: "Nothing is scheduled. Posts, stories, and republishes that you set for later show up here."
+          # The words of a post that has photos and no text.
+          photos:
+            one: "Post with 1 photo"
+            other: "Post with %{count} photos"
+          republish:
+            detail:
+              one: "In 1 minute"
+              other: "In %{count} minutes"
+            title: "Republish site"
+          story:
+            one: "Story with 1 photo"
+            other: "Story with %{count} photos"
+          title: "Going out"
+        # The menu of a scheduled item, and the two dialogs of a post and of a story.
+        menu:
+          label: "Options for “%{title}”"  # Visually hidden.
+          republish:
+            now: "Republish now"
+            cancel: "Cancel"
+          post:
+            edit: "Edit post"
+            now: "Post now"
+            now_title: "Post this now?"
+            now_body: "This publishes the post to %{networks}."
+            cancel: "Cancel post"
+            cancel_title: "Cancel this post?"
+            cancel_body: "This permanently deletes the scheduled post."
+            keep: "Keep post"
+          story:
+            now: "Post now"
+            now_title: "Post this story now?"
+            now_body: "This publishes the story to %{networks}."
+            cancel: "Cancel story"
+            cancel_title: "Cancel this story?"
+            cancel_body: "This permanently deletes the scheduled story."
+            keep: "Keep story"
+        done:
+          site: "Site republished"
+          title: "Done today"
+          tracks:
+            one: "1 course map published"
+            other: "%{count} course maps published"
+          uploads:
+            one: "1 image added to Contentful"
+            other: "%{count} images added to Contentful"
+
+    # The names of the days that are near today. Ruby gives each other day its name.
+    days:
+      today: "Today"
+      tomorrow: "Tomorrow"
+      yesterday: "Yesterday"
+
+    # The answers of the menu of a scheduled post or story, on the Home page.
+    scheduled_posts:
+      flash:
+        gone: "That already went out, or it was canceled."
+        post_canceled: "Post canceled."
+        sent: "Posting to %{networks}."
+        story_canceled: "Story canceled."
 
     spam:
       flash:
@@ -114,26 +189,28 @@ en:
         gone: "That message is no longer in the queue."
         released: "Message sent to your inbox."
       index:
-        # The badge and the release button of a card follow the check that marked the message.
-        badge:
-          abusive: "Abusive"
-          akismet: "Spam"
-        delete_body: "This permanently deletes the message."
+        delete_body: "You can't get it back."
         delete_title: "Delete this message?"
-        empty: "No spam. Flagged messages stay here for 30 days."
+        empty_text: "New ones show up here, and on Home."
+        empty_title: "No flagged messages"
+        flagged_by: "Flagged by"
         ip: "IP"
-        lead: "Contact form messages that were flagged."
+        lead: "Flagged messages from the contact form. Each one is deleted after 30 days."
+        list: "Messages"
         location: "Location"
         network: "Network"
         port: "Source port"
+        reason:
+          abusive: "The abuse check"
+          akismet: "Akismet"
         release:
           abusive: "Not abusive"
           akismet: "Not spam"
-        show_full: "Show full message"
         submitted: "Submitted"
+        unknown: "Not known"
         user_agent: "User agent"
 
-    # The name of each network. ⚠️ Connected apps and the Social media page both read these, thus a
+    # The name of each network. ⚠️ Connected apps and the Posts page both read these, thus a
     # name is in one place.
     networks:
       bluesky: "Bluesky"
@@ -146,30 +223,29 @@ en:
 
     connected_apps:
       show:
-        lead: "Services the site posts to or reads from."
+        connect: "Connect"
         disconnect: "Disconnect"
-        # The confirmation. ⚠️ The stored credentials are the only copy, thus a disconnect that
-        # a person did not mean costs a new authorization or a new app password.
-        disconnect_title: "Disconnect %{app}?"
         disconnect_body: "This deletes the saved credentials for %{app}."
+        disconnect_title: "Disconnect %{app}?"
+        posting: "Where you post"
+        reconnect: "Reconnect"
+        reconnect_title: "Reconnect %{app}"
+        training: "Where training data comes from"
       # The badge, from ConnectedAppPresenter#status_label.
-      status:
-        connected: "Connected"
-        disconnected: "Not connected"
-        error: "Needs attention"
       # The connect action. ⚠️ An app in the :error state offers a NEW authorization, thus the word
       # is different.
-      connect:
-        again: "Reconnect"
-        new: "Connect"
-      # The one line of a card. A connected card names its account, and each other card says what
+      # The one line of an app. A connected app names its account, and each other app says what
       # the integration does.
       account:
-        named: "Connected as %{account}."
-        unnamed: "Connected."
+        bluesky: "%{account}. Also publishes Standard.site records."
+        instagram: "%{account}. Stories and activity cards."
+        mastodon: "%{account}"
+        strava: "%{account}. Names and describes activities, and fills the monthly totals."
+        threads: "%{account}"
+        whoop: "%{account}. Adds strain to descriptions, and fills the Whoop widget."
       summary:
         bluesky: "Shares posts to Bluesky and publishes the site as Standard.site records."
-        instagram: "Posts photos and share cards to your Instagram story."
+        instagram: "Posts photos and activity cards to your Instagram story."
         mastodon: "Shares posts to Mastodon."
         strava: "Names and describes your activities, and powers the monthly totals widget."
         threads: "Shares posts to Threads."
@@ -186,9 +262,16 @@ en:
         expired: "The Instagram token expired. Reconnect to keep posting."
         expired_on: "The Instagram token expired on %{date}. Reconnect to keep posting."
       strava:
+        impact: "Activity descriptions and the monthly totals widget are paused." # On the Home page.
         consequence: "Activity descriptions and the monthly totals widget are paused until you reconnect."
       whoop:
+        impact: "The widget and the strain in activity descriptions are paused." # On the Home page.
         consequence: "The Whoop widget and the strain in activity descriptions are paused until you reconnect."
+      # What the Home page says about Threads or Instagram. A token that was refused is good until it
+      # expires.
+      meta_impact:
+        expired: "Posting is paused."
+        refused: "Posting stops when its token expires."
       refresh_error:
         on_date: "%{name} rejected the last token refresh on %{date} (HTTP %{code}). %{consequence}"
         plain: "%{name} rejected the last token refresh (HTTP %{code}). %{consequence}"
@@ -277,16 +360,18 @@ en:
     oauth:
       invalid_state: "That authorization expired or isn't valid. Try connecting again."
 
-    # The flash messages of the Republish dialog.
+    # The messages of the Republish form.
     # ⚠️ Each key is a COMPLETE sentence. An earlier version made one from a verb and a plural word,
     # thus no reader could find the words of the message in the code.
     republish:
-      # The dialog posts with fetch and shows each of these in a toast. Refer to
+      # The form posts with fetch and shows each of these in a toast. Refer to
       # app/javascript/controllers/republish_controller.js.
       toast:
         already_started:
           one: "The site started republishing 1 second ago."
           other: "The site started republishing %{count} seconds ago."
+        canceled: "Republish canceled."
+        gone: "That republish already started, or it was canceled."
         now: "Republishing now."
         now_canceled: "Republishing now instead of later."
         out_of_range: "Enter %{min} to %{max} minutes."
@@ -299,46 +384,54 @@ en:
 
     location:
       show:
-        lead: "Sets the location for the weather widget."
-        address: "Address"
-        address_placeholder: "An address, or the name of a place"
-        go: "Find"
+        address: "Move to"
+        address_placeholder: "Address or place"
+        here: "Use my current location"
         # ⚠️ An `_html` key is html_safe, and Rails escapes each value that goes into it. Thus the
         # <code> element is a value and the sentence stays one string.
         no_token_html: "Set %{variable} in the environment to show the map."
         overridden_html: "%{variable} is set to %{value} in the environment and overrides this page."
         races: "Upcoming races"
-        save: "Save"
+        save: "Save location"
+        selected: "Selected"
         undo: "Undo"
-      # The line below the heading, and the heading when the geocode finds no name.
+      # The heading when there is no location.
       empty_heading: "Nowhere yet"
-      prompt: "Search, pick a race, or click the map."
-      # ⚠️ The server renders the FIRST state and location_map_controller.js renders each state
+      # ⚠️ The server renders the FIRST line and location_map_controller.js renders each line
       # after that. Both read these keys, thus the two cannot become different.
-      state:
-        not_set: "Not set"
-        saved: "Saved"
-        unsaved: "Unsaved"
+      status:
+        just_saved: "Saved. The weather widget now uses this location."
+        just_saved_overridden: "Saved, but the environment still overrides it."
+        not_set: "Search, pick a race, or click the map."
+        saved: "The weather widget uses this location."
+        unsaved: "Not saved yet. The weather widget still uses %{place}."
+        unsaved_first: "Not saved yet."
 
     contentful_uploads:
       index:
-        dismiss: "Remove %{title} from the list"   # Visually hidden, on the X of a card.
-        empty: "No uploads yet."
+        added: "%{day} at %{time}"
+        choose: "Choose images"
+        destination: "They go to Contentful as published assets."
+        drop: "Drop images here"
+        empty: "Nothing yet."
+        failed: "Contentful refused this file."
         files: "Images"
         files_hint: "Up to %{count} at a time."
-        file_title: "Title"
+        files_hint_alt: "Up to %{count} at a time. Claude writes the alt text for you to check."
+        new: "New images"
         no_worker_html: "No Sidekiq worker is running, so these images won't publish. Run %{command} to start one."
-        publishing: "Publishing to Contentful…"
-        recent: "Recent uploads"
-        lead: "Upload images to Contentful."
+        publishing: "Publishing to Contentful"
+        recent: "Added this week"
+        remove: "Remove"
+        retry: "Try again"
         unconfigured_html: "Set %{space} and %{token} in the environment to upload images."
-        upload: "Upload"
       # One tile of the form.
       file:
         file_alt: "Alt text"
         file_title: "Title"
-        generate_alt: "Generate alt text"
+        generate_alt: "Write it again"
         remove_file: "Remove this image"
+        writing: "Writing alt text"
       # The JSON answers of the per-file endpoints.
       files:
         alt_failed: "Claude couldn't describe that image. Try again."
@@ -349,10 +442,6 @@ en:
         unconfigured: "Uploading needs a Contentful management token."
         upload_refused: "Contentful refused that file. Try again."
       # The status of one upload, from ContentfulUploadPresenter#status_label.
-      status:
-        failed: "Failed"
-        processing: "Processing"
-        published: "Published"
       flash:
         expired: "%{files} expired before it uploaded. Add it again."
         no_files: "Pick at least one image."
@@ -366,48 +455,53 @@ en:
 
     course_maps:
       index:
+        choose: "Choose files"
         delete_body_html: "This permanently deletes %{title} and its Mapbox tileset."
         delete_title: "Delete this track?"
+        download: "Download PNG"
+        drop: "Drop GPX files here"
         empty: "No tracks yet."
         files: "GPX files"
         files_hint: "Mapbox takes a minute or two to process each track."
+        menu: "Actions for %{title}"
         no_worker_html: "No Sidekiq worker is running, so these tracks won't publish. Run %{command} to start one."
-        open: "Edit map"
-        publishing: "Publishing to Mapbox…"
-        tracks: "Tracks"
+        publishing: "Publishing to Mapbox"
+        remove: "Remove"
         unconfigured_html: "Set %{username} and %{token} in the environment to upload tracks."
-        upload: "Upload"
-        lead: "Turn a GPX file into a course map."
+        uploading: "Uploading the files"
       show:
-        back: "← Course maps"
         base_style: "Base style"
+        caption: "%{width} pixels wide, exported at 2x. Changes save as you make them."
         custom_style: "Custom style"
         custom_style_hint: "Overrides the base style."
         custom_style_placeholder: "mapbox://styles/…"
         download: "Download PNG"
         end_color: "Finish color"
         end_icon: "Finish icon"
-        extra_map: "Margin"
-        extra_map_hint: "Map around the track, in kilometers."
         finish_on_top: "Finish pin on top"
         finish_on_top_hint: "For out-and-back courses where the pins overlap."
         framing: "Framing"
+        full_size: "Full size"
         height: "Height"
-        # ⚠️ The width is an interpolation, thus the number is in StaticMap and not in a sentence.
-        height_hint: "Leave blank to fit the track. The width is always %{width}."
+        height_hint: "Leave blank to fit the track."
         height_placeholder: "Auto"
         image_alt: "Map of %{title}"
-        markers: "Markers"
+        line: "Line"
+        margin: "Margin"
+        margin_hint: "Map around the track, in kilometers."
         padding: "Padding"
         padding_hint: "Space around the track, in pixels."
+        pins: "Pins"
+        reset: "Reset"
+        reset_body: "This gives the map its original settings."
+        reset_map: "Reset map"
+        reset_title: "Reset this map?"
         start_color: "Start color"
         start_icon: "Start icon"
         style: "Style"
-        track: "Track"
         track_color: "Line color"
         track_opacity: "Line opacity"
         track_width: "Line width"
-        zoom: "View at full size"
       # The four sides of the padding and of the extra map.
       sides:
         bottom: "Bottom"
@@ -416,10 +510,13 @@ en:
         right: "Right"
         top: "Top"
       # The status of a track, from MapTrackPresenter#status_label.
-      status:
+      details:
         failed: "Failed"
-        processing: "Processing"
-        ready: "Ready"
+        failed_on: "Failed on %{date}"
+        on_date: "Uploaded %{date}"
+        on_date_distance: "%{distance}, uploaded %{date}"
+        today: "Uploaded today"
+        today_distance: "%{distance}, uploaded today"
       # The dropdown of the marker icons. ⚠️ The name says what the icon MARKS, and it is not the
       # Maki id of the icon.
       icons:
@@ -451,22 +548,33 @@ en:
 
     share_cards:
       index:
-        lead: "Turn a ride, run, swim, or erg session into an image for social media."
+        filters:
+          all: "All"
+          ergs: "Ergs"
+          rides: "Rides"
+          runs: "Runs"
+          swims: "Swims"
         loading: "Loading your activities…"
-        search: "Search"
-        search_label: "Title, Intervals.icu ID, or URL"
+        # The sport filter hides each activity that the page has.
+        none_shown: "None of these activities are in that sport."
+        search_label: "Find an activity"
+        search_placeholder: "Title, or an Intervals.icu ID or URL"
         searching: "Searching your activities…"
+        sport: "Sport"
       # The list of the activities, which loads in a frame.
       activities:
         empty: "No rides, runs, swims, or erg sessions in these two weeks."
         failed: "Couldn't load your activities from Intervals.icu."
-        newer: "Newer"
-        no_match: "No rides, runs, swims, or erg sessions match “%{search}”."
-        older: "Older"
-        open: "Make card"
-        recent: "Show recent activities"
+        no_match: "No activities match. Try a shorter title, or paste the activity's URL from Intervals.icu."
+        older: "Show older activities"
         retry: "Try again"
-        summary: "%{sport}, %{duration}"
+      # The newest activities on the Home page. The list of the Activity cards page also uses `make`,
+      # `open`, and `started`.
+      latest:
+        empty: "No rides, runs, swims, or erg sessions in the last two weeks."
+        make: "Make card"
+        open: "Open card"                 # The owner changed the card already.
+        started: "%{day}, %{time}"
       sports:
         cycling: "Ride"
         rowerg: "RowErg"
@@ -475,25 +583,31 @@ en:
         swimming: "Swim"
       show:
         alt: "Card for %{title}"
-        appearance: "Appearance"
-        back: "← Share cards"
+        back: "← Activity cards"
+        done: "Done"                      # It closes the full size of the card on a phone.
         format: "Format"
+        full_size: "Show the card full size"
         hide_first: "Hide first (%{unit})"
         hide_hint: "Hidden parts stay off the map. Stats and charts still cover the whole activity."
         hide_last: "Hide last (%{unit})"
         map: "Map"
+        map_hint: "Drag the map to move it. Pinch to zoom."
         map_style: "Map style"
         no_worker_html: "No Sidekiq worker is running, so this card won't load. Run %{command} to start one."
+        menu: "More actions"
         move_map: "Map. Use the arrow keys to move it, and + and - to zoom."
+        # It comes after the hint about the number of the stats or the charts.
+        order: "Drag to change the order."
         preparing: "Getting this activity from Intervals.icu…"
         render_failed: "Couldn't make this image."
         rendering: "Making the image…"
         retry: "Try again"
-        reset: "Reset activity"
+        reset: "Reset"
+        reset_card: "Reset card"          # In the menu of a phone, and in the confirmation.
         # The confirmation of the reset.
         reset_cancel: "Cancel"
         reset_text: "This gets the activity from Intervals.icu again and undoes all your changes to this card."
-        reset_title: "Reset this activity?"
+        reset_title: "Reset this card?"
         # ⚠️ It resets the map of each aspect ratio, but the page shows one.
         reset_map: "Reset map"
         rewrite: "Rewrite summary"
@@ -503,10 +617,9 @@ en:
         share: "Share"
         share_failed: "Couldn't share this image. Try again."
         show_map: "Show map"
-        story: "Post to Instagram"
+        story: "Post story"
         # The confirmation, because the app cannot delete a story.
         story_cancel: "Cancel"
-        story_confirm: "Post"
         story_disconnected: "Instagram isn't connected. Connect it on the Connected apps page, then try again."
         story_sent: "Posting to your Instagram story. It may take a minute to show up."
         story_text: "This posts the card to %{account} right away. To delete it, use the Instagram app."
@@ -515,7 +628,8 @@ en:
         subtitle: "Subtitle"
         text: "Text"
         title: "Title"
-      # The switches that select what a card shows. `limit` is the hint of a group with more switches
+        unlimited: "Choose as many as you like."
+      # The rows that select what a card shows. `limit` is the hint of a group with more rows
       # than a card can show.
       stats:
         heading: "Stats"
@@ -546,12 +660,12 @@ en:
         speed: "Speed"
         stroke_rate: "Stroke rate"
       formats:
-        post: "4:5 (Post)"
-        square: "1:1 (Square)"
-        stats: "Stats (vertical)"
-        stats_row: "Stats (horizontal)"
-        story: "9:16 (Story)"
-        wide: "2:1 (Wide)"
+        post: "Post"
+        square: "Square"
+        stats: "Stats"
+        stats_row: "Stats row"
+        story: "Story"
+        wide: "Wide"
       styles:
         dark: "Dark"
         light: "Light"
@@ -559,40 +673,43 @@ en:
       errors:
         not_found: "Intervals.icu doesn't have this activity."
         unavailable: "Couldn't get this activity from Intervals.icu."
-        unsupported: "Share cards only work with rides, runs, swims, and RowErg and SkiErg sessions."
+        unsupported: "Activity cards only work with rides, runs, swims, and RowErg and SkiErg sessions."
       summary:
         failed: "Couldn't write a new summary. Try again in a moment."
 
     social:
       show:
-        lead: "Post or schedule to your social accounts."
         add_post: "Add another post"
+        back: "← Home"
         # The hint of a row with no account. ⚠️ Two complete sentences, and the code selects one: a
         # network can give a notice of its own, and the link goes in as a value.
         connect_link: "Connect it"
         connect_hint_html: "%{notice} %{link}."
         date: "Date"
+        edit_title: "Edit post"
+        later: "Later"
+        now: "Now"
         # The hint of a row that a Markdown link turned off. It replaces the account line while a
         # link is in the draft.
         markdown_disabled: "Only Bluesky supports Markdown links."
         # The hint of a row that too many photos turned off, for each network.
         photos_disabled:
           mastodon: "Mastodon allows up to %{count} photos."
-        mentions: "Mentions"
-        mentions_hint_html: "Enter each person&rsquo;s handle on each network. Leave a field blank to use their name."
         not_connected_hint_html: "Not connected. %{link}."
         post_now: "Post now"
         post_to: "Post to"
         preview: "Preview"
+        preview_on: "Network"  # Visually hidden.
         remove_body: "This can't be undone."
         remove_confirm: "Remove"
         remove_title: "Remove this post?"
-        schedule: "Schedule for later"
         time: "Time"
-        write: "Write"
-        # ⚠️ The field is below the Threads row of the "Post to" list, thus the name of the network
-        # is beside it and this label does not repeat it.
-        topic: "Topic"
+        topic: "Threads topic"
+        topic_hint: "Optional. Applies to the whole thread."
+        when: "When"
+      # One person that the draft names.
+      mention:
+        hint: "Enter their handle on each network. Leave a field blank to use their name."
       post:
         # The label of the link button of the toolbar, which is an icon alone.
         add_link: "Add a link"
@@ -603,14 +720,11 @@ en:
         # The label and the hint of the picker.
         photos: "Photos"
         photos_hint: "Up to %{count} photos, or %{mastodon} on Mastodon."
-        body: "Post"
         body_placeholder: "What do you want to say?"
-        # The two controls in the footer of the card of a link, which are icons alone.
-        edit_link: "Edit the link"
         link: "Link"
         link_placeholder: "https://"
         remove: "Remove this post"
-        # The X in the corner of the card of a link.
+        # The X of the link field, and the X of the card of a link.
         remove_link: "Remove the link"
         reorder: "Reorder this post with the arrow keys"
       # One tile of a photo.
@@ -634,9 +748,12 @@ en:
         type: "Type"
         types:
           post: "Post"
-          story: "Story"
+          story: "Instagram story"
+        lead: "Each photo is its own story. They post in this order."
         photos: "Photos"
-        photos_hint: "Up to %{count}. Each photo is its own story."
+        drop: "Drop photos here"
+        choose: "Choose photos"
+        move_hint: "Drag a photo to move it in its frame. Pinch to zoom."
         framing: "Framing"
         fit: "Fit"
         fill: "Fill"
@@ -650,10 +767,9 @@ en:
         errors:
           empty: "Add a photo first."
           too_many: "You can post up to %{count} photos at a time."
-      # The account line of a row of the "Post to" list.
+      # The line of a network whose account gives no name.
       account:
-        named: "Posts as %{account}."
-        unnamed: "Connected."
+        unnamed: "Connected"
       # The example value of each mention field.
       mention_placeholder:
         bluesky: "handle.bsky.social"
@@ -668,6 +784,8 @@ en:
       # names the post, because a thread has more than one and a plain message does not say which
       # one is wrong. The code selects a whole sentence and never joins one from a label.
       errors:
+        # The post went out, or a person canceled it, while the owner edited it.
+        already_out: "That post already went out or was canceled, so your changes weren't saved."
         bad_handle: "Bluesky couldn't find @%{handle}. Fix the handle, or clear it to use the name."
         bad_topic: "Threads topics must be 1–%{limit} characters, with no periods or ampersands."
         bad_link:
@@ -723,6 +841,9 @@ en:
     # `data-admin-i18n` attribute, and `app/javascript/lib/i18n.js` reads it. Thus a word of the
     # admin is still in one place.
     js:
+      card_choices:
+        moved: "%{name} is now number %{position}."
+        reorder: "Reorder %{name}, %{position} of %{count}. Use the arrow keys."
       location:
         address_not_found: "Couldn't find that address."
         geolocation:
@@ -730,6 +851,7 @@ en:
           "2": "Your location isn't available right now."
           "3": "Getting your location timed out."
           unknown: "Couldn't get your location."
+        locating: "Getting your location…"
         map_failed: "Couldn't load the map."
         need_address: "Type an address first."
         refused: "Couldn't save that location."
@@ -738,15 +860,13 @@ en:
         unreachable: "Couldn't reach the server."
         unreachable_save: "Couldn't reach the server. Nothing was saved."
       media_upload:
-        # The server refused the alt text and named no reason.
+        add:
+          one: "Add %{count} image to the site"
+          other: "Add %{count} images to the site"
         alt_failed: "Couldn't generate alt text."
-        # The POST did not reach the server.
         alt_unreachable: "Couldn't reach the server. No alt text was generated."
-        # The owner picked more files than the form has room for.
         too_many_files: "You can add up to %{limit} images. The rest weren't added."
-        # The server refused the file and named no reason.
         upload_failed: "Couldn't add that image."
-        # The POST did not reach the server, thus nothing was stored.
         upload_unreachable: "Couldn't reach the server. The image wasn't added."
       republish:
         now: "Republish now"
@@ -758,6 +878,8 @@ en:
         # The POST did not reach the server, thus nothing started.
         unreachable: "Couldn't reach the server. Nothing was republished."
       social_post:
+        # The view renders the first one, and the controller writes each later one.
+        count: "%{length} of %{limit}"
         alt_too_long: "Alt text is %{count} characters. The limit is %{limit}."
         # The server refused the alt text and named no reason.
         alt_failed: "Couldn't generate alt text."
@@ -772,11 +894,22 @@ en:
       social:
         # The two fields are not complete yet, thus the label cannot name a moment.
         incomplete: "Schedule"
+        # The view renders this title too.
+        mention_title: "Who is %{token}?"
+        # The accessible name of the words of one post. The view renders it too.
+        post_label: "Post %{number}"
         post_now: "Post now"
         preview_empty: "Nothing to preview yet."
         preview_failed: "The preview couldn't be loaded."
         # The line for a draft that ticks no network at all.
         preview_no_network: "Pick a network to see a preview."
+        # Below a post that is past the limit of the network that the preview shows.
+        preview_over: "%{length} of %{limit} characters"
+        # The line beside the submit.
+        summary:
+          one: "1 post to %{networks}"
+          other: "%{count} posts to %{networks}"
+        summary_no_network: "Pick at least one network."
         scheduled: "Schedule for %{at}"
         # The submit got no answer. ⚠️ The post can be out, thus the words must not say that it
         # failed.
@@ -789,9 +922,15 @@ en:
         confirm_text:
           one: "The photo goes to %{account} right away. To delete it, use the Instagram app."
           other: "The photos go to %{account} right away. To delete them, use the Instagram app."
+        count: "%{count} of %{limit} photos"
         incomplete: "Schedule"
         post_now: "Post now"
         scheduled: "Schedule for %{at}"
+        # The line beside the submit.
+        summary:
+          one: "1 story to Instagram"
+          other: "%{count} stories to Instagram"
+        summary_empty: "Add a photo first."
         submit_unreachable: "Lost the connection, and your story may have gone out. Check Instagram before you try again."
         too_many_photos: "You can add up to %{limit} photos. The rest weren't added."
         upload_failed: "Couldn't add that photo."

@@ -1,124 +1,160 @@
-// The Location page: the controls that set a location are on the left, and the map that they move
-// is on the right.
+// The Location page: the map fills the page, and the panel with the controls is on top of it. On a phone,
+// the map is above the panel.
+// ⚠️ The width of a phone must be the same as the `mobile-breakpoint` attribute in layouts/admin.html.erb,
+// and as WIDE in location_map_controller.js.
 
 .location {
-  align-items: start;
   display: grid;
-  gap: var(--wa-space-l);
-  // The map is the largest part. The controls column is only as wide as its fields and its race
-  // buttons need.
-  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
 
-  @media (width < 60rem) {
-    grid-template-columns: minmax(0, 1fr);
+  @media (width >= 768px) {
+    // The map and the panel share one cell.
+    > * {
+      grid-area: 1 / 1;
+    }
   }
 
-  &__controls {
-    display: flex;
-    flex-direction: column;
-    gap: var(--wa-space-l);
+  // ⚠️ This applies to a parent element, and not to the map element. Mapbox GL JS adds
+  // `mapboxgl-map` to its container, and it adds its own stylesheet to the head after ours. Thus
+  // `.mapboxgl-map { position: relative }` wins over `position: sticky`.
+  &__view {
+    block-size: 18.75rem;
 
-    // In one column, the children of this element become items of the page grid. Thus the map can
-    // go directly below the summary, and not below each race.
-    @media (width < 60rem) {
-      display: contents;
+    @media (width >= 768px) {
+      block-size: 100dvh;
+      inset-block-start: 0;
+      position: sticky;
     }
+  }
 
-    // The column already puts space between its children. Thus the block margin of the divider
-    // would add to that space, and the line would be in the middle of a gap two times as large.
-    wa-divider {
-      --spacing: 0;
+  // Mapbox GL JS makes its canvas the size of this element. The background is what you see while the
+  // tiles load.
+  &__map {
+    background-color: var(--wa-color-neutral-fill-quiet);
+    block-size: 100%;
+    cursor: crosshair;
+    overflow: hidden;
+  }
+
+  &__panel {
+    background-color: var(--wa-color-surface-default);
+    position: relative;
+
+    @media (width >= 768px) {
+      align-self: start;
+      background-color: var(--wa-color-surface-raised);
+      border-radius: 0.875rem;
+      box-shadow: 0 10px 36px rgb(9 32 52 / 22%);
+      box-sizing: border-box;
+      inline-size: 25rem;
+      margin: var(--wa-space-l);
+      max-inline-size: calc(100% - 2 * var(--wa-space-l));
     }
   }
 
   &__summary {
-    @media (width < 60rem) {
-      order: -2;
-    }
-
-    align-items: flex-start;
-    display: flex;
-    flex-direction: column;
-    // The space between the name and the coordinates is small, because they read as one block. The
-    // Save button has its own space below.
-    gap: var(--wa-space-3xs);
+    padding: var(--wa-space-l) var(--wa-space-l) 1.25rem;
   }
 
   &__place {
+    font-size: 2rem;
+    line-height: 1.15;
     margin: 0;
+    overflow-wrap: anywhere;
   }
 
-  // The tag and the coordinates read as one line, and they go to two lines in a narrow column.
   &__status {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--wa-space-xs);
-    margin: 0;
+    color: var(--wa-color-text-quiet);
+    margin: var(--wa-space-2xs) 0 0;
   }
 
-  &__search {
-    display: flex;
-    flex-direction: column;
-    gap: var(--wa-space-s);
-  }
-
-  // The search column makes its children as wide as the address field. The button below it keeps
-  // its own width. The `align-items` of the summary already does this for Save.
-  &__go {
-    align-self: flex-start;
-  }
-
-  // Save and Undo, in their own space below the coordinates. The coordinates are near the name
-  // above them.
   &__actions {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--wa-space-s);
-    margin-block-start: var(--wa-space-s);
-  }
+    gap: var(--wa-space-xs);
+    margin-block-start: 1.125rem;
 
-  &__races {
-    display: flex;
-    flex-direction: column;
-    gap: var(--wa-space-s);
-  }
-
-  &__races-heading {
-    margin: 0;
-  }
-
-  // ⚠️ The list is a `plain-list wa-stack` in the markup, and not a flex column here. The stack
-  // utility is what makes the `margin-inline-start` zero, which native.css puts on each <li>, and
-  // no rule on the <ul> can reach that margin.
-  //
-  // The full row is the button: a race is one target, and a separate "use this" control beside the
-  // name would be a second target for the same click.
-  &__race {
-    inline-size: 100%;
-
-    // ⚠️ The part sets `white-space: nowrap`, and the slotted lines inherit it. Without `normal`, a
-    // long place name goes out of the button on a phone.
-    &::part(button) {
-      block-size: auto;
-      justify-content: flex-start;
-      padding-block: var(--wa-space-s);
-      text-align: start;
-      white-space: normal;
+    &[hidden] {
+      display: none;
     }
+  }
 
-    // ⚠️ The label is a slot, and a slot is inline by default. Without this rule the two lines
-    // become one line.
-    &::part(label) {
-      display: flex;
-      flex-direction: column;
-      gap: var(--wa-space-3xs);
+  &__warning {
+    margin: 0 var(--wa-space-l) 1.25rem;
+  }
+
+  &__search {
+    align-items: end;
+    display: flex;
+    gap: var(--wa-space-xs);
+    padding: 0 var(--wa-space-l) 1.25rem;
+
+    wa-input {
+      flex: 1 1 0;
       min-inline-size: 0;
     }
   }
 
+  &__here::part(button) {
+    aspect-ratio: 1;
+    padding: 0;
+    width: var(--wa-form-control-height);
+  }
+
+  &__races {
+    border-block-start: 1px solid var(--admin-nav-border);
+    padding: var(--wa-space-m) 0.75rem 0.75rem;
+  }
+
+  &__races-heading {
+    font-size: 1.0625rem;
+    margin: 0;
+    padding: 0 0.75rem var(--wa-space-xs);
+  }
+
+  &__race-item {
+    margin: 0;
+  }
+
+  // The full row is the button: a race is one target.
+  &__race {
+    inline-size: 100%;
+
+    // ⚠️ The part sets `white-space: nowrap`, and the slotted lines inherit it. Without `normal`, a
+    // long name goes out of the button on a phone.
+    &::part(button) {
+      block-size: auto;
+      border-radius: 0.5rem;
+      min-block-size: 3.5rem;
+      padding: 0.375rem 0.75rem;
+      text-align: start;
+      white-space: normal;
+    }
+
+    &[data-on]::part(button) {
+      background-color: var(--admin-nav-background-on);
+    }
+
+    // ⚠️ The label is a slot, and a slot is inline by default.
+    &::part(label) {
+      align-items: center;
+      display: flex;
+      flex: 1 1 auto;
+      gap: 0.75rem;
+      min-inline-size: 0;
+    }
+  }
+
+  &__race-body {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
   &__race-title {
-    font-weight: var(--wa-font-weight-semibold);
+    display: block;
+    font-weight: var(--wa-font-weight-bold);
+    line-height: 1.3;
     overflow-wrap: anywhere;
   }
 
@@ -126,39 +162,5 @@
     color: var(--wa-color-text-quiet);
     font-size: var(--wa-font-size-s);
     font-weight: var(--wa-font-weight-normal);
-    overflow-wrap: anywhere;
-  }
-
-  // The map stays visible while you read a long list of races. It must be below the sticky header,
-  // as the preview of the course-map editor is.
-  //
-  // ⚠️ This applies to a parent element, and not to the map element. Mapbox GL JS adds
-  // `mapboxgl-map` to its container, and it adds its own stylesheet to the head after ours. Thus
-  // `.mapboxgl-map { position: relative }` wins over `position: sticky`, and `top` becomes a
-  // relative offset that moves the map down the page.
-  // ⚠️ In one column the map is below the summary, thus it must not be sticky: it would cover the
-  // controls below it.
-  &__view {
-    position: sticky;
-    top: calc(var(--header-height, 0px) + var(--wa-space-m));
-
-    @media (width < 60rem) {
-      order: -1;
-      position: static;
-    }
-  }
-
-  // Mapbox GL JS makes its canvas the size of this element, thus this element needs its own height.
-  // It has no content to take a height from. The background is what you see while the tiles load.
-  &__map {
-    background-color: var(--wa-color-neutral-fill-quiet);
-    block-size: min(70vh, 40rem);
-
-    @media (width < 60rem) {
-      block-size: 50vh;
-    }
-    border-radius: var(--wa-border-radius-m);
-    cursor: crosshair;
-    overflow: hidden;
   }
 }

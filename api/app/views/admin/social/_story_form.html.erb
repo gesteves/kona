@@ -1,7 +1,7 @@
 <%# The Story form: the photos, how each one sits in its 9:16 frame, and the schedule. A story is only an
     image, thus there are no words, link, or alt text here. %>
 <%= form_with url: social_story_path, method: :post,
-              class: "social-story wa-stack wa-gap-l", html: { style: "--story-blur: #{StoryImage::BLUR}" },
+              class: "social-story", html: { style: "--story-blur: #{StoryImage::BLUR}" },
               data: { controller: "social-story",
                       action: "submit->social-story#submit turbo:submit-end->social-story#submitted",
                       admin_i18n: admin_i18n_data("admin.js.social_story", shared: "admin.js.shared"),
@@ -10,36 +10,41 @@
                       social_story_account_value: story.account } do %>
   <%= hidden_field_tag :key, SecureRandom.hex(16), id: nil %>
 
-  <%# ⚠️ It has no name: the controller uploads each file at the moment the owner picks it. %>
-  <wa-file-input accept="image/*" multiple
-                 label="<%= t("admin.social.stories.photos") %>" hint="<%= t("admin.social.stories.photos_hint", count: story.max_stories) %>"
-                 data-social-story-target="fileInput" data-action="change->social-story#filesPicked">
-  </wa-file-input>
-
-  <div class="social-story__photos" data-social-story-target="photos"
-       data-action="dragover->social-story#dragOver drop->social-story#drop">
-    <% story.stories.each do |photo| %><%= render "story_photo", photo: photo %><% end %>
+  <div class="social-story__account">
+    <span class="social-story__icon"><%= raw icon_svg("classic", "brands", "instagram") %></span>
+    <div class="social-story__about">
+      <% if story.account %><strong><%= story.account %></strong><% end %>
+      <p><%= t("admin.social.stories.lead") %></p>
+    </div>
+    <p class="social-story__count" data-social-story-target="count"></p>
   </div>
+
+  <div class="social-story__grid">
+    <div class="social-story__photos" data-social-story-target="photos"
+         data-action="dragover->social-story#dragOver drop->social-story#drop">
+      <% story.stories.each do |photo| %><%= render "story_photo", photo: photo %><% end %>
+    </div>
+
+    <%# ⚠️ It has no name: the controller uploads each file at the moment the owner picks it. The full
+        dropzone is the button, thus the "Choose photos" in it is only text. %>
+    <wa-file-input class="social-story__picker" accept="image/*" multiple with-label
+                   data-social-story-target="fileInput" data-action="change->social-story#filesPicked">
+      <span slot="label" class="wa-visually-hidden"><%= t("admin.social.stories.photos") %></span>
+      <span slot="dropzone" class="social-story__dropzone">
+        <%= raw icon_svg("classic", "light", "images") %>
+        <strong><%= t("admin.social.stories.drop") %></strong>
+        <span class="social-story__choose"><%= t("admin.social.stories.choose") %></span>
+      </span>
+    </wa-file-input>
+  </div>
+
+  <p class="social-story__hint"><%= t("admin.social.stories.move_hint") %></p>
 
   <template data-social-story-target="template">
     <%= render "story_photo", photo: StoryDraft::Story.new %>
   </template>
 
-  <wa-divider></wa-divider>
-
-  <%= render "schedule", controller: "social-story", draft: story, min_date: min_date %>
-
-  <wa-divider></wa-divider>
-
-  <div class="wa-cluster wa-gap-s">
-    <wa-button type="submit" variant="brand" appearance="accent" disabled data-social-story-target="submit">
-      <%= slotted_icon_svg("classic", "light", "paper-plane") %>
-      <span data-social-story-target="label"><%= t("admin.social.show.post_now") %></span>
-    </wa-button>
-    <% if story.account %>
-      <span class="wa-caption-s"><%= t("admin.social.account.named", account: story.account) %></span>
-    <% end %>
-  </div>
+  <%= render "action_bar", controller: "social-story", draft: story, min_date: min_date %>
 
   <%# The confirmation, because the app cannot delete a story. The controller writes its words, which
       follow the number of photos. %>

@@ -5,6 +5,7 @@ RSpec.describe ConnectedAppPresenter do
 
   let(:attrs) do
     {
+      key: :whoop,
       name: "Whoop",
       description: "Adds strain to your activity descriptions.",
       connected: true,
@@ -13,7 +14,7 @@ RSpec.describe ConnectedAppPresenter do
     }
   end
 
-  # ⚠️ There is no :unconfigured state. An integration whose credentials are absent gets no card
+  # ⚠️ There is no :unconfigured state. An integration whose credentials are absent gets no row
   # at all, and Admin::ConnectedAppsController is what leaves it off the page.
   # spec/requests/admin/connected_apps_spec.rb covers that.
   context "when nothing is attached" do
@@ -21,11 +22,6 @@ RSpec.describe ConnectedAppPresenter do
 
     it "offers connect only" do
       expect(app.state).to eq(:disconnected)
-      expect(app.status_label).to eq(I18n.t("admin.connected_apps.status.disconnected"))
-      # Nothing is wrong with an app that nobody connected, thus the badge is not a warning.
-      expect(app.status_variant).to eq("neutral")
-      expect(app.connect_label).to eq(I18n.t("admin.connected_apps.connect.new"))
-      expect(app).to be_connectable
       expect(app).not_to be_disconnectable
     end
   end
@@ -33,9 +29,6 @@ RSpec.describe ConnectedAppPresenter do
   context "when attached and healthy" do
     it "offers disconnect only" do
       expect(app.state).to eq(:connected)
-      expect(app.status_label).to eq(I18n.t("admin.connected_apps.status.connected"))
-      expect(app.status_variant).to eq("success")
-      expect(app).not_to be_connectable
       expect(app).to be_disconnectable
     end
   end
@@ -47,14 +40,10 @@ RSpec.describe ConnectedAppPresenter do
 
     it "reports it as needing attention" do
       expect(app.state).to eq(:error)
-      expect(app.status_label).to eq(I18n.t("admin.connected_apps.status.error"))
-      expect(app.status_variant).to eq("danger")
     end
 
-    it "offers reconnect as well as disconnect, since reconnecting is the fix" do
-      expect(app).to be_connectable
+    it "keeps disconnect, because the credentials are still there" do
       expect(app).to be_disconnectable
-      expect(app.connect_label).to eq(I18n.t("admin.connected_apps.connect.again"))
     end
   end
 
@@ -66,5 +55,15 @@ RSpec.describe ConnectedAppPresenter do
 
   it "ignores a blank error" do
     expect(described_class.new(**attrs.merge(error: "")).state).to eq(:connected)
+  end
+
+  it "shows initials for an app with no icon" do
+    expect(app).to have_attributes(icon: nil, initials: "W")
+    expect(described_class.new(**attrs, key: :strava)).to have_attributes(icon: "strava", initials: nil)
+  end
+
+  it "knows the apps that connect with a form" do
+    expect(app).not_to be_form
+    expect(described_class.new(**attrs, key: :trainer_road)).to have_attributes(form?: true, form_id: "connect-trainer-road")
   end
 end

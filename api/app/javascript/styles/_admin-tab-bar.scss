@@ -1,0 +1,79 @@
+// The bar at the bottom of a phone, from layouts/_admin_tab_bar.html.erb.
+// ⚠️ A media query shows it, and not the `view` of <wa-page>, which is wrong for the first frame.
+// The width must be the same as the `mobile-breakpoint` attribute in layouts/admin.html.erb.
+
+.admin-tab-bar {
+  --admin-tab-bar-height: 4.0625rem;
+
+  background-color: var(--admin-nav-background);
+  block-size: var(--admin-tab-bar-height);
+  border-block-start: 1px solid var(--admin-nav-border);
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: var(--wa-space-2xs) var(--wa-space-2xs) var(--wa-space-xs);
+
+  @media (width >= 768px) {
+    display: none;
+  }
+
+  &__item {
+    display: block;
+    flex: 1 1 0;
+    position: relative;
+
+    &::part(base) {
+      border-radius: 0.5rem;
+      flex-direction: column;
+      font-size: 0.75rem;
+      font-weight: var(--wa-font-weight-normal);
+      gap: var(--wa-space-2xs);
+      height: 3.25rem;
+      line-height: 1.2;
+      padding: 0;
+      width: 100%;
+    }
+
+    @media (hover: hover) {
+      &::part(base):hover {
+        background-color: var(--admin-nav-background-on);
+      }
+    }
+
+    // ⚠️ A fixed square box, because the viewBox values of Font Awesome are not all square. The margin
+    // is for an icon beside its label, and here the icon is above it.
+    svg {
+      height: 1.375rem;
+      margin: 0;
+      width: 1.375rem;
+    }
+
+    &[aria-current] {
+      &::part(base) {
+        font-weight: var(--wa-font-weight-bold);
+      }
+
+      svg {
+        color: var(--wa-color-text-link);
+      }
+    }
+  }
+
+  &__dot {
+    background-color: var(--color-sunglow);
+    block-size: 0.8125rem;
+    border: 2px solid var(--admin-nav-background);
+    border-radius: 50%;
+    inline-size: 0.8125rem;
+    inset-block-start: 0.3125rem;
+    inset-inline-start: calc(50% + 0.4375rem);
+    position: absolute;
+  }
+}
+
+// Keeps a toast above the bar.
+@media (width < 768px) {
+  #notifications::part(stack) {
+    margin-block-end: 4.0625rem;
+  }
+}

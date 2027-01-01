@@ -3,8 +3,8 @@ import { toast } from "./toast";
 import { csrfHeader } from "./csrf";
 
 /**
- * The tiles of the pictures that a page uploads, one request for each picture. The Social media
- * composer and the media uploader both use it.
+ * The tiles of the pictures that a page uploads, one request for each picture. The Posts
+ * page and the Images page both use it.
  *
  * ⚠️ Each picture uploads at the moment the owner picks it, and the form then carries the id and
  * not the bytes. The server cannot fill a file input again, thus a page that renders again after

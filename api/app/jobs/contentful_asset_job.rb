@@ -1,4 +1,4 @@
-# Makes one published Contentful asset from a file that the owner picked on the media uploader.
+# Makes one published Contentful asset from a file that the owner picked on the Images page.
 # The bytes already went to Contentful in the request, as an Upload. This job creates the asset
 # with its title and its description, processes the file, and publishes the result.
 #

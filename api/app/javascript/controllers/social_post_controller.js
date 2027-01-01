@@ -37,8 +37,8 @@ const PHOTO = "[data-social-post-target='photo']";
  */
 export default class extends Controller {
   static targets = [
-    "body", "count", "countText", "ring", "link", "spinner", "preview", "previewImage",
-    "previewHost", "previewTitle", "previewDescription", "previewKind", "linkButton", "countNotice",
+    "body", "count", "countText", "link", "spinner", "preview", "previewImage",
+    "previewHost", "previewTitle", "linkButton", "countNotice",
     "photoButton", "fileInput", "photos", "tiles", "pickerClose", "photoTemplate", "photo",
   ];
   static values = {
@@ -101,8 +101,7 @@ export default class extends Controller {
   }
 
   /**
-   * Opens the link field: the button of the toolbar asks for a link, and Edit in the footer of the
-   * card goes back to the one that the post carries.
+   * Opens the link field, at a click of the button of the toolbar.
    */
   showLink() {
     this.setLinkState(EDITING);
@@ -112,9 +111,6 @@ export default class extends Controller {
   /**
    * Reads the card at once, when the field loses the focus.
    *
-   * ⚠️ This is what closes the round trip of the Edit control. That control opens the field with
-   * a URL already in it, thus a person who changes nothing fires no `input`, and the card would
-   * never come back.
    * ⚠️ It runs for the X of the field as well, because a click blurs before it fires. `removeLink`
    * takes the sequence number after this read, thus the answer of the blur cannot draw the card
    * of a link that the click removed.
@@ -181,7 +177,7 @@ export default class extends Controller {
    *   upload of a photo is still out, or an alt text is past its limit. `social#canPost` reads it.
    */
   get blocked() {
-    return this.countTarget.classList.contains("social__count--over") ||
+    return this.countTarget.classList.contains("social-post__count--over") ||
       !!this.element.querySelector(".social-photo--uploading, .social-photo--alt-over");
   }
 
@@ -404,7 +400,7 @@ export default class extends Controller {
   }
 
   /**
-   * Writes the length of the body against the limit, and colors that line.
+   * Writes the length of the body against the limit, and marks a body past it.
    *
    * ⚠️ It counts the text that BLUESKY will get, and not the words that the owner sees. A mention
    * grows into a handle, a Markdown link keeps its address in a facet, and the typography makes
@@ -421,15 +417,14 @@ export default class extends Controller {
     const text = render(this.withLink(body));
     const length = this.graphemes(text);
 
-    this.countTextTarget.textContent = `${length} / ${this.limitValue}`;
+    this.countTextTarget.textContent = this.countWords(length);
     this.announceCount(length);
-    // ⚠️ The ring stops at 100: a draft past the limit must not draw more than a full circle. The
-    // words beside it are what say how far past it is.
-    this.ringTarget.value = Math.min(100, Math.round((length / this.limitValue) * 100));
+    this.countTarget.classList.toggle("social-post__count--over", length > this.limitValue);
+  }
 
-    this.countTarget.classList.toggle("social__count--warning",
-      length >= this.warnAtValue && length <= this.limitValue);
-    this.countTarget.classList.toggle("social__count--over", length > this.limitValue);
+  /** @param {number} length @returns {string} The count as the line says it. */
+  countWords(length) {
+    return t(this.words, "count", { length, limit: this.limitValue });
   }
 
   /**
@@ -445,7 +440,7 @@ export default class extends Controller {
     if (state === this.announcedState) return;
 
     this.announcedState = state;
-    this.countNoticeTarget.textContent = state === "ok" ? "" : `${length} / ${this.limitValue}`;
+    this.countNoticeTarget.textContent = state === "ok" ? "" : this.countWords(length);
   }
 
   /**
@@ -536,19 +531,8 @@ export default class extends Controller {
     // hidden by now, thus this card is the only thing that says which link the post carries, and a
     // host name alone reads the same for two links to one site.
     this.previewTitleTarget.textContent = card.title ?? card.url ?? "";
-    this.previewDescriptionTarget.textContent = card.description ?? "";
-
-    // ⚠️ `withMedia` follows the picture. <wa-card> has no `:has-slotted` to read, thus that flag
-    // is the only thing that tells it to draw the media section. A card with the flag and no
-    // picture draws an empty band above the text.
     this.previewImageTarget.hidden = !card.image_path;
-    this.previewTarget.withMedia = !!card.image_path;
     if (card.image_path) this.previewImageTarget.src = card.image_path;
-
-    // ⚠️ The badge shows for the standard.site card ALONE, which the owner cannot know until after
-    // the post without it. No badge means the ordinary card from the og: tags.
-    this.previewKindTarget.hidden = !card.standard_site;
-    if (card.standard_site) this.previewKindTarget.textContent = t(this.words, "shared.standard_site");
 
     this.setLinkState(ATTACHED);
     // ⚠️ **This card is not the card of Bluesky.** A page with no og: tags gets no embed there, and
@@ -587,7 +571,6 @@ export default class extends Controller {
    * Drops the picture of the card, so a stale one never shows with a new link.
    */
   dropCardImage() {
-    this.previewTarget.withMedia = false;
     this.previewImageTarget.hidden = true;
     this.previewImageTarget.removeAttribute("src");
   }

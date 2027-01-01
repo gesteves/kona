@@ -106,7 +106,7 @@ class Bluesky < ApplicationService
   # Each link of a post, in order, as CHARACTER offsets into the plain text.
   #
   # ⚠️ This is the one list: `#build_facets` makes a facet from each entry, and the preview of the
-  # Social media page renders each entry as an `<a>`. Thus the two cannot disagree.
+  # Posts page renders each entry as an `<a>`. Thus the two cannot disagree.
   # @param text [String, nil] The PLAIN text, which `MarkdownLinks.render` makes.
   # @param markdown [Array<MarkdownLinks::Link>] The links that the Markdown made, from the same
   #   parse that made the text.
@@ -225,7 +225,7 @@ class Bluesky < ApplicationService
 
   # Gets the picture of a website card, ready to go up as a blob.
   #
-  # ⚠️ This is public because the Social media preview proxies it: the CSP of the admin has
+  # ⚠️ This is public because the preview of the Posts page proxies it: the CSP of the admin has
   # `img-src :self`. Thus the preview shows the exact bytes that this class uploads.
   #
   # Each step fails soft: a picture past `MAX_CARD_IMAGE_BYTES`, a body that is not an image, and

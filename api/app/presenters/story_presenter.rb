@@ -1,4 +1,4 @@
-# Presents the Story form of the Social media page.
+# Presents the Story form of the Posts page.
 #
 # ⚠️ The caller gives the state of the account, and this class does not read it. Thus the view makes no
 # service call.
@@ -36,6 +36,9 @@ class StoryPresenter
   def open? = available? && @open
 
   def scheduled? = @scheduled
+
+  # ⚠️ A story has no edit, and _action_bar.html.erb reads this of each draft.
+  def at = nil
 
   # @return [String] The reason that the account cannot take a story.
   def notice = I18n.t("admin.social.stories.#{@expired ? "expired" : "not_connected"}")

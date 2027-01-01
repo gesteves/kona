@@ -10,6 +10,8 @@ require "rails_helper"
 # spec/requests/host_constraints_spec.rb covers the two routes with a value in API_HOST. This file
 # covers the condition with no value, which is development, CI, and the .fly.dev origin.
 RSpec.describe "Root", type: :request do
+  include_context "the admin UI"
+
   describe "GET / with API_HOST unset" do
     before do
       stub_env("SITE_URL" => "https://www.example.test", "API_HOST" => nil)
@@ -22,9 +24,7 @@ RSpec.describe "Root", type: :request do
     end
 
     it "serves the home page itself once signed in" do
-      stub_env("OWNER_EMAIL" => "owner@example.com")
-      allow_any_instance_of(FontAwesome).to receive(:svg).and_return('<svg class="stub-icon"></svg>')
-      sign_in_as(email: "owner@example.com")
+      sign_in_as(email: owner_email)
 
       get "/"
 

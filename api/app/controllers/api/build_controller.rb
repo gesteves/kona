@@ -9,7 +9,7 @@ module Api
   class BuildController < BaseController
     # A short lock, thus a caller that sends many requests cannot start many Actions runs. A second
     # request in that time gets a 429. SiteBuildJob holds the key and the window, because the
-    # Republish page of the admin shares the same lock.
+    # Republish form of the admin shares the same lock.
     #
     # ⚠️ The Contentful webhook adds SiteBuildJob to the queue itself, and it must not share this
     # window. If it did, a publish during the lock would go away with no message, and the site would
@@ -23,6 +23,15 @@ module Api
       SiteBuildJob.perform_async(SiteBuildJob::MANUAL_EVENT_TYPE)
       # This is a 202, and not a 204: the build is in the queue and it is not complete.
       head :accepted
+    end
+
+    # POST /api/build/published
+    #
+    # Records that a deploy of the web site completed. The deploy job of web.yml calls this, and the
+    # nav of the admin shows the time.
+    def published
+      SiteBuildJob.record_published
+      head :no_content
     end
   end
 end

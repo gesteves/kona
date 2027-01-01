@@ -1,0 +1,52 @@
+<%# What publishes now, what waits for its time, and what is done today. `home` is a HomePresenter. %>
+<section class="wa-stack wa-gap-m" aria-labelledby="home-going-out">
+  <h2 class="home-columns__title" id="home-going-out"><%= t("admin.home.show.scheduled.title") %></h2>
+
+  <% home.publishing.each do |publishing| %>
+    <ul class="plain-list wa-stack wa-gap-s" data-controller="job-status" data-job-status-url-value="<%= publishing.status_path %>">
+      <% publishing.rows.each do |row| %>
+        <li class="schedule__publishing">
+          <wa-spinner></wa-spinner>
+          <div>
+            <p class="schedule__title"><strong><%= row.title %></strong></p>
+            <p class="schedule__detail"><%= row.text %></p>
+          </div>
+          <%# One row can be about many records, and the controller examines each one. %>
+          <% row.ids.each do |id| %>
+            <span hidden data-job-status-id="<%= id %>" data-job-status-state="processing"></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if home.scheduled.any? %>
+    <ol class="schedule plain-list">
+      <% home.scheduled.each do |item| %>
+        <li class="schedule__item">
+          <p class="schedule__time"><strong><%= item.day %></strong> <span><%= item.time %></span></p>
+          <div class="schedule__body">
+            <p class="schedule__title"><%= item.title %></p>
+            <p class="schedule__detail"><%= item.detail %></p>
+          </div>
+          <%= render "schedule_menu", item: item %>
+        </li>
+      <% end %>
+    </ol>
+  <% elsif home.publishing.empty? %>
+    <p class="schedule__detail"><%= t("admin.home.show.scheduled.empty") %></p>
+  <% end %>
+
+  <% if home.done_today.any? %>
+    <h3 class="schedule__done-title"><%= t("admin.home.show.done.title") %></h3>
+    <ul class="plain-list wa-stack wa-gap-xs">
+      <% home.done_today.each do |done| %>
+        <li class="schedule__done">
+          <%= raw icon_svg("classic", "light", "check") %>
+          <span><%= done.title %></span>
+          <span class="schedule__detail"><%= done.time %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

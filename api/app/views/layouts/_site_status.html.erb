@@ -1,0 +1,31 @@
+<%# The status of the web site, and the form that builds it again. It is at the end of the nav, thus
+    each admin page can start a build. app/javascript/controllers/republish_controller.js shows
+    either the status or the form. %>
+<div class="site-status" data-controller="republish"
+     data-admin-i18n="<%= admin_i18n_data("admin.js.republish") %>">
+  <div class="site-status__panel" data-republish-target="summary">
+    <%= tag.p @nav.site_status, class: "site-status__text", hidden: @nav.site_status.nil?,
+              data: { republish_target: "status" } %>
+    <wa-button size="s" appearance="outlined" data-republish-target="trigger" data-action="click->republish#open">
+      <%= slotted_icon_svg("classic", "light", "arrows-rotate") %>
+      <%= t("admin.site_status.open") %>
+    </wa-button>
+  </div>
+
+  <%# One control, and no radio group: a delay of zero minutes is "now". The label of the submit
+      button says which of the two the value gives. %>
+  <%= form_with url: republish_path, method: :post, class: "site-status__panel", html: { hidden: true },
+                data: { republish_target: "form", action: "submit->republish#submit" } do %>
+    <wa-number-input name="minutes" size="s" label="<%= t("admin.site_status.minutes") %>" required
+                     value="<%= Admin::RepublishController::DEFAULT_MINUTES %>"
+                     min="<%= Admin::RepublishController::MIN_MINUTES %>"
+                     max="<%= Admin::RepublishController::MAX_MINUTES %>" step="5"
+                     data-republish-target="minutes"
+                     data-action="input->republish#relabel change->republish#relabel">
+    </wa-number-input>
+    <wa-button type="submit" size="s" variant="brand" appearance="accent">
+      <span data-republish-target="label"><%= t("admin.site_status.submit") %></span>
+    </wa-button>
+    <wa-button size="s" appearance="plain" data-action="click->republish#cancel"><%= t("admin.site_status.cancel") %></wa-button>
+  <% end %>
+</div>

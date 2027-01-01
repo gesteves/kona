@@ -3,12 +3,12 @@ paths:
   - "api/app/views/admin/**"
   - "api/app/views/layouts/**"
   - "api/app/controllers/admin/**"
-  - "api/app/presenters/{connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,location_presenter,map_track_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
+  - "api/app/presenters/{admin_nav_presenter,connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,latest_activity_presenter,location_presenter,map_track_presenter,share_card_activity_presenter,share_card_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
   - "api/app/helpers/{admin,icons}_helper.rb"
   - "api/app/javascript/**"
   - "api/config/locales/**"
   - "api/spec/requests/admin/**"
-  - "api/spec/presenters/{connected_app,contentful_upload,home,location,map_track,social,spam_message}_presenter_spec.rb"
+  - "api/spec/presenters/{admin_nav,connected_app,contentful_upload,home,latest_activity,location,map_track,social,spam_message}_presenter_spec.rb"
   - "api/spec/support/translation_helpers.rb"
 ---
 <!-- Last audited: 2026-12-12 -->
@@ -27,8 +27,7 @@ method, or in a JS file.
   purpose. `spec/support/translation_helpers.rb` has `t_before`, for a message where an
   interpolated value — a date, a count — is the thing that the spec must prove.
 - Only the words move. An icon id, a path, a CSS class, a `data-` hook, a DOM id, and a Web
-  Awesome `variant` stay in the code. `ConnectedAppPresenter#status_variant` stays beside
-  `#status_label`, which left.
+  Awesome `variant` stay in the code. `ConnectedAppPresenter::ICONS` stays there for that reason.
 - A DOM id must never come from a translated word. The caption of a nav group takes its id
   from the `:key` of that group, and `aria-labelledby` points at it. An id from the label would
   move when a person changes a word.
@@ -63,11 +62,14 @@ The styles are Sass, with one BEM block in each partial below `app/javascript/st
   its own `<button>` or `<a>`, and it sends `href`, `target`, `rel`, and `type` to that element but
   no ARIA. `icon_svg` also marks each SVG `aria-hidden`. Thus an `aria-label` or an `aria-current`
   on the host does nothing for a screen reader. Put the name or the state in the content of the
-  slot, in a `wa-visually-hidden` span. The button in the header and the current item of the nav
-  both do that. Turbo is different: it *does* go into a shadow root and out of it. It finds the
+  slot, in a `wa-visually-hidden` span. The current item of the nav and the More button of the tab
+  bar both do that. `<wa-badge>` has the `status` role, thus the name of a link does not include its
+  content: put those words beside the badge. Turbo is different: it *does* go into a shadow root and out of it. It finds the
   anchor in a `wa-button` through the composed path of the click, and it then finds
   `data-turbo="false"` on the host. Thus a `<wa-button href>` navigates with Drive, as a plain link
   does.
+- Turbo does not read `data-turbo-frame` on a `<wa-button href>`. For a button that loads a frame, use a
+  GET form with that attribute.
 - A same-origin URL that redirects to a different origin needs `data-turbo="false"`. Turbo
   Drive cannot follow that redirect. It fails with no message, and the click appears to do nothing.
   Today that is the Google sign-in form, the Mastodon instance form, and each Connect button of
@@ -104,22 +106,51 @@ installed:
   (`dist/components/<name>/` and `dist/chunks/*.js`). That is the only place with the shadow-DOM
   behavior above.
 
-Each admin page uses the same three parts. Keep a new page the same:
+The nav. `AdminHelper#admin_nav_groups` has each link one time, and `AdminNavPresenter` has the state
+that the nav shows. `Admin::BaseController` makes that presenter for each page, thus each value in it
+must come from Redis or from the environment.
+
+- The desktop shows the nav as the sidebar. A phone shows a tab bar (`layouts/_admin_tab_bar`) and a
+  More sheet, which is the drawer of `<wa-page>` with the same markup as the sidebar.
+- An item with `:tab` is in the tab bar, and `wa-desktop-only` keeps it out of the sheet. Thus a phone
+  has each link one time. Do not add a second drawer or a second copy of the nav.
+- The status of the site and the Republish form are in `layouts/_site_status`, at the end of the nav.
+
+The look. `_tokens.scss` sets the colors and the fonts, on the tokens of Web Awesome. Lato and IBM Plex
+Sans Condensed have the weights 400 and 700 only, and they come from the bundle, because the CSP permits
+no other host.
+
+The Home page. It shows what needs the owner, the newest activities, and what goes out next.
+
+- ⚠️ Home is the destination of each sign-in. `HomePresenter` takes values from Redis or from the
+  environment only, and a frame gets the activities from Intervals.icu.
+- The entries of a `<wa-dropdown>` name a form or a dialog by its id, and `menu_controller.js` submits
+  the one and opens the other. An action that publishes in public, or that deletes the only copy, gets
+  a dialog.
+- "Done today" and "Going out" add no record: each time comes from a record that a different part of
+  the app writes.
+
+Each admin page uses the same parts. Keep a new page the same:
 
 - `<main>` is a `wa-stack wa-gap-xl`. Thus a page sets no margin between its blocks.
 - `layouts/_page_header` makes the tab title, the back link, the `<h1>`, and the lead text.
-- A list of items is an `admin-card-list plain-list wa-grid wa-gap-m` of `admin-card` cards. Refer to
-  `_admin-card.scss`.
+  Home hides its title with `visually_hidden`.
+- A list of items is a `plain-list` of rows with a line between them, and not of cards. The Activity
+  cards, Course maps, Images, and Connected apps pages do that.
+- A page that goes to each edge of the window (the two editors, Location, Spam) is in the `:has()` list of
+  `_admin-main.scss`, and it makes its own `<h1>` or puts the header in its own grid.
+- The card editor and the course map editor share `_editor-layout.scss`.
+- A file picker is a `<wa-file-input class="drop-zone">` with `admin/shared/_drop_zone`.
 
 A form is a `wa-stack wa-gap-l`, and its buttons go in a `wa-cluster wa-gap-s` at its end. Each
-button and each callout has an icon. A delete button on a card is `neutral`, and red is for the
+button and each callout has an icon. A delete button on a row is `neutral`, and red is for the
 confirm button in its dialog only, because the brand color is red.
 
 The messages. Each message that an action gives is a toast, and there is no flash callout.
 
-A `<wa-callout>` that stays on a page is a different thing, and it is correct. An empty state
-(Spam, Course maps), a warning about the configuration (Location, Course maps), and the error of one
-card or one row (Connected apps, a failed track) are all true at each load of that page. A toast goes
+Text that stays on a page is a different thing, and it is correct. An empty state (Spam, Course maps), a
+`<wa-callout>` with a warning about the configuration (Location, Course maps), and the error of one app or
+one row (Connected apps, a failed track) are all true at each load of that page. A toast goes
 away after some seconds and never comes back, thus do not change one of those into a toast.
 
 ## The admin specs

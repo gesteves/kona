@@ -63,7 +63,7 @@ runs:
         #     main, thus the sha has no meaning. Remove it. DISPATCH_TYPE, which is the `event_type`
         #     of the event and which github.event.action gives, says which caller sent it:
         #     contentful-publish is a Contentful publish or unpublish, api-build is a POST to
-        #     /api/build, and admin-republish is the Republish dialog of the admin UI. For a type
+        #     /api/build, and admin-republish is the Republish form of the admin UI. For a type
         #     that this code does not know, it uses the Contentful text and does not write a blank
         #     line.
         #   workflow_dispatch   -> a manual "Run workflow". The sha DOES have a meaning, because it

@@ -98,7 +98,7 @@ RSpec.describe PhotoBlob do
       expect(decoded.has_alpha?).to be(false)
     end
 
-    # ⚠️ The decode IS the check that the file is a picture, and the media uploader runs it before
+    # ⚠️ The decode IS the check that the file is a picture, and the Images page runs it before
     # it sends one byte to Contentful.
     it "refuses a file that is not a picture, and one that holds nothing" do
       expect { described_class.thumbnail(write_file("not a picture at all")) }

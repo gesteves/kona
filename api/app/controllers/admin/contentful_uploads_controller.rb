@@ -1,12 +1,12 @@
 module Admin
-  # The media uploader: it puts one or more images into Contentful as published assets.
+  # The Images page: it puts one or more images into Contentful as published assets.
   #
   # Each file becomes a tile with a title and an alt text, and the submit adds one
   # `ContentfulAssetJob` for each tile. The alt text becomes `fields.description` of the asset,
   # which `web/` renders as the `alt` of an image.
   #
   # ⚠️ The tiles have no order, because an asset stands by itself. Thus this page has no grip and
-  # no drag, and the photo composer of the Social media page has both.
+  # no drag, and the photo composer of the Posts page has both.
   class ContentfulUploadsController < BaseController
     include WorkerCheck
 
@@ -20,7 +20,11 @@ module Admin
 
     # GET /contentful/uploads
     def index
-      @uploads = library.all.map { |record| ContentfulUploadPresenter.new(record) }
+      staged = StagedUpload.new
+      today = Time.current.in_time_zone(TimeZoneResolver.default).to_date
+      @uploads = library.all.map do |record|
+        ContentfulUploadPresenter.new(record, staged: record["status"] == "failed" && staged.exists?(record["id"]), today: today)
+      end
       @configured = ContentfulManagement.configured?
       @alt_text = AltText.configured?
       @worker_running = worker_running? if @uploads.any?(&:processing?)
@@ -66,13 +70,35 @@ module Admin
       record = library.find(params[:id].to_s)
       return redirect_to(contentful_uploads_path, status: :see_other) if record.nil?
 
-      if ContentfulUploadPresenter.new(record).processing?
+      if record["status"] == "processing"
         return redirect_to(contentful_uploads_path, status: :see_other,
                            alert: t("admin.contentful_uploads.flash.still_processing", title: record["title"]))
       end
 
       library.delete(record["id"])
       redirect_to contentful_uploads_path, status: :see_other
+    end
+
+    # POST /contentful/uploads/:id/retry
+    #
+    # Starts the job of a failed file again. ⚠️ It can do so only while the staged file exists, or when
+    # Contentful already has the asset: the job has no other copy of the bytes.
+    def retry
+      record = library.find(params[:id])
+      if record && record["status"] == "failed" && (record["asset_id"].present? || StagedUpload.new.exists?(record["id"]))
+        library.update(record["id"], "status" => "processing", "error" => nil)
+        ContentfulAssetJob.perform_async(record["id"])
+      end
+
+      redirect_to contentful_uploads_path, status: :see_other
+    end
+
+    # GET /contentful/uploads/:id/thumbnail
+    def thumbnail
+      bytes = UploadThumbnail.new.fetch(params[:id])
+      return head :not_found if bytes.nil?
+
+      send_data bytes, type: "image/jpeg", disposition: "inline"
     end
 
     private
@@ -128,7 +154,8 @@ module Admin
         # The file name is the fallback title, as it is at the pick. A tile whose title the owner
         # emptied must still make an asset with a name.
         title = file[:title].presence || File.basename(staged[:file_name], ".*")
-        library.stage(id: file[:id], title: title, alt: file[:alt], file_name: staged[:file_name])
+        library.stage(id: file[:id], title: title, alt: file[:alt], file_name: staged[:file_name],
+                      thumbnail: UploadThumbnail.new.store(file[:id], staged[:thumbnail]))
         ContentfulAssetJob.perform_async(file[:id])
         accepted << title
       end

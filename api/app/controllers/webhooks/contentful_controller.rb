@@ -60,7 +60,7 @@ module Webhooks
       # Makes the static site again at each change to the published content. Only these three
       # actions change the site, and an automatic save of a draft must not start a deploy.
       #
-      # ⚠️ An asset event joins a 60-second window, and an entry event does not. The media uploader
+      # ⚠️ An asset event joins a 60-second window, and an entry event does not. The Images page
       # of the admin publishes one asset for each image, and a bulk publish in Contentful does the
       # same. Each one would otherwise start its own workflow run. An entry publish is the thing
       # that the owner waits for, thus it still builds at once.

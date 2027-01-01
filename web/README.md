@@ -90,7 +90,7 @@ npx wrangler dev              # http://localhost:8787
    - `/.well-known/about.md`.
 5. **Before the first page**, `config.rb` reads each blurhash placeholder from Redis one time, and Middleman runs `npm run build`: esbuild puts the Stimulus and Turbo JavaScript into `tmp/dist`, which Middleman reads as a part of `source/`. Middleman gives each asset a fingerprint, and a production build also minifies the CSS and the HTML.
 6. **After Middleman**, `lib/tasks/build.rake` renames `build/redirects` and `build/headers` to `_redirects` and `_headers`, which Cloudflare reads, and `npm run pagefind` makes the search index from `build/`.
-7. **In CI** (`.github/workflows/web.yml`), the deploy job then checks `build-id.txt`, runs `wrangler deploy`, purges the `site` cache tag, and submits the changed URLs to IndexNow.
+7. **In CI** (`.github/workflows/web.yml`), the deploy job then checks `build-id.txt`, runs `wrangler deploy`, tells the api that the site is live (`POST /api/build/published`), purges the `site` cache tag, and submits the changed URLs to IndexNow.
 
 `rake build:fast` starts at step 4, with the `data/` that is on the disk.
 

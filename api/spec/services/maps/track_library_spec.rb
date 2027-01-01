@@ -126,23 +126,24 @@ RSpec.describe TrackLibrary do
     end
   end
 
+  describe "#reset_settings" do
+    it "gives the track the settings of its sport" do
+      source = track
+      library.stage(source)
+      first = library.find(source.id)["settings"]
+      library.update_settings(source.id, "padding_top" => 12)
+
+      library.reset_settings(source.id)
+
+      expect(library.find(source.id)["settings"]).to eq(first)
+    end
+  end
+
   describe "#statuses" do
     it "maps ids to statuses and nothing else" do
       id = library.stage(track)
 
       expect(library.statuses).to eq(id => "processing")
-    end
-  end
-
-  describe "#processing_count" do
-    # The presenter shows a status that it does not know as processing, thus the count agrees.
-    it "counts the records that a job still works on, and a status it does not know" do
-      library.stage(track(title: "Staged"))
-      library.update(library.stage(track(title: "Done")), "status" => "ready")
-      library.update(library.stage(track(title: "Broken")), "status" => "failed")
-      library.update(library.stage(track(title: "Odd")), "status" => "mystery")
-
-      expect(library.processing_count).to eq(2)
     end
   end
 

@@ -10,11 +10,11 @@ const page = `
        data-action="map-preview:render->share-card#loading">
     <textarea data-share-card-target="subtitle">Old</textarea>
     <button data-share-card-target="rewrite" data-action="share-card#rewrite"></button>
+    <button data-share-card-target="share" data-action="share-card#share" hidden disabled></button>
+    <button data-share-card-target="story" disabled></button>
     <div data-share-card-target="preview" data-state="loading" data-format="story">
       <img src="/story" data-share-card-target="image" data-action="load->share-card#loaded error->share-card#failed">
       <button data-action="share-card#retry"></button>
-      <button data-share-card-target="share" data-action="share-card#share" hidden disabled></button>
-      <button data-share-card-target="story" disabled></button>
       <form action="/share-cards/i1/post/story?old=1" data-share-card-target="compose"></form>
     </div>
     <div data-share-card-target="preview" data-state="loading" data-format="post" hidden>
@@ -63,6 +63,27 @@ describe("share-card", () => {
     expect([...document.querySelectorAll("[data-format]")].map((preview) => preview.hidden)).toEqual([true, false]);
   });
 
+  it("gives the two copies of a field the same value, and tells the form", () => {
+    element.insertAdjacentHTML("afterbegin", '<input data-share-card-target="format" value="post"><form><input data-share-card-target="format" value="story"></form>');
+    const [changed, copy] = document.querySelectorAll("[data-share-card-target=format]");
+    const input = vi.fn();
+    copy.form.addEventListener("input", input);
+    controller.selectFormat({ currentTarget: changed });
+
+    expect(copy.value).toBe("post");
+    expect(input).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a tab that the format does not use", () => {
+    element.insertAdjacentHTML("afterbegin", '<div data-share-card-target="tabs"><button panel="map" data-share-card-target="formatOnly" data-formats="story post"></button></div>');
+    const tabs = document.querySelector("[data-share-card-target=tabs]");
+    tabs.active = "map";
+    controller.selectFormat({ currentTarget: { value: "post" } });
+    expect([tabs.active, tabs.firstChild.disabled]).toEqual(["map", false]);
+    controller.selectFormat({ currentTarget: { value: "square" } });
+    expect([tabs.active, tabs.firstChild.disabled]).toEqual(["stats", true]);
+  });
+
   it("gives the map the style of the card", () => {
     document.querySelector("textarea").insertAdjacentHTML("afterend", '<input data-share-card-target="mapStyle" value="outdoors">');
     const group = document.createElement("div");
@@ -77,7 +98,7 @@ describe("share-card", () => {
   it("shows only the controls that the format uses", () => {
     document.querySelector("textarea").insertAdjacentHTML("afterend", '<p data-share-card-target="formatOnly" data-formats="story post"></p><p data-share-card-target="limit"></p>');
     const [text, limit] = document.querySelectorAll("p");
-    const state = () => [text.hidden, limit.dataset.choiceLimitUnlimitedValue];
+    const state = () => [text.hidden, limit.dataset.cardChoicesUnlimitedValue];
 
     for (const value of ["stats", "stats_row"]) {
       controller.selectFormat({ currentTarget: { value } });

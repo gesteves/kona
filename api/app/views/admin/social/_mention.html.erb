@@ -19,14 +19,19 @@
       hidden field is what puts it in the form. %>
   <input type="hidden" name="mentions[][token]" value="<%= mention.token %>" data-mention-token>
 
-  <p class="social-mention__token" id="<%= label_id %>" data-mention-label><%= mention.token %></p>
+  <div>
+    <h2 class="social-mention__title" id="<%= label_id %>" data-mention-label><%= t("admin.js.social.mention_title", token: mention.token) %></h2>
+    <p class="social-mention__hint"><%= t(".hint") %></p>
+  </div>
 
-  <% networks.each do |network| %>
-    <wa-input name="mentions[][<%= network.key %>]" label="<%= network.name %>"
-              value="<%= mention.value(network.key) %>"
-              placeholder="<%= placeholders[network.key] %>"
-              autocomplete="off" spellcheck="false"
-              data-mention-network="<%= network.key %>">
-    </wa-input>
-  <% end %>
+  <div class="social-mention__fields">
+    <% networks.each do |network| %>
+      <wa-input name="mentions[][<%= network.key %>]" label="<%= network.name %>" size="s"
+                value="<%= mention.value(network.key) %>"
+                placeholder="<%= placeholders[network.key] %>"
+                autocomplete="off" spellcheck="false"
+                data-mention-network="<%= network.key %>">
+      </wa-input>
+    <% end %>
+  </div>
 </div>

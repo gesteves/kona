@@ -1,6 +1,7 @@
 ---
 paths:
   - "api/app/**/*social*"
+  - "api/app/**/*scheduled_post*"
   - "api/app/**/*mention*"
   - "api/app/**/*story*"
   - "api/app/**/*stories*"
@@ -9,16 +10,27 @@ paths:
   - "api/app/services/social/{bluesky,mastodon,threads,open_graph}.rb"
   - "api/app/jobs/*_post_job.rb"
   - "api/spec/**/*social*"
+  - "api/spec/**/*scheduled_post*"
   - "api/spec/**/*mention*"
   - "api/spec/jobs/*_post_job_spec.rb"
 ---
 <!-- Last audited: 2026-12-12 -->
 
-# The Social media page of the admin
+# The Posts page of the admin
 
-Social media (`/social`) drafts a post, or a thread of them, for Bluesky, Mastodon, and Threads, now
+Posts (`/social`) drafts a post, or a thread of them, for Bluesky, Mastodon, and Threads, now
 or at a date and a time. The Story form of the page posts photos to the Instagram story.
 
+- `ScheduledPost` reads the scheduled set of Sidekiq for the Home page, where the owner can post an
+  item now or cancel it. The jobs of one post have the same `key`, and that key makes them one row.
+  ⚠️ That set is the only copy of what goes out.
+- `ScheduledDraft` keeps the draft of a scheduled post as the owner typed it, for "Edit post" on Home.
+  The submit of an edit removes the old jobs and adds new ones with new keys. ⚠️ A network whose old job
+  is gone has the post already, thus it gets no new job.
+- A story has no edit.
+- The preview is beside the form, and it shows one network at a time. The server makes its text at each
+  pause of the owner. Do not make that text in the browser.
+- The two forms share `_action_bar.html.erb`. ⚠️ Its time fields are in the zone of the browser.
 - A story is not a row of "Post to": the API of Meta takes only an image for one, with no words, no link,
   and no alt text. Thus it has its own form, its own controller, and its own job.
 - Each photo is one story, because Meta has no carousel for stories. The job of one story adds the job of
@@ -44,9 +56,9 @@ or at a date and a time. The Story form of the page posts photos to the Instagra
 - The danger of a mention is not a mention that does nothing. It is a mention that tags a stranger.
   `@tony.bsky.social` is correct at Bluesky, and Threads reads `@tony` in it and tags whoever holds
   that name. Nothing reports that.
-- The map of the mentions is part of the draft, and nothing stores it. It goes out with the form and
-  it is gone after the post. There is no directory, no Redis key, and no admin page: a handle that a
-  store holds goes out of date, and a name is needed for one draft only.
+- The map of the mentions is part of one draft. The only copy that the app stores is the one in the
+  `ScheduledDraft` of a post that waits, and it goes away with that post. There is no directory and no
+  admin page, and no draft reads the map of another one: a handle that a store holds goes out of date.
 - A thread that fails part of the way through leaves the posts above it published, on that network
   only. This is accepted: the alternative is to delete posts that are already public, and a reader
   may have replied to one. Each other network has its own chain and is unaffected.

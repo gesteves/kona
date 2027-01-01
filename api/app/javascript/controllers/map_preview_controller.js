@@ -4,8 +4,8 @@ import { csrfHeader } from "../lib/csrf";
 const DEBOUNCE = 400;
 
 /**
- * Makes the preview images agree with the settings form, on the Course maps page and on the Share
- * cards page.
+ * Makes the preview images agree with the settings form, on the Course maps page and in the
+ * card editor.
  *
  * ⚠️ This changes the src of the image and does not submit the form. A submit is a Turbo visit,
  * which replaces the body. Thus the field that you edit would lose the focus at each keystroke,
@@ -50,7 +50,7 @@ export default class extends Controller {
     this.downloadTargets.forEach((link) => {
       link.href = this.withQuery(link.href, query);
     });
-    // The Share cards page shows a spinner from this event to the load of each image.
+    // The card editor shows a spinner from this event to the load of each image.
     this.dispatch("render", { detail: { query } });
     this.save(query);
   }

@@ -27,6 +27,8 @@ class LocationSync
   def call(latitude, longitude)
     context = LocationContext.new(latitude, longitude)
 
+    # This is before the two writes, thus a failure of Intervals.icu does not stop it.
+    Location.store_name(latitude, longitude, context.city)
     sync_athlete_profile(context)
     sync_weather_config(context)
 

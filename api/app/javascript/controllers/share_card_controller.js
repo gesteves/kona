@@ -3,14 +3,14 @@ import { csrfHeader } from "../lib/csrf";
 import { toast } from "../lib/toast";
 
 /**
- * Shows one size of the card on the Share cards page and the state of its image, and gets a new workout
+ * Shows one size of the card in the card editor and the state of its image, and gets a new workout
  * summary.
  *
  * The map-preview controller is on the same element. It changes the image URLs after an edit, and it
  * sends `map-preview:render` at that moment.
  */
 export default class extends Controller {
-  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle", "formatOnly", "limit", "share", "story"];
+  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle", "format", "style", "formatOnly", "limit", "tabs", "share", "story"];
   static values = { summaryUrl: String };
 
   /** Reads the state of each image, because one can load before this controller starts. */
@@ -19,6 +19,7 @@ export default class extends Controller {
     this.shareTargets.forEach((button) => {
       button.hidden = !canShare;
     });
+    this.tabsTargets.forEach((tabs) => this.skipHiddenTabs(tabs));
     this.imageTargets.forEach((image) => {
       // The browser did not ask for the image of a hidden card.
       if (image.complete && !image.closest("[hidden]")) this.setState(image, image.naturalWidth ? "ready" : "failed");
@@ -45,21 +46,50 @@ export default class extends Controller {
     });
   }
 
+  /** The card that the page shows. */
+  get preview() {
+    return this.previewTargets.find((preview) => !preview.hidden);
+  }
+
+  /**
+   * Gives the other copy of a field the same value. The copy in the form then tells the form, because
+   * the one that changed can be outside of it.
+   * @param {HTMLElement[]} copies
+   * @param {HTMLElement} changed
+   */
+  sync(copies, changed) {
+    copies.filter((copy) => copy !== changed).forEach((copy) => {
+      copy.value = changed.value;
+      copy.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
   /**
    * Shows the card of the format and the controls that it uses.
    * @param {Event} event The `change` of the format.
    */
-  selectFormat(event) {
-    const format = event.currentTarget.value;
+  selectFormat({ currentTarget }) {
+    const format = currentTarget.value;
+    this.sync(this.formatTargets, currentTarget);
     const statsOnly = format.startsWith("stats");
     this.previewTargets.forEach((preview) => {
       preview.hidden = preview.dataset.format !== format;
     });
-    this.formatOnlyTargets.forEach((details) => {
-      details.hidden = !details.dataset.formats.split(" ").includes(format);
+    this.formatOnlyTargets.forEach((element) => {
+      element.hidden = !element.dataset.formats.split(" ").includes(format);
     });
+    this.tabsTargets.forEach((tabs) => this.skipHiddenTabs(tabs));
     this.limitTargets.forEach((stats) => {
-      stats.dataset.choiceLimitUnlimitedValue = statsOnly;
+      stats.dataset.cardChoicesUnlimitedValue = statsOnly;
+    });
+    this.updateButtons();
+  }
+
+  /** ⚠️ The arrow keys go to a hidden tab, but not to a disabled one. Each card has the stats. */
+  skipHiddenTabs(tabs) {
+    tabs.querySelectorAll("[data-formats]").forEach((tab) => {
+      tab.disabled = tab.hidden;
+      if (tab.hidden && tabs.active === tab.getAttribute("panel")) tabs.active = "stats";
     });
   }
 
@@ -70,6 +100,7 @@ export default class extends Controller {
    */
   selectStyle(event) {
     const group = event.currentTarget;
+    this.sync(this.styleTargets, group);
     this.previewTargets.forEach((preview) => {
       preview.dataset.style = group.value;
     });
@@ -101,16 +132,15 @@ export default class extends Controller {
   }
 
   /**
-   * Opens the share sheet of the device with the image of one card.
+   * Opens the share sheet of the device with the image of the card.
    *
    * ⚠️ The browser permits this only for some seconds after the click. Thus the button is off until the
    * server has the image, and this request is then fast.
-   * @param {Event} event The click on the button of that card.
+   * @param {Event} event The click on the button.
    */
   async share(event) {
     const button = event.currentTarget;
-    const preview = button.closest("[data-share-card-target~='preview']");
-    const image = this.imageTargets.find((candidate) => preview.contains(candidate));
+    const image = this.imageTargets.find((candidate) => this.preview.contains(candidate));
     button.disabled = true;
     try {
       const response = await fetch(image.src);
@@ -121,7 +151,7 @@ export default class extends Controller {
       // An AbortError is the owner who closes the sheet.
       if (error.name !== "AbortError") toast(this.element.dataset.shareCardShareFailedMessage, "danger");
     } finally {
-      button.disabled = preview.dataset.state !== "ready";
+      this.updateButtons();
     }
   }
 
@@ -164,8 +194,13 @@ export default class extends Controller {
   setState(image, state) {
     const preview = this.previewTargets.find((candidate) => candidate.contains(image));
     preview.dataset.state = state;
+    this.updateButtons();
+  }
+
+  /** The owner can send the card only while its image is ready. */
+  updateButtons() {
     [...this.shareTargets, ...this.storyTargets].forEach((button) => {
-      if (preview.contains(button)) button.disabled = state !== "ready";
+      button.disabled = this.preview?.dataset.state !== "ready";
     });
   }
 }

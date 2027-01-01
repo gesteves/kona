@@ -1,5 +1,5 @@
 module Admin
-  # The photos of a draft on the Social media page. The composer uploads each photo here at the
+  # The photos of a draft on the Posts page. The composer uploads each photo here at the
   # moment the owner picks it, and the form then carries the id of the photo and its alt text.
   #
   # ⚠️ One file for each request, on purpose. A tile on the page is one upload, and a 422 then

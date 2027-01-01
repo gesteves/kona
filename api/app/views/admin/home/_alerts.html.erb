@@ -1,0 +1,14 @@
+<%# What needs the owner. `alerts` is a list of HomePresenter::Alert, and it is not empty. %>
+<section class="alert-panel" aria-labelledby="home-alerts">
+  <h2 class="wa-visually-hidden" id="home-alerts"><%= t("admin.home.show.alerts.title") %></h2>
+
+  <ul class="plain-list">
+    <% alerts.each do |alert| %>
+      <li class="alert-panel__item">
+        <%= raw icon_svg("classic", "light", alert.icon) %>
+        <p class="alert-panel__text"><strong><%= alert.title %></strong> <%= alert.text %></p>
+        <wa-button href="<%= alert.path %>" size="s" appearance="outlined" variant="neutral"><%= alert.action %></wa-button>
+      </li>
+    <% end %>
+  </ul>
+</section>

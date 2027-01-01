@@ -40,7 +40,25 @@ class GpxTrack
     /running/i => "pitch"
   }.freeze
 
+  EARTH_RADIUS_METERS = 6_371_000
+
   class ParseError < StandardError; end
+
+  # @param activity_type [String] The sport of a track, for example "Road Biking".
+  # @return [String] The marker icon for that sport.
+  def self.start_icon_for(activity_type)
+    SPORT_ICONS.find { |pattern, _icon| activity_type.to_s.match?(pattern) }&.last || "pitch"
+  end
+
+  # @param coordinates [Array<Array<Float>>] The points of a track, each as [lon, lat].
+  # @return [Float] The length of the track in meters, along the surface of a sphere.
+  def self.length_of(coordinates)
+    coordinates.each_cons(2).sum do |(lon1, lat1), (lon2, lat2)|
+      lat1, lat2, lat_delta, lon_delta = [ lat1, lat2, lat2 - lat1, lon2 - lon1 ].map { |degrees| degrees * Math::PI / 180 }
+      a = Math.sin(lat_delta / 2)**2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(lon_delta / 2)**2
+      2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(a))
+    end
+  end
 
   attr_reader :activity_type, :activity_start, :coordinates
 
@@ -94,9 +112,7 @@ class GpxTrack
   def end_coord = @coordinates.last
 
   # The icon for the sport of this track. It gives the first value of the start-marker setting.
-  def start_icon
-    SPORT_ICONS.find { |pattern, _icon| @activity_type.match?(pattern) }&.last || "pitch"
-  end
+  def start_icon = self.class.start_icon_for(@activity_type)
 
   private
 

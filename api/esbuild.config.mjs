@@ -16,7 +16,10 @@ const context = await esbuild.context({
   entryPoints: ["app/javascript/admin.js"],
   bundle: true,
   outdir: "app/assets/builds",
-  publicPath: "/assets",
+  // ⚠️ The font has a plain name and a relative URL, thus Propshaft finds it, adds the fingerprint,
+  // and writes the URL again. A `publicPath` or a hash from esbuild gives a 404 in production.
+  loader: { ".woff2": "file" },
+  assetNames: "[name]",
   // ⚠️ es2022: the source uses Object.hasOwn and replaceAll, which esbuild never rewrites.
   target: "es2022",
   minify: !watch,

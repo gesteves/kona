@@ -2,7 +2,7 @@ module Admin
   # Connects a Threads account with the OAuth2 authorization code flow.
   #
   # There is no form here, and Mastodon has one: the Meta dashboard gives the app credentials
-  # through the environment, thus the owner names nothing and the Connect button of the card starts
+  # through the environment, thus the owner names nothing and the Connect button of the app starts
   # the round trip. In that it is the same as Whoop.
   #
   # ⚠️ The callback is an admin page, thus the owner session controls it, and the one-time state

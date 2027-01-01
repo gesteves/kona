@@ -10,13 +10,15 @@ RSpec.describe "Admin JavaScript i18n keys" do
   # The two social views give `shared: "admin.js.shared"`, thus their `shared.*` keys are below
   # admin.js.
   SCOPES = {
+    "controllers/card_choices_controller.js" => %w[admin.js.card_choices],
     "controllers/location_map_controller.js" => %w[admin.js.location admin.location],
     "controllers/social_controller.js" => %w[admin.js.social admin.js],
     "controllers/social_post_controller.js" => %w[admin.js.social_post admin.js],
     "controllers/social_story_controller.js" => %w[admin.js.social_story],
     "controllers/republish_controller.js" => %w[admin.js.republish],
     "controllers/media_upload_controller.js" => %w[admin.js.media_upload],
-    # The Preview panel gets the table of the social controller.
+    # These two get the table of the social controller.
+    "lib/mention_rows.js" => %w[admin.js.social],
     "lib/preview_panel.js" => %w[admin.js.social admin.js]
   }.freeze
 

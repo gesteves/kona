@@ -15,7 +15,7 @@ class MapTilesetJob < ApplicationJob
   # Thus "failed" here means that Sidekiq stopped after the last attempt.
   sidekiq_retries_exhausted do |msg, exception|
     id = msg["args"].first
-    TrackLibrary.new.update(id, "status" => "failed", "error" => exception&.message.to_s.truncate(500))
+    TrackLibrary.new.update(id, "status" => "failed", "error" => exception&.message.to_s.truncate(500), "failed_at" => Time.now.utc.iso8601)
     Rails.logger.error("Maps: giving up on tileset #{id} (#{exception&.class}: #{exception&.message})")
   end
 
@@ -28,7 +28,7 @@ class MapTilesetJob < ApplicationJob
 
     coordinates = library.pending_coordinates(id)
     if coordinates.nil?
-      library.update(id, "status" => "failed", "error" => "The upload expired before it could be published.")
+      library.update(id, "status" => "failed", "error" => "The upload expired before it could be published.", "failed_at" => Time.now.utc.iso8601)
       return Rails.logger.warn("Maps: no staged coordinates for track #{id}")
     end
 
@@ -43,6 +43,9 @@ class MapTilesetJob < ApplicationJob
       "error" => nil,
       "tileset_id" => tileset_id,
       "source_layer" => MapboxTileset::LAYER_NAME,
+      "distance" => GpxTrack.length_of(coordinates).round,
+      # The page must not ask Intervals.icu for the unit, thus the record keeps it.
+      "distance_unit" => Intervals.new.distance_unit.to_s,
       "published_at" => Time.now.utc.iso8601)
     library.discard_pending(id)
 

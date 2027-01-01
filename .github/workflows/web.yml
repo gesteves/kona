@@ -15,7 +15,7 @@ name: "Web"
 #   - repository_dispatch: api-build -> the same job. A POST to the /api/build endpoint of the
 #     api sends it, and that endpoint needs a bearer token. It is a "build now" command for a
 #     script or for automation.
-#   - repository_dispatch: admin-republish -> the same job. The Republish dialog of the admin UI
+#   - repository_dispatch: admin-republish -> the same job. The Republish form of the admin UI
 #     sends it, now or at a time that the owner picks (refer to
 #     api/app/controllers/admin/republish_controller.rb).
 #     The three types run in the same way here. They are different only to let the Slack
@@ -499,6 +499,19 @@ jobs:
           text: "Web deploy <${{ secrets.URL }}|successful> :rocket:"
           color: "good"
           fallback: "Web deploy successful"
+
+      # Tells the api that the site is live, and the nav of the admin then shows the time.
+      # ⚠️ A failure here must never fail the deploy, because the site is live already.
+      - name: Record the deploy in the api
+        if: success()
+        continue-on-error: true
+        run: |
+          curl --silent --show-error --fail --max-time 10 --retry 2 --retry-all-errors \
+            --request POST --header "Authorization: Bearer $API_TOKEN" \
+            "${KONA_API_URL%/}/api/build/published"
+        env:
+          KONA_API_URL: ${{ secrets.KONA_API_URL }}
+          API_TOKEN: ${{ secrets.API_TOKEN }}
 
       # wrangler deploy does not purge the Cloudflare edge cache. Without this step, the edge
       # continues to serve the HTML and the feeds from before the deploy (cf-cache-status: HIT,

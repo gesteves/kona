@@ -8,6 +8,12 @@ module Admin
     # The days in one page of the list.
     WINDOW_DAYS = 14
 
+    # The activities on the Home page.
+    LATEST_COUNT = 4
+
+    # A failure of Intervals.icu, which a frame shows as a message.
+    UPSTREAM_ERRORS = [ ApplicationService::HttpError, HTTParty::Error, SocketError, SystemCallError, Timeout::Error ].freeze
+
     MAX_SEARCH_LENGTH = 200
 
     # The page of an activity on Intervals.icu, with or without a scheme and a tab at its end.
@@ -30,20 +36,38 @@ module Admin
     # ⚠️ It makes no request to Intervals.icu. The frame of the page gets the list from #activities.
     def index
       @search = search_param
-      @activities_path = share_card_activities_path(before: before_param, q: @search)
+      @filter = ShareCardActivityPresenter::FILTERS.key?(params[:sport]) ? params[:sport] : "all"
     end
 
     # GET /share-cards/activities
+    #
+    # The activities that the search finds, or the ones of 14 days. Each group of 14 days has a frame for
+    # the group before it at its end, thus the page adds the older activities below the newer ones.
     def activities
       @search = search_param
-      found = @search ? search(@search) : page_of_activities
-      @activities = found.select { |activity| ShareCardData.supported?(activity) }
-                         .sort_by { |activity| activity[:start_date_local].to_s }.reverse
-                         .map { |activity| ShareCardActivityPresenter.new(activity, path: share_card_path(activity[:id])) }
+      @before = before_param
+      intervals = Intervals.new
+      found = @search ? search(intervals, @search) : page_of_activities(intervals)
+      @activities = present(supported(found), intervals)
       render layout: false
-    rescue ApplicationService::HttpError, HTTParty::Error, SocketError, SystemCallError, Timeout::Error => e
+    rescue *UPSTREAM_ERRORS => e
       Rails.logger.error("Share cards: no activities (#{e.class}: #{e.message})")
       render :activities_failed, layout: false
+    end
+
+    # GET /share-cards/latest
+    #
+    # The newest activities, for a frame of the Home page.
+    def latest
+      intervals = Intervals.new
+      found = intervals.activities!(oldest: today - (WINDOW_DAYS - 1), newest: today + 1)
+      @activities = present(supported(found).first(LATEST_COUNT), intervals, LatestActivityPresenter) do |id|
+        { map_path: share_card_thumbnail_path(id) }
+      end
+      render layout: false
+    rescue *UPSTREAM_ERRORS => e
+      Rails.logger.error("Home: no activities (#{e.class}: #{e.message})")
+      render :latest_failed, layout: false
     end
 
     # GET /share-cards/:id
@@ -144,9 +168,19 @@ module Admin
       send_data image, type: "image/jpeg", disposition: "inline"
     end
 
+    # GET /share-cards/:id/thumbnail
+    #
+    # The map of an activity, for the Home page. The worker makes it one time, and this waits for it.
+    def thumbnail
+      image = wait_for_thumbnail
+      return head(image == :failed ? :not_found : :gateway_timeout) unless image.is_a?(String)
+
+      send_data image, type: "image/jpeg", disposition: "inline"
+    end
+
     # POST /share-cards/:id/post/:format_name
     #
-    # Puts the card and its alt text in a new draft on the Social media page. It posts nothing.
+    # Puts the card and its alt text in a new draft on the Posts page. It posts nothing.
     def compose
       with_photo(params[:format_name]) do |photo|
         redirect_to social_path(photo: photo), status: :see_other
@@ -204,23 +238,47 @@ module Admin
 
     def id = params[:id]
 
+    # @param activities [Array<Hash>]
+    # @return [Array<Hash>] The ones that a card supports, with the newest first.
+    def supported(activities)
+      activities.select { |activity| ShareCardData.supported?(activity) }
+                .sort_by { |activity| activity[:start_date_local].to_s }.reverse
+    end
+
+    # @param activities [Array<Hash>]
+    # @param presenter [Class] ShareCardActivityPresenter, or a subclass.
+    # @yieldparam id [String] The id of an activity.
+    # @yieldreturn [Hash] More arguments for the presenter.
+    # @return [Array<ShareCardActivityPresenter>]
+    def present(activities, intervals, presenter = ShareCardActivityPresenter)
+      return [] if activities.empty?
+
+      unit = intervals.distance_unit
+      activities.map do |activity|
+        id = activity[:id]
+        more = block_given? ? yield(id) : {}
+        presenter.new(activity, path: share_card_path(id), unit: unit, saved: store.saved?(id), today: today, **more)
+      end
+    end
+
+    # @return [Date] Today, in the timezone of the athlete.
+    def today = @today ||= Time.current.in_time_zone(TimeZoneResolver.default).to_date
+
     # @return [String, nil] The text to find, from the query string.
     def search_param = params[:q].to_s.scrub.squish.first(MAX_SEARCH_LENGTH).presence
 
-    # Gets the activities of the 14 days in the query string, and sets the links to the other pages.
+    # Gets the activities of the 14 days that end on @before, and sets the last day of the group before it.
     # @return [Array<Hash>]
-    def page_of_activities
-      newest = before_param || Date.tomorrow
+    def page_of_activities(intervals)
+      newest = @before || today + 1
       oldest = newest - (WINDOW_DAYS - 1)
-      @older_path = share_cards_path(before: oldest - 1)
-      @newer_path = newer_path(newest) if before_param
-      Intervals.new.activities!(oldest: oldest, newest: newest)
+      @older = oldest - 1
+      intervals.activities!(oldest: oldest, newest: newest)
     end
 
     # Finds activities by a part of the title, by the full id, or by the Intervals.icu URL.
     # @return [Array<Hash>]
-    def search(text)
-      intervals = Intervals.new
+    def search(intervals, text)
       url_id = text[ACTIVITY_URL, 1]
       return [ find_by_id(intervals, url_id.downcase) ].compact if url_id
 
@@ -242,13 +300,6 @@ module Admin
       Date.iso8601(params[:before].to_s)
     rescue Date::Error
       nil
-    end
-
-    # @return [String] The list after this one. The newest list has no parameter, thus it stays correct
-    #   on a later day.
-    def newer_path(newest)
-      newer = newest + WINDOW_DAYS
-      newer > Date.current ? share_cards_path : share_cards_path(before: newer)
     end
 
     # @return [Hash, nil] The settings of the request, or nil with none.
@@ -285,6 +336,17 @@ module Admin
       until (image = store.image(key)) || monotonic > deadline || !store.image_wanted?(id, slot, key)
         sleep RENDER_CHECK
       end
+      image
+    end
+
+    # @return [String, Symbol, nil] The image, :failed, or nil with no answer in RENDER_WAIT seconds.
+    def wait_for_thumbnail
+      image = store.thumbnail(id)
+      return image if image
+
+      ActivityMapJob.perform_async(id)
+      deadline = monotonic + RENDER_WAIT
+      sleep RENDER_CHECK until (image = store.thumbnail(id)) || monotonic > deadline
       image
     end
 

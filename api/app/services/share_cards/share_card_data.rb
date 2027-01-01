@@ -40,6 +40,29 @@ class ShareCardData
     ShareCardErg.title(activity) || ActivityDescription::Composer.clean_name(activity[:name].to_s.sub(APP_PREFIX, "").squish).to_s
   end
 
+  # @return [Boolean] True for an activity in Zwift. A Zwift file that came through a different service
+  #   has a different source.
+  def self.zwift?(activity)
+    ActivityDescription::Generator.zwift?(activity) || ShareCardSubtitle.app(activity) == "Zwift"
+  end
+
+  # The route of an activity, and the map that can show it.
+  # @param activity [Hash] The raw Intervals.icu activity, with symbol keys.
+  # @param streams [Array<Hash>] Its `latlng` and `time` streams.
+  # @return [Array(Array, ZwiftWorld, Array)] The route to draw, its Zwift world or nil, and the full
+  #   track. ⚠️ The coordinates of a Zwift world that has no map here are in an ocean, thus no other map
+  #   can show them, and the route is then empty.
+  def self.route(activity, streams)
+    track = ShareCardRoute.build(streams)
+    return [ track, nil, track ] if track.empty? || !zwift?(activity)
+
+    world = ZwiftWorld.at(*track.first.first(2))
+    return [ [], nil, track ] if world.nil?
+
+    track = world.align(track) if sport(activity) == "Running"
+    [ track, world, track ]
+  end
+
   # @param activity_id [String] The Intervals.icu activity id.
   # @return [Hash] JSON-serializable, with string keys. "planned" is the description of the planned
   #   workout, for ShareCardJob to summarize, or nil.
@@ -57,11 +80,8 @@ class ShareCardData
       series = ShareCardErg.clean(series, activity)
       activity = activity.merge(icu_average_watts: activity[:icu_average_watts] || ShareCardErg.average_watts(series))
     end
-    # A Zwift file that came through a different service has a different source.
-    zwift = ActivityDescription::Generator.zwift?(activity) || ShareCardSubtitle.app(activity) == "Zwift"
-    route = ShareCardRoute.build(streams)
-    world = ZwiftWorld.at(*route.first.first(2)) if zwift && route.any?
-    route = world.align(route) if world && sport == "Running"
+    zwift = self.class.zwift?(activity)
+    route, world, track = self.class.route(activity, streams)
     planned = @planned_workout.find(activity)
     title = self.class.title(activity)
 
@@ -72,15 +92,13 @@ class ShareCardData
       "date" => ActivityMatcher.local_date(activity)&.iso8601,
       "start_time" => start_time(activity),
       "title" => title,
-      "subtitle" => ShareCardSubtitle.build(activity, location: location(activity, title: title, zwift: zwift, world: world, route: route), times: series["time"]),
+      "subtitle" => ShareCardSubtitle.build(activity, location: location(activity, title: title, zwift: zwift, world: world, route: track), times: series["time"]),
       "workout" => workout?(activity, sport, planned),
       "planned" => (planned[:description].presence if planned && @planned_workout.completed?(activity, planned)),
       "stats" => ShareCardStats.build(activity, sport: sport, unit: unit),
       "charts" => ShareCardCharts.build(series, sport: sport, pool_length: activity[:pool_length]),
       "duration" => series["time"]&.last.to_i,
-      # ⚠️ The coordinates of a Zwift world that has no map here are in an ocean, thus no other map
-      # can show them.
-      "route" => zwift && world.nil? ? [] : route,
+      "route" => route,
       "world" => world&.name
     }
   end

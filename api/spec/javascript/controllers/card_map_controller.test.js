@@ -61,6 +61,13 @@ describe("card-map", () => {
     expect(controller.pointers.size).toBe(1);
   });
 
+  it("lets a finger move the map at once in the full size of a phone", () => {
+    document.body.toggleAttribute("data-full", true);
+    controller.grab(pointer(0, 0, { pointerType: "touch" }));
+    document.body.removeAttribute("data-full");
+    expect(controller.pointers.size).toBe(1);
+  });
+
   it("zooms and moves with two fingers, and tells the form after the last one", () => {
     // The anchor of the zoom is at (270, 269.5) on the screen.
     controller.grab(pointer(220, 269.5));

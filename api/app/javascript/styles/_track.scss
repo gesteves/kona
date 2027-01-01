@@ -1,60 +1,150 @@
-// The render editor for one course map. The list of the tracks uses the shared `admin-card` block.
+@use "editor-layout" as *;
 
-.map-editor {
-  align-items: start;
-  display: grid;
-  gap: var(--wa-space-l);
-  // The preview is the largest part. The settings column is only as wide as its fields need.
-  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+// The Course maps page: the progress of an upload, and the list of the tracks.
 
-  @media (width < 60rem) {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.track-upload {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wa-space-s);
 
-  &__settings {
+  &__progress {
+    align-items: center;
     display: flex;
-    flex-direction: column;
-    gap: var(--wa-space-2xs);
+    gap: var(--wa-space-xs);
+    margin: 0;
+
+    &[hidden] {
+      display: none;
+    }
   }
+}
 
-  // ⚠️ The maximum of 80rem is the width of the render, which is 1280px and @2x in the file.
-  // Without it, a wide window makes the preview larger and it becomes unclear, because the column
-  // has no maximum width.
-  &__preview {
-    display: flex;
-    flex-direction: column;
-    gap: var(--wa-space-m);
-    max-inline-size: 80rem;
-    // Keeps the preview visible while you go down a long settings column. ⚠️ The header is also
-    // sticky, thus this must be below it. At the top of the viewport, the map goes under the
-    // header.
-    position: sticky;
-    top: calc(var(--header-height, 0px) + var(--wa-space-m));
-  }
+.track-list {
+  &__item {
+    align-items: center;
+    border-block-end: 1px solid var(--wa-color-surface-border);
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+    margin: 0;
+    padding: 0.75rem var(--wa-space-xs);
 
-  // Removes the appearance of <wa-button>, thus the control is the image only. A native <button>
-  // would be simpler, but the rule in the admin is a Web Awesome component wherever one exists, and
-  // two request specs check that no plain <button> goes to the page.
-  &__zoom {
-    cursor: zoom-in;
-
-    &::part(button) {
-      block-size: auto;
-      display: block;
-      inline-size: 100%;
-      padding: 0;
+    @media (width < 768px) {
+      gap: 0.875rem;
+      grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+      padding-inline: 0;
     }
   }
 
-  // The border is not decoration: a map with a light style is almost white at its edges, thus
-  // without the border you cannot see where the image ends.
-  &__image {
-    background-color: var(--wa-color-surface-raised);
-    border: 1px solid var(--wa-color-surface-border);
+  &__icon {
+    align-items: center;
+    background-color: var(--admin-nav-background);
+    block-size: 4.25rem;
     border-radius: var(--wa-border-radius-m);
+    color: var(--admin-color-heading);
+    display: flex;
+    font-size: 1.625rem;
+    justify-content: center;
+  }
+
+  &__item--failed &__icon {
+    background-color: var(--admin-alert-background);
+    border: 1px solid var(--admin-alert-border);
+  }
+
+  &__title {
+    font-size: 1.1875rem;
+    line-height: 1.2;
+    margin: 0;
+    overflow-wrap: anywhere;
+
+    a {
+      color: inherit;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  &__quiet,
+  &__error {
+    font-size: var(--wa-font-size-s);
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__quiet {
+    color: var(--wa-color-text-quiet);
+  }
+}
+
+// The editor of one course map.
+.map-editor {
+  @include editor-layout;
+
+  // The three buttons stay on one line of a phone.
+  @media (width < 768px) {
+    &__title {
+      font-size: 1.5rem;
+    }
+
+    &__actions [slot="start"] {
+      display: none;
+    }
+  }
+
+  &__stage {
+    background-color: var(--admin-nav-background);
+    min-inline-size: 0;
+    padding: var(--wa-space-xl);
+
+    @media (width < 768px) {
+      padding: 1.25rem var(--wa-space-m);
+    }
+  }
+
+  // The map stays in view next to a long list of settings.
+  &__preview {
+    inset-block-start: var(--wa-space-xl);
+    margin-inline: auto;
+    max-inline-size: 60rem;
+    position: sticky;
+
+    @media (width < 64rem) {
+      position: static;
+    }
+  }
+
+  // The ratio is for the time before the map loads. The map has its own.
+  &__image {
+    aspect-ratio: auto 1280 / 800;
+    background-color: var(--wa-color-surface-raised);
     block-size: auto;
+    border-radius: 0;
+    box-shadow: 0 12px 40px rgb(9 32 52 / 18%);
     display: block;
-    max-inline-size: 100%;
+    inline-size: 100%;
+  }
+
+  &__caption {
+    color: var(--wa-color-text-quiet);
+    font-size: var(--wa-font-size-s);
+    margin: var(--wa-space-m) 0 0;
+    text-align: center;
+  }
+
+  // The icon of a pin and its color, on one line.
+  &__pin {
+    align-items: end;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) 6rem;
+  }
+
+  wa-divider {
+    --spacing: 0;
   }
 }
 
@@ -76,33 +166,29 @@
   }
 }
 
-// A value for four sides: one field while the four values are the same, and four fields when they
+// A value for four sides: one slider while the four values are the same, and four sliders when they
 // are different.
 .sides {
   display: flex;
   flex-direction: column;
-  gap: var(--wa-space-2xs);
+  gap: 0.625rem;
 
-  &__grid {
-    display: grid;
-    gap: var(--wa-space-xs);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  &__heading {
+    color: var(--admin-color-heading);
+    font-weight: var(--wa-font-weight-bold);
+    margin: 0;
   }
 
-  // The controller adds the modifier after it reads the label of each side from the markup.
-  &--linked &__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+  // The controller adds the modifier after it reads the label of each side from the markup. The one
+  // slider then has the name of the setting.
+  &--linked &__heading,
   &--linked &__field:not(&__field--primary) {
     display: none;
   }
 
-  &__toggle {
-    margin-block-start: var(--wa-space-2xs);
-  }
-
   &__hint {
+    color: var(--wa-color-text-quiet);
+    font-size: var(--wa-font-size-s);
     margin: 0;
   }
 }

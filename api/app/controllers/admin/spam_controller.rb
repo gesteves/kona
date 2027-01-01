@@ -5,14 +5,23 @@ module Admin
   # never appears here: ContactMailJob sends it directly as an email.
   class SpamController < BaseController
     # GET /spam
+    #
+    # A wide window shows the newest message beside the list, and a phone shows the list only.
     def index
-      @messages = SpamQuarantine.new.all.map do |payload|
-        SpamMessagePresenter.new(
-          payload: payload,
-          not_spam_path: spam_not_spam_path(payload["id"]),
-          delete_path: spam_message_path(payload["id"])
-        )
-      end
+      @messages = messages
+      @message = @messages.first
+    end
+
+    # GET /spam/:id
+    #
+    # The same page with the message of the URL. A phone shows that message only.
+    def show
+      @messages = messages
+      @message = @messages.find { |message| message.id == params[:id] }
+      return redirect_to(spam_path, status: :see_other, alert: t("admin.spam.flash.gone")) if @message.nil?
+
+      @reading = true
+      render :index
     end
 
     # POST /spam/:id/not-spam
@@ -55,6 +64,19 @@ module Admin
     def destroy
       SpamQuarantine.new.delete(params[:id])
       redirect_to spam_path, status: :see_other, notice: t("admin.spam.flash.deleted")
+    end
+
+    private
+
+    # @return [Array<SpamMessagePresenter>] The newest first.
+    def messages
+      SpamQuarantine.new.all.map do |payload|
+        SpamMessagePresenter.new(
+          payload: payload,
+          path: spam_message_path(payload["id"]),
+          not_spam_path: spam_not_spam_path(payload["id"])
+        )
+      end
     end
   end
 end

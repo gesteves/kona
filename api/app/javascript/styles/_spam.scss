@@ -1,29 +1,197 @@
-// The contact-form submissions in the quarantine, on the Spam page. Each message is an
-// `admin-card`, and this block adds the body and the details of the message.
-// ⚠️ The body of the card is a `wa-stack` and its header is a `wa-cluster`, and those two make the
-// margins of their children zero. That is why no rule here sets a margin to zero.
+// The Spam page: the list of the messages, and the open message next to it. A phone shows one of the two.
+// ⚠️ The width of a phone must be the same as the `mobile-breakpoint` attribute in layouts/admin.html.erb.
 
 .spam {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template: auto 1fr / 24rem minmax(0, 1fr);
+
+  @media (width < 64rem) {
+    grid-template-columns: 18rem minmax(0, 1fr);
+  }
+
+  &__header {
+    border-block-end: 1px solid var(--admin-nav-border);
+    grid-column: 1 / -1;
+    padding: 2.5rem 2rem 1.25rem 3rem;
+  }
+
+  &__empty {
+    grid-column: 1 / -1;
+    padding: 4rem 3rem;
+
+    h2 {
+      font-size: 1.5625rem;
+      margin: 0 0 var(--wa-space-xs);
+    }
+
+    p {
+      color: var(--wa-color-text-quiet);
+      margin: 0;
+    }
+  }
+
+  &__list {
+    border-inline-end: 1px solid var(--admin-nav-border);
+    min-inline-size: 0;
+  }
+
+  &__item {
+    border-block-end: 1px solid var(--wa-color-surface-border);
+    margin: 0;
+  }
+
+  &__link {
+    color: inherit;
+    display: block;
+    padding: var(--wa-space-m) var(--wa-space-l) var(--wa-space-m) 3rem;
+    text-decoration: none;
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+
+  &__sender {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: space-between;
+
+    strong {
+      color: var(--admin-color-heading);
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+
+    wa-relative-time {
+      color: var(--wa-color-text-quiet);
+      flex: none;
+      font-size: var(--wa-font-size-s);
+    }
+  }
+
+  &__preview {
+    -webkit-box-orient: vertical;
+    color: var(--wa-color-text-quiet);
+    display: -webkit-box;
+    font-size: var(--wa-font-size-s);
+    -webkit-line-clamp: 2;
+    line-height: 1.45;
+    margin-block-start: var(--wa-space-2xs);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  &__message {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wa-space-l);
+    min-inline-size: 0;
+    padding: 1.75rem 3rem 3rem;
+  }
+
+  &__back {
+    margin: 0 0 0 -0.625rem;
+  }
+
+  &__title {
+    align-items: start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wa-space-m);
+
+    > :first-child {
+      flex: 1 1 16rem;
+      min-inline-size: 0;
+    }
+
+    h2 {
+      font-size: 1.5625rem;
+      line-height: 1.15;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__email {
+    color: var(--wa-color-text-quiet);
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
   // ⚠️ `pre-wrap` is what shows the line breaks of the sender. The view does not use simple_format
   // on the body, on purpose, because this text is input from an attacker.
   // `anywhere` is also necessary: spam often has a URL of 200 characters with no break.
-  &__message {
+  &__body {
+    font-size: 1.125rem;
+    line-height: 1.6;
+    max-inline-size: 62ch;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
 
   &__details {
+    border-block-start: 1px solid var(--wa-color-surface-border);
     display: grid;
-    gap: var(--wa-space-2xs) var(--wa-space-s);
-    grid-template-columns: auto 1fr;
+    font-size: var(--wa-font-size-s);
+    gap: var(--wa-space-xs) var(--wa-space-l);
+    grid-template-columns: auto minmax(0, 1fr);
+    margin: 0;
+    padding-block-start: 1.25rem;
 
     dt {
-      font-weight: var(--wa-font-weight-semibold);
+      color: var(--wa-color-text-quiet);
+      font-weight: var(--wa-font-weight-normal);
     }
 
     dd {
       margin: 0;
       overflow-wrap: anywhere;
+    }
+  }
+
+  @media (width >= 768px) {
+    &__link[aria-current] {
+      background-color: var(--admin-nav-background-on);
+    }
+
+    &__back {
+      display: none;
+    }
+  }
+
+  @media (width < 768px) {
+    display: block;
+
+    &__header,
+    &__empty {
+      padding: 1.25rem var(--wa-space-m);
+    }
+
+    &__list {
+      border: 0;
+    }
+
+    &__link {
+      padding: var(--wa-space-m);
+    }
+
+    &__message {
+      padding: var(--wa-space-m) var(--wa-space-m) var(--wa-space-xl);
+    }
+
+    &:not(.spam--reading) &__message,
+    &--reading &__list {
+      display: none;
+    }
+
+    // The page keeps its <h1> for a screen reader.
+    &--reading &__header {
+      block-size: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+      padding: 0;
+      position: absolute;
     }
   }
 }

@@ -1,6 +1,6 @@
 require "uri"
 
-# The draft of the Social media page as each connected network will receive it, for the preview
+# The draft of the Posts page as each connected network will receive it, for the preview
 # dialog of the page, and the website card of one link. It writes nothing and it adds no job.
 #
 # ⚠️ It reads the same `SocialDraft` as the action that posts. Thus the preview cannot show a
@@ -32,7 +32,7 @@ class SocialPreview
     shown = shown.select { |network| @draft.takes_photos?(network.key) }
 
     shown.map do |network|
-      { key: network.key, name: network.name,
+      { key: network.key, name: network.name, account: network.account,
         posts: @draft.posts.map { |post| post_json(network.key, post) } }
     end
   end

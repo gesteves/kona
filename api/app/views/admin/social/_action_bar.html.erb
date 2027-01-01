@@ -1,0 +1,37 @@
+<%# The bar at the bottom of a form of this page: when it posts, what it posts, and the submit.
+    `controller` is the Stimulus identifier of the form, and `draft` gives `scheduled?`, `date`, `time`,
+    and `at`. lib/schedule_fields.js reads the schedule targets. %>
+<div class="action-bar">
+  <wa-radio-group class="action-bar__when" name="schedule" label="<%= t("admin.social.show.when") %>" size="s" orientation="horizontal"
+                  value="<%= draft.scheduled? ? "1" : "0" %>"
+                  data-<%= controller %>-target="schedule" data-action="change-><%= controller %>#toggleSchedule">
+    <wa-radio value="0" appearance="button"><%= t("admin.social.show.now") %></wa-radio>
+    <wa-radio value="1" appearance="button"><%= t("admin.social.show.later") %></wa-radio>
+  </wa-radio-group>
+
+  <div class="action-bar__fields" data-<%= controller %>-target="scheduleFields" <%= "hidden" unless draft.scheduled? %>>
+    <%# There is no `max`, on purpose: a post can wait as long as the owner wants.
+        ⚠️ `data-at` is the moment of a post that the owner edits. The browser writes it again in its own
+        zone, because that is the zone that the hidden field below sends. %>
+    <wa-date-input class="action-bar__date" name="date" label="<%= t("admin.social.show.date") %>" size="s" value="<%= draft.date %>"
+                   min="<%= min_date %>" <% if draft.at %>data-at="<%= draft.at.iso8601 %>"<% end %>
+                   data-<%= controller %>-target="date" data-action="change-><%= controller %>#validate">
+    </wa-date-input>
+
+    <wa-time-input class="action-bar__time" name="time" label="<%= t("admin.social.show.time") %>" size="s" value="<%= draft.time %>" step="300"
+                   data-<%= controller %>-target="time" data-action="change-><%= controller %>#validate">
+    </wa-time-input>
+
+    <%# ⚠️ The date and the time carry no zone, and this field gives them one. Without JavaScript it stays
+        empty, and the server uses TIME_ZONE. %>
+    <input type="hidden" name="time_zone" data-<%= controller %>-target="timeZone">
+  </div>
+
+  <div class="action-bar__send">
+    <span class="action-bar__summary" data-<%= controller %>-target="summary"></span>
+    <wa-button type="submit" variant="brand" appearance="accent" data-<%= controller %>-target="submit">
+      <%= slotted_icon_svg("classic", "light", "paper-plane") %>
+      <span data-<%= controller %>-target="label"><%= t("admin.social.show.post_now") %></span>
+    </wa-button>
+  </div>
+</div>

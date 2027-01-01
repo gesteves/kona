@@ -1,20 +1,20 @@
 require "time"
 
-# Presents one contact-form submission from the quarantine, as a card on the Spam page. It shows
-# the same fields as the notification email.
+# Presents one contact-form submission from the quarantine, on the Spam page. It shows the same fields
+# as the notification email.
 #
 # ⚠️ Each string here is input from an attacker, and no code removes anything from it. This class
 # never marks a value `html_safe`, and the view must render each value with a plain `<%= %>`.
 class SpamMessagePresenter
-  # The point where the code cuts the body. The "Show full message" control then gives the rest.
-  # It is long enough to judge the message, and short enough to keep the list easy to read.
-  PREVIEW_LIMIT = 280
+  # The most characters of the body in the list. The styles then show two lines of them.
+  PREVIEW_LIMIT = 200
 
-  attr_reader :id, :name, :email, :message, :reason, :not_spam_path, :delete_path
+  # `path` opens the message, and a DELETE to it removes the message.
+  attr_reader :id, :name, :email, :message, :reason, :path, :not_spam_path
 
   # @param payload [Hash] One SpamQuarantine entry: "id", "name", "email", "message", "context",
   #   "reason", and "received_at".
-  def initialize(payload:, not_spam_path:, delete_path:)
+  def initialize(payload:, path:, not_spam_path:)
     @id = payload["id"].to_s
     @name = payload["name"].to_s
     @email = payload["email"].to_s
@@ -22,8 +22,8 @@ class SpamMessagePresenter
     @context = payload["context"] || {}
     @received_at = payload["received_at"].to_s
     @reason = SpamQuarantine.reason_of(payload)
+    @path = path
     @not_spam_path = not_spam_path
-    @delete_path = delete_path
   end
 
   # @return [String, nil] The city, the region, and the country, joined, or nil if the proxy sent
@@ -65,20 +65,10 @@ class SpamMessagePresenter
     SubmissionTime.format(@received_at)
   end
 
-  # @return [Boolean] True if the body is long enough to need the control.
-  def truncated?
-    @message.length > PREVIEW_LIMIT
-  end
+  # @return [String] The start of the body, on one line. The code cuts it between two words.
+  def preview = @message.squish.truncate(PREVIEW_LIMIT, separator: " ")
 
-  # @return [String] The body. The code cuts it between two words when it is longer than the
-  #   limit.
-  def preview
-    return @message unless truncated?
-
-    @message.truncate(PREVIEW_LIMIT, separator: " ")
-  end
-
-  # @return [String] The DOM id of the delete-confirmation dialog of this card.
+  # @return [String] The DOM id of the delete-confirmation dialog of this message.
   def dialog_id
     "spam-delete-#{@id}"
   end

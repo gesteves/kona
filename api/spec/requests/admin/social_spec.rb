@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Admin social media", type: :request do
+RSpec.describe "Admin posts", type: :request do
   include_context "the admin UI"
 
   before do
@@ -91,17 +91,11 @@ RSpec.describe "Admin social media", type: :request do
         expect(field).to include(%(class="social-post__link-remove"))
       end
 
-      # ⚠️ The two controls are in the `footer` slot and NOT in `footer-actions`. The card asks
-      # whether the `footer` slot holds anything to decide if it draws a footer at all, thus
-      # `footer-actions` with no `footer` hides both controls and gives no message.
-      it "gives the card of a link an Edit control and a Remove control, in its footer" do
+      it "gives the card of a link a Remove control" do
         get "/social"
 
-        card = response.body[%r{<wa-card class="social-card" data-social-post-target="preview".*?</wa-card>}m]
-        expect(card).to include(%(<div slot="footer"))
-        expect(card).not_to include("footer-actions")
-        expect(card).to include("social-post#showLink")
-        expect(card).to include("social-post#removeLink")
+        card = response.body[%r{<div class="social-link" data-social-post-target="preview" hidden>.*?</wa-button>}m]
+        expect(card).to include("social-post#removeLink", I18n.t("admin.social.post.remove_link"))
       end
 
       # ⚠️ The link field is a plain input and there is no list of the entries. Thus this page makes
@@ -126,14 +120,14 @@ RSpec.describe "Admin social media", type: :request do
       it "renders the first count line" do
         get "/social"
 
-        expect(response.body).to include("0 / #{SocialPresenter::BODY_LIMIT}")
+        expect(response.body).to include(I18n.t("admin.js.social_post.count", length: 0, limit: SocialPresenter::BODY_LIMIT))
       end
 
       it "names the account of a connected network and disables one that is not connected" do
         get "/social"
 
-        expect(response.body).to include(I18n.t("admin.social.account.named", account: "@me.bsky.social"))
-        expect(response.body).to include('<wa-checkbox name="networks[]" value="mastodon" disabled>')
+        expect(response.body).to include(">@me.bsky.social</span>")
+        expect(response.body).to include('<wa-checkbox class="social-network" name="networks[]" value="mastodon" disabled>')
         expect(response.body).to include("Not connected.")
         expect(response.body).to include(I18n.t("admin.social.show.connect_link"))
       end
@@ -143,9 +137,9 @@ RSpec.describe "Admin social media", type: :request do
 
         get "/social"
 
-        expect(response.body).to include(I18n.t("admin.social.account.named", account: "@me.bsky.social"))
-        expect(response.body).to include(I18n.t("admin.social.account.named", account: "@me@instance.test"))
-        expect(response.body).to include(I18n.t("admin.social.account.named", account: "@me"))
+        expect(response.body).to include(">@me.bsky.social</span>")
+        expect(response.body).to include(">@me@instance.test</span>")
+        expect(response.body).to include(">@me</span>")
       end
 
       # The owner posts to each connected network nearly always, thus the page must not ask for
@@ -167,7 +161,7 @@ RSpec.describe "Admin social media", type: :request do
 
         get "/social"
 
-        expect(response.body).to include('<wa-checkbox name="networks[]" value="threads" disabled>')
+        expect(response.body).to include('<wa-checkbox class="social-network" name="networks[]" value="threads" disabled>')
         expect(response.body).to include(I18n.t("admin.social.status.threads_expired"))
       end
 
@@ -215,7 +209,7 @@ RSpec.describe "Admin social media", type: :request do
         get "/social"
 
         %w[bluesky mastodon threads].each do |key|
-          expect(response.body).to include(%(<wa-checkbox name="networks[]" value="#{key}" disabled>))
+          expect(response.body).to include(%(<wa-checkbox class="social-network" name="networks[]" value="#{key}" disabled>))
         end
       end
 
@@ -652,7 +646,7 @@ RSpec.describe "Admin social media", type: :request do
       let(:on) { 10.days.from_now.strftime("%Y-%m-%d") }
 
       # ⚠️ A date and a time carry no zone. The browser sends its own IANA id, thus "09:00" has
-      # one meaning. This is the difference from the Republish dialog, which takes minutes from
+      # one meaning. This is the difference from the Republish form, which takes minutes from
       # now for exactly this reason.
       it "reads the date and the time in the zone that the browser sent" do
         post "/social", params: { posts: [ { text: "Hi.", link: url } ], networks: [ "bluesky" ],
@@ -697,7 +691,7 @@ RSpec.describe "Admin social media", type: :request do
         expect(BlueskyPostJob.jobs.size).to eq(1)
       end
 
-      it "posts now when the switch is off, and schedules nothing" do
+      it "posts now when the choice is Now, and schedules nothing" do
         post "/social", params: { posts: [ { text: "Hi.", link: url } ], networks: [ "bluesky" ],
                                  schedule: "0", date: on, time: "09:00" }
 
@@ -756,7 +750,7 @@ RSpec.describe "Admin social media", type: :request do
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include(I18n.t("admin.social.errors.no_moment"))
         expect(response.body).to include(%(value="09:00"))
-        expect(response.body).to include("<wa-switch name=\"schedule\" value=\"1\" checked")
+        expect(response.body).to match(/<wa-radio-group [^>]*name="schedule"[^>]*value="1"/)
         expect(BlueskyPostJob.jobs).to be_empty
       end
     end
@@ -845,7 +839,106 @@ RSpec.describe "Admin social media", type: :request do
     end
   end
 
-  # The mention map of a draft. ⚠️ It is part of the draft and nothing stores it: the owner says
+  # A scheduled post keeps its draft, and the submit of an edit replaces its jobs.
+  describe "an edit of a scheduled post" do
+    let(:at) { 10.days.from_now.change(hour: 9) }
+    let(:entries) { [] }
+    let(:mentions) { [ { token: "@tony", bluesky: "tony.bsky.social", mastodon: "", threads: "" } ] }
+
+    before do
+      sign_in_as(email: owner_email)
+      connect(bluesky: true, mastodon: true, threads: true)
+      allow_any_instance_of(Bluesky).to receive(:handle_missing?).and_return(false)
+      allow(Sidekiq::ScheduledSet).to receive(:new) { entries }
+    end
+
+    def submit(text: "Hi @tony", networks: %w[bluesky threads], date: at, **options)
+      post "/social", params: { posts: [ { text: text, link: "" } ], mentions: mentions, networks: networks, topic: "Triathlon",
+                                schedule: "1", date: date.strftime("%F"), time: "09:00", time_zone: "America/Denver", **options }
+    end
+
+    # Puts the jobs of the last submit in the scheduled set. `gone` has each job that already ran.
+    def schedule(gone: [])
+      jobs = [ BlueskyPostJob, MastodonPostJob, ThreadsPostJob ]
+      entries.replace(jobs.flat_map do |job|
+        job.jobs.map { |item| instance_double(Sidekiq::SortedEntry, klass: job.name, args: item["args"], at: Time.at(item["at"]), delete: gone.include?(job) ? 0 : 1) }
+      end)
+      jobs.each { |job| job.jobs.clear }
+      entries.first.args.first.first["key"]
+    end
+
+    def scheduled_id(**options)
+      submit
+      schedule(**options)
+    end
+
+    it "opens the draft as the owner typed it" do
+      id = scheduled_id
+      get "/social", params: { edit: id }
+
+      expect(response.body).to include(I18n.t("admin.social.show.edit_title"), 'value="Hi @tony"', 'value="tony.bsky.social"',
+                                       %(name="replaces" value="#{id}"), '<wa-option value="Triathlon" selected')
+      expect(response.body).to match(/value="bluesky"[^>]*\schecked>/).and match(/value="threads"[^>]*\schecked>/)
+      expect(response.body).not_to match(/value="mastodon"[^>]*\schecked>/)
+      expect(response.body).to include(%(data-at="#{entries.first.at.in_time_zone(TimeZoneResolver.default).iso8601}"))
+      expect(response.body).not_to include('data-type="story"')
+    end
+
+    it "replaces the jobs and the draft" do
+      id = scheduled_id
+      submit(text: "New words", networks: %w[bluesky mastodon], replaces: id)
+
+      expect(response).to redirect_to("/")
+      expect(entries).to all(have_received(:delete))
+      expect(BlueskyPostJob.jobs.sole["args"].first.first["text"]).to eq("New words")
+      expect(MastodonPostJob.jobs.size).to eq(1)
+      expect(ThreadsPostJob.jobs).to be_empty
+      expect(ScheduledDraft.find(id)).to be_nil
+      expect(ScheduledDraft.find(schedule)).to have_attributes(posts: [ hash_including(text: "New words") ], networks: %w[bluesky mastodon])
+    end
+
+    it "can post it now, and then keeps no draft" do
+      submit(replaces: scheduled_id, schedule: "0")
+
+      expect(BlueskyPostJob.jobs.sole).not_to have_key("at")
+      expect($redis.keys("#{ScheduledDraft::KEY_PREFIX}*")).to be_empty
+    end
+
+    # ⚠️ Without this, the network would get the post two times.
+    it "sends nothing to a network that has the post already" do
+      submit(replaces: scheduled_id(gone: [ BlueskyPostJob ]))
+
+      expect(BlueskyPostJob.jobs).to be_empty
+      expect(ThreadsPostJob.jobs.size).to eq(1)
+    end
+
+    it "keeps the words and posts nothing when the post is gone" do
+      id = scheduled_id
+      entries.clear
+      submit(text: "New words", replaces: id)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(flash[:alert]).to eq(I18n.t("admin.social.errors.already_out"))
+      expect(response.body).to include('value="New words"')
+      expect(BlueskyPostJob.jobs + ThreadsPostJob.jobs).to be_empty
+
+      get "/social", params: { edit: id }
+      expect(response).to redirect_to("/")
+      expect(flash[:alert]).to eq(I18n.t("admin.scheduled_posts.flash.gone"))
+    end
+
+    it "changes nothing when the draft is refused, and stays an edit" do
+      id = scheduled_id
+      submit(text: "", replaces: id)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include(%(name="replaces" value="#{id}"), I18n.t("admin.social.show.edit_title"))
+      entries.each { |entry| expect(entry).not_to have_received(:delete) }
+      expect(ScheduledDraft.exists?(id)).to be(true)
+    end
+  end
+
+  # The mention map of a draft. ⚠️ It belongs to one draft: the owner says
   # what one person is called at each network, and the action writes those words into the text of
   # each network before it adds the jobs.
   describe "POST /social with mentions" do
@@ -1028,7 +1121,7 @@ RSpec.describe "Admin social media", type: :request do
     end
   end
 
-  # The preview dialog. ⚠️ It reads the same fields as POST /social and it calls the same private
+  # The preview. ⚠️ It reads the same fields as POST /social and it calls the same private
   # methods, thus it cannot show a text that the post does not send.
   # ⚠️ The topic is THREAD-LEVEL and it belongs to Threads alone: `topic_tag` is a parameter of
   # Meta, and Bluesky and Mastodon have no equivalent.

@@ -9,7 +9,7 @@ RSpec.describe SocialPresenter do
 
   describe "a network row" do
     it "names the account when one is connected" do
-      expect(network.account_line).to eq(I18n.t("admin.social.account.named", account: "@me.bsky.social"))
+      expect(network.account_line).to eq("@me.bsky.social")
     end
 
     it "says only Connected when the service gives no name" do

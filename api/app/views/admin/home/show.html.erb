@@ -1,26 +1,29 @@
-<%= render "layouts/page_header", title: t("admin.pages.home") %>
+<%# The wordmark of a phone, which has no sidebar. It is not a link, because it is on Home only. %>
+<div class="admin-wordmark admin-wordmark--phone"><%= render "layouts/logo" %></div>
 
-<%# ⚠️ A card has no callout. A callout is for a state of one page, and each state here is one line
-    of one card. %>
-<ul class="admin-card-list plain-list wa-grid wa-gap-m">
-  <% @home.cards.each do |card| %>
-    <li>
-      <wa-card class="admin-card">
-        <div class="wa-stack wa-gap-m">
-          <h2 class="admin-card__title wa-heading-m"><%= card.title %></h2>
+<%= render "layouts/page_header", title: t("admin.pages.home"), visually_hidden: true %>
 
-          <p class="admin-card__summary"><%= card.status %></p>
+<%= render "alerts", alerts: @home.alerts if @home.alerts.any? %>
 
-          <div class="wa-cluster wa-gap-s">
-            <%# A card that needs the owner gets the accent, as the one action of a page does. %>
-            <wa-button href="<%= card.path %>" variant="<%= card.attention ? "brand" : "neutral" %>"
-                       appearance="<%= card.attention ? "accent" : "outlined" %>">
-              <%= slotted_icon_svg("classic", "light", card.icon) %>
-              <%= card.action %>
-            </wa-button>
-          </div>
-        </div>
-      </wa-card>
-    </li>
-  <% end %>
-</ul>
+<div class="home-columns">
+  <section class="wa-stack wa-gap-m" aria-labelledby="home-latest">
+    <div class="wa-split">
+      <h2 class="home-columns__title" id="home-latest"><%= t(".latest.title") %></h2>
+      <%= link_to t(".latest.all"), share_cards_path %>
+    </div>
+
+    <%# ⚠️ A frame gets the activities, thus a failure of Intervals.icu is not in the path of a sign-in.
+        `target="_top"`: each link in it opens a full page. %>
+    <turbo-frame id="latest-activities" src="<%= latest_share_card_activities_path %>" target="_top">
+      <p class="wa-cluster wa-gap-xs">
+        <wa-spinner></wa-spinner>
+        <%= t(".latest.loading") %>
+      </p>
+    </turbo-frame>
+  </section>
+
+  <%# ⚠️ The frame lets job_status_controller.js get this part again, and not the full page. %>
+  <turbo-frame id="going-out" target="_top">
+    <%= render "going_out", home: @home %>
+  </turbo-frame>
+</div>

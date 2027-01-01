@@ -1,0 +1,186 @@
+<%# The editor of one card: the bar with its actions, the card, and the tabs with its settings. On a phone
+    it is one screen tall, the actions are at the bottom, and only the settings scroll.
+    The form never submits in normal use: the map-preview controller reads it, and it changes the image URLs
+    in place. %>
+<% format = card.setting("format") %>
+<%# The attributes of an element that only some formats use. %>
+<% only_for = ->(*formats) do
+     tag.attributes(data: { share_card_target: "formatOnly", formats: formats.join(" ") }, hidden: formats.exclude?(format))
+   end %>
+<% card_formats = ShareCardRenderer::FORMATS.keys - ShareCardSettings::STATS_FORMATS %>
+<% story = instagram_account.present? %>
+
+<div class="card-editor" data-controller="map-preview share-card card-editor"
+     data-action="map-preview:render->share-card#loading keydown.esc@window->card-editor#close"
+     data-map-preview-save-url-value="<%= share_card_path(card.id) %>"
+     data-share-card-summary-url-value="<%= share_card_summary_path(card.id) %>"
+     data-share-card-failed-message="<%= t("admin.share_cards.summary.failed") %>"
+     data-share-card-share-failed-message="<%= t("admin.share_cards.show.share_failed") %>">
+  <header class="card-editor__bar">
+    <div class="card-editor__heading">
+      <wa-button class="card-editor__tool card-editor__back" href="<%= share_cards_path %>" appearance="plain" variant="neutral">
+        <%= raw icon_svg("classic", "light", "arrow-left") %>
+        <span class="wa-visually-hidden"><%= t("admin.pages.share_cards") %></span>
+      </wa-button>
+      <h1 class="card-editor__title"><%= card.page_title %></h1>
+
+      <wa-dropdown class="card-editor__menu" placement="bottom-end" data-controller="menu" data-action="wa-select->menu#select">
+        <wa-button slot="trigger" class="card-editor__tool" appearance="plain" variant="neutral">
+          <%= raw icon_svg("classic", "light", "ellipsis") %>
+          <span class="wa-visually-hidden"><%= t("admin.share_cards.show.menu") %></span>
+        </wa-button>
+        <% if story %>
+          <wa-dropdown-item value="share-card-compose-story" <%= only_for.("story") %>><%= t("admin.share_cards.show.compose") %></wa-dropdown-item>
+        <% end %>
+        <wa-dropdown-item value="share-card-reset"><%= t("admin.share_cards.show.reset_card") %></wa-dropdown-item>
+      </wa-dropdown>
+      <wa-button class="card-editor__done" type="button" variant="brand" appearance="accent" size="s"
+                 data-card-editor-target="done" data-action="click->card-editor#close">
+        <%= t("admin.share_cards.show.done") %>
+      </wa-button>
+    </div>
+
+    <div class="card-editor__actions">
+      <wa-button class="card-editor__reset" type="button" appearance="plain" variant="neutral" data-dialog="open share-card-reset">
+        <%= slotted_icon_svg("classic", "light", "arrow-rotate-left") %>
+        <%= t("admin.share_cards.show.reset") %>
+      </wa-button>
+
+      <%# A social post takes a JPEG, which has no transparency. On a phone, the Story has this action in the
+          menu, because the button of the story takes its place. %>
+      <% card_formats.each do |name| %>
+        <%= form_with url: share_card_compose_path(card.id, name, query), method: :post,
+                      html: { id: "share-card-compose-#{name}", hidden: name != format,
+                              class: [ "card-editor__action", ("card-editor__action--menu" if name == "story" && story) ] },
+                      data: { share_card_target: "compose formatOnly", formats: name } do %>
+          <wa-button type="submit" appearance="outlined" variant="neutral">
+            <%= slotted_icon_svg("classic", "light", "paper-plane") %>
+            <%= t("admin.share_cards.show.compose") %>
+          </wa-button>
+        <% end %>
+      <% end %>
+
+      <% if story %>
+        <div class="card-editor__action" <%= only_for.("story") %>>
+          <%# The share-card controller puts this button on when the image is ready. %>
+          <wa-button type="button" appearance="outlined" variant="neutral" disabled
+                     data-share-card-target="story" data-dialog="open share-card-story">
+            <%= slotted_icon_svg("classic", "brands", "instagram") %>
+            <%= t("admin.share_cards.show.story") %>
+          </wa-button>
+        </div>
+      <% end %>
+
+      <%# The share-card controller shows this button in a browser that can share a file. %>
+      <wa-button class="card-editor__action" type="button" variant="brand" appearance="accent" hidden disabled
+                 data-share-card-target="share" data-action="click->share-card#share">
+        <%= slotted_icon_svg("classic", "light", "arrow-up-from-bracket") %>
+        <%= t("admin.share_cards.show.share") %>
+      </wa-button>
+    </div>
+  </header>
+
+  <div class="card-editor__stage">
+    <%= render "formats", value: format, name: nil %>
+
+    <div class="card-editor__cards">
+      <% ShareCardRenderer::FORMATS.each_key do |name| %>
+        <%= render "preview", card: card, format: name, query: query %>
+      <% end %>
+    </div>
+
+    <wa-button class="card-editor__tool card-editor__full" type="button" appearance="filled" variant="neutral"
+               data-card-editor-target="open" data-action="click->card-editor#open">
+      <%= raw icon_svg("classic", "light", "expand") %>
+      <span class="wa-visually-hidden"><%= t("admin.share_cards.show.full_size") %></span>
+    </wa-button>
+  </div>
+
+  <%= form_with url: share_card_path(card.id), method: :get, class: "card-editor__settings", id: "share-card-settings",
+                data: { map_preview_target: "form", turbo_action: "replace" } do %>
+    <%= render "style", value: card.setting("style"), name: nil %>
+
+    <%# The stats formats have no text, map, or chart, and the square format has no map. Their fields stay in
+        the form, thus the other formats keep their values. %>
+    <wa-tab-group class="card-editor__tabs" active="stats" without-scroll-controls data-card-editor-target="tabs" data-share-card-target="tabs">
+      <wa-tab class="card-editor__format-tab" panel="format" data-card-editor-target="formatTab"><%= t("admin.share_cards.show.format") %></wa-tab>
+      <wa-tab panel="stats"><%= t("admin.share_cards.stats.heading") %></wa-tab>
+      <wa-tab panel="text" <%= only_for.(*card_formats) %>><%= t("admin.share_cards.show.text") %></wa-tab>
+      <% if card.map? %>
+        <wa-tab panel="map" <%= only_for.(*ShareCardSettings::VIEWS.keys) %>><%= t("admin.share_cards.show.map") %></wa-tab>
+      <% end %>
+      <% if card.charts? %>
+        <wa-tab panel="charts" <%= only_for.(*card_formats) %>><%= t("admin.share_cards.charts.heading") %></wa-tab>
+      <% end %>
+
+      <%# These two fields are also outside of this panel, for a wide window. The share-card controller gives
+          the two copies the same value, and only the copy here has a name. %>
+      <wa-tab-panel name="format">
+        <div class="wa-stack wa-gap-l">
+          <%= render "formats", value: format, name: "settings[format]" %>
+          <%= render "style", value: card.setting("style"), name: "settings[style]" %>
+        </div>
+      </wa-tab-panel>
+
+      <wa-tab-panel name="stats">
+        <%= render "choices", name: "stats", choices: card.stats, max: ShareCardStats::COUNT, unlimited: card.stats_only? %>
+      </wa-tab-panel>
+
+      <wa-tab-panel name="text">
+        <div class="wa-stack wa-gap-m">
+          <wa-input name="settings[title]" label="<%= t("admin.share_cards.show.title") %>" value="<%= card.setting("title") %>"
+                    maxlength="<%= ShareCardSettings::MAX_TEXT_LENGTH %>">
+          </wa-input>
+          <wa-textarea name="settings[subtitle]" label="<%= t("admin.share_cards.show.subtitle") %>" value="<%= card.setting("subtitle") %>"
+                       rows="3" resize="auto" maxlength="<%= ShareCardSettings::MAX_TEXT_LENGTH %>"
+                       data-share-card-target="subtitle">
+          </wa-textarea>
+          <% if card.summary? %>
+            <div class="wa-cluster">
+              <wa-button type="button" appearance="outlined" variant="neutral" size="s"
+                         data-share-card-target="rewrite" data-action="click->share-card#rewrite">
+                <%= slotted_icon_svg("classic", "light", "sparkles") %>
+                <%= t("admin.share_cards.show.rewrite") %>
+              </wa-button>
+            </div>
+          <% end %>
+        </div>
+      </wa-tab-panel>
+
+      <% if card.map? %>
+        <wa-tab-panel name="map"><%= render "map_fields", card: card %></wa-tab-panel>
+      <% end %>
+
+      <% if card.charts? %>
+        <wa-tab-panel name="charts">
+          <%= render "choices", name: "charts", choices: card.charts, max: ShareCardCharts::COUNT, unlimited: false %>
+        </wa-tab-panel>
+      <% end %>
+    </wa-tab-group>
+  <% end %>
+
+  <wa-dialog id="share-card-reset" label="<%= t("admin.share_cards.show.reset_title") %>" data-controller="dialog">
+    <p><%= t("admin.share_cards.show.reset_text") %></p>
+
+    <%= form_with url: share_card_reset_path(card.id), method: :post, id: "share-card-reset-form" do %><% end %>
+    <wa-button slot="footer" appearance="outlined" data-dialog="close"><%= t("admin.share_cards.show.reset_cancel") %></wa-button>
+    <%# ⚠️ A slot takes a direct child of the dialog only, thus the button names its form. %>
+    <wa-button slot="footer" type="submit" form="share-card-reset-form" variant="danger" appearance="accent">
+      <%= t("admin.share_cards.show.reset_card") %>
+    </wa-button>
+  </wa-dialog>
+
+  <% if story %>
+    <wa-dialog id="share-card-story" label="<%= t("admin.share_cards.show.story_title") %>" data-controller="dialog">
+      <p><%= t("admin.share_cards.show.story_text", account: instagram_account) %></p>
+
+      <%= form_with url: share_card_story_path(card.id, query), method: :post, id: "share-card-story-form", data: { share_card_target: "compose" } do %>
+        <%= hidden_field_tag :key, SecureRandom.hex(16), id: nil %>
+      <% end %>
+      <wa-button slot="footer" appearance="outlined" data-dialog="close"><%= t("admin.share_cards.show.story_cancel") %></wa-button>
+      <wa-button slot="footer" type="submit" form="share-card-story-form" variant="brand" appearance="accent">
+        <%= t("admin.share_cards.show.story") %>
+      </wa-button>
+    </wa-dialog>
+  <% end %>
+</div>

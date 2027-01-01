@@ -1,0 +1,33 @@
+<%# The bar at the bottom of a phone: the pages that the owner uses the most, and a More button for
+    each other page. Its styles hide it on the desktop, where the sidebar has each link.
+    ⚠️ `data-toggle-nav` is the hook of <wa-page>. It opens the drawer that holds the same nav as the
+    sidebar, thus that nav is in the page one time only. %>
+<nav slot="footer" class="admin-tab-bar" aria-label="<%= t("admin.layout.tabs_label") %>">
+  <% admin_tab_items(groups).each do |item| %>
+    <% current = admin_nav_current(item[:path]) %>
+    <%= tag.wa_button class: "admin-tab-bar__item", href: item[:path], appearance: "plain",
+                      aria: { current: { page: "page", section: "true" }[current] } do %>
+      <%= slotted_icon_svg(*item[:icon]) %>
+      <%= item[:tab] %>
+      <% if current %>
+        <span class="wa-visually-hidden"><%= t("admin.nav.current_#{current}") %></span>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%# ⚠️ Each state is also a visually-hidden text, because a screen reader reads no ARIA attribute of
+      a <wa-button>, and it cannot see the dot. %>
+  <% more_current = admin_more_current?(groups) %>
+  <%= tag.wa_button class: "admin-tab-bar__item", appearance: "plain",
+                    data: { toggle_nav: "" }, aria: { current: more_current ? "true" : nil } do %>
+    <%= slotted_icon_svg("classic", "light", "bars") %>
+    <%= t("admin.nav.more") %>
+    <% if more_current %>
+      <span class="wa-visually-hidden"><%= t("admin.nav.current_section") %></span>
+    <% end %>
+    <% if @nav.attention? %>
+      <span class="admin-tab-bar__dot"></span>
+      <span class="wa-visually-hidden"><%= t("admin.nav.more_attention") %></span>
+    <% end %>
+  <% end %>
+</nav>

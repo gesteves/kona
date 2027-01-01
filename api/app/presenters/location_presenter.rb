@@ -17,10 +17,8 @@ class LocationPresenter
 
   # One upcoming race, with only the data that the shortcut list shows and that its button posts.
   Race = Data.define(:title, :place, :date, :latitude, :longitude) do
-    # @return [String] The date, in the same format as the race cards of the site.
-    def on
-      date.strftime("%B %-e, %Y")
-    end
+    # @return [String] For example "Apr 3".
+    def on = date.strftime("%b %-d")
   end
 
   attr_reader :place, :map_token, :map_style, :save_path, :lookup_path
@@ -74,28 +72,13 @@ class LocationPresenter
     @place.presence || summary || I18n.t("admin.location.empty_heading")
   end
 
-  # @return [String] The line below the heading: the location. The tag beside it says if the app
-  #   stored that location.
-  def details
-    return I18n.t("admin.location.prompt") unless set?
-
-    summary
-  end
-
-  # The state of the tag at the first render. Nothing can be staged before the page loads, thus a
-  # location is always "saved".
+  # The line below the heading at the first render. Nothing can be staged before the page loads, thus a
+  # location is always in use.
   #
-  # ⚠️ location_map_controller.js renders each later state, and it reads the same
-  # `admin.location.state.*` keys through `admin_i18n_data`.
-  def state_label
-    I18n.t("admin.location.state.#{set? ? "saved" : "not_set"}")
-  end
-
-  # @return [String] The wa-badge variant for {#state_label}, as on the Connected apps page and
-  #   the Course maps page.
-  def state_variant
-    set? ? "success" : "neutral"
-  end
+  # ⚠️ location_map_controller.js writes each later line, and it reads the other
+  # `admin.location.status.*` keys through `admin_i18n_data`.
+  # @return [String]
+  def status = I18n.t("admin.location.status.#{set? ? "saved" : "not_set"}")
 
   # ⚠️ This is NOT rounded, on purpose, and `summary` is different. It shows the value from the
   # environment, thus you can compare it with the true value there.

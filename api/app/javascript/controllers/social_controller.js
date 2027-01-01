@@ -13,8 +13,8 @@ const BODY = "wa-textarea[name='posts[][text]']";
 const PHOTO = "[data-social-post-target='photo']";
 
 /**
- * The Social media page: the posts of a thread, the schedule fields, the label of the submit
- * button, and the time zone of the browser. The form posts to POST /social.
+ * The form of the Posts page: the posts of a thread, the schedule fields, the summary, and the
+ * label of the submit button. The form posts to POST /social.
  *
  * ⚠️ The count and the link preview of one post are NOT here: each block is its own
  * `social-post` controller. This one asks a block two things only, through `postController`:
@@ -22,10 +22,10 @@ const PHOTO = "[data-social-post-target='photo']";
  */
 export default class extends Controller {
   static targets = [
-    "submit", "label", "posts", "post", "template", "add", "remove", "handle",
+    "submit", "label", "summary", "posts", "post", "template", "add", "remove", "handle",
     "schedule", "scheduleFields", "date", "time", "timeZone",
     "mentions", "mentionRows", "mentionTemplate", "mention",
-    "previewTab", "previewPanel", "previewSpinner", "previewBody", "previewEmpty",
+    "previewSwitcher", "previewSpinner", "previewBody", "previewEmpty",
     "previewGroupTemplate", "previewRowTemplate", "removeDialog", "markdownNetwork", "topicField",
   ];
   static values = { maxPosts: Number, previewUrl: String };
@@ -48,6 +48,7 @@ export default class extends Controller {
         this.pushMentions();
         this.submitTarget.disabled = !this.canPost;
       },
+      words: this.words,
     });
     this.panel = new PreviewPanel({
       form: this.element,
@@ -57,6 +58,7 @@ export default class extends Controller {
       spinner: this.previewSpinnerTarget,
       groupTemplate: this.previewGroupTemplateTarget,
       rowTemplate: this.previewRowTemplateTarget,
+      switcher: this.previewSwitcherTarget,
       networks: () => this.networks,
       words: this.words,
     });
@@ -76,13 +78,14 @@ export default class extends Controller {
     // A Turbo restoration visit renders a snapshot that holds the values and no controller state.
     // Thus the schedule runs at connect and not at the first event only.
     Promise.all(
-      ["wa-switch", "wa-date-input", "wa-time-input", "wa-input"]
+      ["wa-radio-group", "wa-radio", "wa-checkbox", "wa-textarea", "wa-date-input", "wa-time-input", "wa-input"]
         .map((tag) => customElements.whenDefined(tag))
     ).then(() => {
+      if (!this.element.isConnected) return;
+      this.schedule.fill();
       // This sets `required` as well, thus a page that renders again with the fields open keeps
-      // that state.
+      // that state. It also validates.
       this.toggleSchedule();
-      this.validate();
     });
 
     this.renumber();
@@ -118,8 +121,10 @@ export default class extends Controller {
     this.renumber();
     this.validate();
 
-    // The words are the point of a new post, thus the caret goes there.
-    this.postTargets[this.postTargets.length - 1]?.querySelector(BODY)?.focus();
+    // The words are the point of a new post, thus the caret goes there. ⚠️ A new <wa-textarea> has no
+    // field to focus before its first render.
+    const body = this.postTargets.at(-1)?.querySelector(BODY);
+    body?.updateComplete?.then(() => body.focus());
   }
 
   /**
@@ -288,13 +293,16 @@ export default class extends Controller {
   }
 
   /**
-   * Shows the two controls of a post while there is more than one, and hides them at one. It
-   * writes no number: refer to `dragOver`.
+   * Shows the two controls of a post while there is more than one, and hides them at one. It also
+   * writes the number of each post for a screen reader. The stylesheet counts the one that you see.
    */
   renumber() {
     const posts = this.postTargets;
 
-    posts.forEach((post) => {
+    posts.forEach((post, index) => {
+      const body = post.querySelector(BODY);
+      if (body) body.label = t(this.words, "post_label", { number: index + 1 });
+
       const remove = post.querySelector("[data-social-target='remove']");
       if (remove) remove.hidden = posts.length <= 1;
 
@@ -333,16 +341,14 @@ export default class extends Controller {
     this.applyTopic();
 
     this.submitTarget.disabled = !this.canPost;
-    // ⚠️ This is NOT `canPost`. A draft that is past the limit, or that ticks no network, is exactly
-    // the draft that the owner wants to look at.
-    this.previewTabTarget.disabled = !this.canPreview;
-
-    // ⚠️ A network that the owner unticks goes away at once, with no request. The refresh below
-    // is for the mentions and the topic, which change the text that only the server can write.
+    // ⚠️ A network that the owner unticks goes away at once, with no request.
     this.panel.filter();
-    if (this.previewActive) this.panel.scheduleRefresh();
+    // ⚠️ This is NOT `canPost`. A draft that is past the limit is exactly the draft that the owner
+    // wants to look at.
+    this.canPreview ? this.panel.scheduleRefresh() : this.panel.clear();
 
     this.labelTarget.textContent = this.schedule.label;
+    this.summaryTarget.textContent = this.summary;
   }
 
   /**
@@ -489,21 +495,20 @@ export default class extends Controller {
     return [ ...this.element.querySelectorAll("wa-checkbox[name='networks[]']") ];
   }
 
-  /**
-   * Reads the draft when the owner opens the Preview tab.
-   *
-   * ⚠️ It reads `detail.name`, which `<wa-tab-group>` sets to the panel of the tab that it showed.
-   * The event bubbles, thus a check of the name is what keeps the Write tab from asking.
-   */
-  tabShown(event) {
-    if (event.detail?.name !== "preview") return;
+  /** @returns {string} The number of posts and the networks that they go to. */
+  get summary() {
+    const names = this.networks.filter((box) => box.checked && !box.disabled)
+                      .map((box) => box.querySelector(".social-network__name").textContent);
+    if (names.length === 0) return t(this.words, "summary_no_network");
 
-    this.panel.load();
+    return t(this.words, "summary", {
+      count: this.postTargets.length, networks: new Intl.ListFormat("en").format(names),
+    });
   }
 
-  /** @returns {boolean} True while the Preview panel is the one on screen. */
-  get previewActive() {
-    return this.previewPanelTarget.hasAttribute("active");
+  /** Shows the preview of the network that the owner picked. */
+  showPreview() {
+    this.panel.filter();
   }
 
   /**

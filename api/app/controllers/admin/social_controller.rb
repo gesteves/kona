@@ -1,5 +1,5 @@
 module Admin
-  # The Social media page: the owner pastes a link, drafts one body, and the action adds one post
+  # The Posts page: the owner pastes a link, drafts one body, and the action adds one post
   # job for each network that they ticked.
   #
   # ⚠️ There is one job for each network, and not one job for all of them. Thus a failure at one
@@ -19,9 +19,12 @@ module Admin
     # ⚠️ The page renders with no account connected, and each row is then disabled. It is a draft
     # screen, thus it must be available to look at and to change before an account exists.
     #
-    # `?photo=<id>` starts the draft with a photo that is in SocialPhotos, and its alt text. The Share
-    # cards page links here with it. `?type=story` opens the Story form.
+    # `?photo=<id>` starts the draft with a photo that is in SocialPhotos, and its alt text. The Activity
+    # cards page links here with it. `?type=story` opens the Story form. `?edit=<id>` opens the draft of
+    # a ScheduledPost, and the submit then replaces that post.
     def show
+      return edit if params[:edit].present?
+
       @social = presenter(posts: posts_with_photo(params[:photo]))
       @story = StoryPresenter.new(instagram: Instagram.new, open: params[:type] == "story")
     end
@@ -29,17 +32,10 @@ module Admin
     # POST /social
     def create
       error = SocialDraftValidator.new(draft).error
+      return refuse(error) if error
 
-      # ⚠️ It renders again and does not redirect. A redirect would lose the words that the owner
-      # wrote, and the draft is the expensive part of this page.
-      if error
-        @social = presenter(posts: draft.posts, mentions: draft.mention_rows,
-                            selected: draft.selected_networks, scheduled: draft.scheduled?,
-                            date: params[:date], time: params[:time], topic: params[:topic])
-        @story = StoryPresenter.new(instagram: Instagram.new)
-        flash.now[:alert] = error
-        return render :show, status: :unprocessable_content
-      end
+      networks = networks_to_post
+      return refuse(t("admin.social.errors.already_out")) if networks.empty?
 
       # ⚠️ One key for each post, made one time and outside the loop below. Each network gets its
       # own text, and all three must share the key of a post: Bluesky writes at that record key,
@@ -56,13 +52,15 @@ module Admin
 
       # ⚠️ Only the first post of each network is scheduled. That job adds the job of the post
       # below it when it succeeds, thus the rest of a thread needs no time of its own.
-      draft.selected_networks.each do |network|
+      networks.each do |network|
         payload = draft.payload(network, keys)
         job = SocialNetwork.fetch(network).job
         at ? job.perform_at(at, payload) : job.perform_async(payload)
       end
 
-      redirect_to social_path, status: :see_other, notice: queued_notice(at)
+      ScheduledDraft.save(keys.first, draft, networks: networks, at: at) if at
+
+      redirect_to params[:replaces].present? ? root_path : social_path, status: :see_other, notice: queued_notice(networks, at)
     end
 
     # GET /social/preview
@@ -116,6 +114,46 @@ module Admin
     end
 
     private
+
+    # Renders the composer with the draft of a scheduled post.
+    def edit
+      post = ScheduledPost.find(params[:edit])
+      saved = ScheduledDraft.find(params[:edit])
+      return redirect_to root_path, alert: t("admin.scheduled_posts.flash.gone") if post.nil? || saved.nil?
+
+      at = post.at.in_time_zone(TimeZoneResolver.default)
+      @social = presenter(posts: saved.posts, mentions: saved.mentions, selected: saved.networks, topic: saved.topic,
+                          scheduled: true, date: at.strftime("%F"), time: at.strftime("%H:%M"), at: at, replaces: post.id)
+      @story = StoryPresenter.new(instagram: Instagram.new)
+      render :show
+    end
+
+    # Renders the page again with the draft. ⚠️ A redirect would lose the words that the owner wrote.
+    # @param error [String]
+    def refuse(error)
+      @social = presenter(posts: draft.posts, mentions: draft.mention_rows,
+                          selected: draft.selected_networks, scheduled: draft.scheduled?,
+                          date: params[:date], time: params[:time], topic: params[:topic],
+                          replaces: params[:replaces].presence)
+      @story = StoryPresenter.new(instagram: Instagram.new)
+      flash.now[:alert] = error
+      render :show, status: :unprocessable_content
+    end
+
+    # The networks that get a job. An edit first removes the jobs of the post that it replaces.
+    #
+    # ⚠️ A network whose old job is gone has the post already, thus it gets no new one. The set is empty
+    # when no network is left.
+    # @return [Array<String>]
+    def networks_to_post
+      return draft.selected_networks if params[:replaces].blank?
+
+      saved = ScheduledDraft.find(params[:replaces])
+      post = ScheduledPost.find(params[:replaces])
+      return [] if saved.nil? || post.nil?
+
+      draft.selected_networks - (saved.networks - post.withdraw)
+    end
 
     # The draft of this request. ⚠️ It is one object for the request: refer to the ⚠️ at the top.
     def draft
@@ -189,9 +227,10 @@ module Admin
       SocialPhotos.new.keep(ids, (wait + PHOTO_KEEP_MARGIN).to_i)
     end
 
+    # @param networks [Array<String>] The networks that got a job.
     # @param at [ActiveSupport::TimeWithZone, nil] The moment, or nil to post now.
-    def queued_notice(at)
-      names = draft.names_of(draft.selected_networks)
+    def queued_notice(networks, at)
+      names = draft.names_of(networks)
       return t("admin.social.flash.scheduled", networks: names, at: format_schedule(at, draft.schedule_zone)) if at
 
       t("admin.social.flash.sent", networks: names)

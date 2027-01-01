@@ -1,21 +1,50 @@
-// The configuration of the <wa-page> shell of Web Awesome. It has custom properties only: the
-// component controls the grid, the sticky areas, the mobile drawer, and the visibility of the
-// button.
+// The configuration of the <wa-page> shell of Web Awesome. The component controls the grid, the
+// sticky areas, and the drawer of a phone, which is the More sheet here.
+// ⚠️ Each width below must be the same as the `mobile-breakpoint` attribute in
+// layouts/admin.html.erb.
 
 wa-page {
-  // The content row of the header. The nav button is the tallest element in it, thus this value
-  // sets its height, and the height of the bar does not come from a <wa-button> default.
-  --header-content-height: 2rem;
+  --menu-width: 16rem;
 
-  // ⚠️ <wa-page> declares --header-height but it never measures it. It stays 0px until this code
-  // sets it, and its own --scroll-margin-top, for the skip link and the anchor targets, comes from
-  // it. The value is the same space on each side, plus the row that it contains. A fixed value
-  // would not follow the padding, and the wordmark would go past the bottom edge of the bar.
-  --header-height: calc(var(--header-content-height) + (var(--wa-space-m) * 2));
+  @media (width >= 768px) {
+    &::part(menu) {
+      background-color: var(--admin-nav-background);
+      border-inline-end: 1px solid var(--wa-color-surface-border);
+    }
+  }
 
-  // The width of the sidebar track. It is wide enough for the longest label ("Connected apps") on
-  // one line, after the padding of the nav, the padding of the link, and the icon.
-  --menu-width: 17rem;
+  // ⚠️ <wa-page> gives the nav the height of the window, and a taller nav then goes below the status
+  // of the site. With these two, the sidebar is as tall as its content, and it scrolls.
+  &::part(navigation-desktop) {
+    block-size: auto;
+    grid-template-rows: auto 1fr auto;
+    min-block-size: 100%;
+  }
+
+  // The More sheet. It is as tall as its content.
+  &::part(drawer) {
+    --size: auto;
+    --spacing: var(--wa-space-s);
+  }
+
+  &::part(drawer__dialog) {
+    border-radius: 1rem 1rem 0 0;
+    max-block-size: 90dvh;
+  }
+
+  &::part(drawer__header) {
+    padding-inline-start: var(--wa-space-l);
+  }
+
+  &::part(drawer__footer) {
+    padding-block-start: 0;
+  }
+
+  &::part(footer) {
+    inset-block-end: 0;
+    position: sticky;
+    z-index: 5;
+  }
 }
 
 // ⚠️ This must become `auto` on a mobile screen. Only this variable controls the grid track, and
@@ -29,22 +58,12 @@ wa-page[view="mobile"] {
 // ResizeObserver runs. Thus on a phone the navigation appears as a full-width sidebar before it
 // moves into the drawer. `wa-cloak` does not help: it goes away before that first render. Thus
 // this code hides the sidebar below the breakpoint until the component agrees.
-// ⚠️ The width must be the same as the `mobile-breakpoint` attribute in layouts/admin.html.erb.
 @media (width < 768px) {
   wa-page {
     --menu-width: auto;
   }
 
-  wa-page:not([view="mobile"]) :is([slot="navigation"], [slot="navigation-footer"]) {
+  wa-page:not([view="mobile"]) [slot^="navigation"] {
     display: none;
-  }
-
-  // The same frame, from the other side: the page needs the nav button of the header below the
-  // breakpoint. Without this, the button appears late and moves the wordmark beside it.
-  // ⚠️ This works only because the button has no `wa-mobile-only` class. `wa-base` hides
-  // `[data-toggle-nav]` on the desktop with no `!important`. The rule of that class uses one, and
-  // no unlayered rule of ours can win against it.
-  wa-page:not([view="mobile"]) [data-toggle-nav] {
-    display: inline-block;
   }
 }

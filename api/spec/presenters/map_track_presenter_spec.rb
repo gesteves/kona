@@ -14,29 +14,63 @@ RSpec.describe MapTrackPresenter do
       show_path: "/course-maps/morning_run_abc",
       preview_path: "/course-maps/morning_run_abc/preview",
       download_path: "/course-maps/morning_run_abc/download",
-      delete_path: "/course-maps/morning_run_abc"
+      delete_path: "/course-maps/morning_run_abc",
+      reset_path: "/course-maps/morning_run_abc/reset",
+      today: Date.new(2026, 7, 26)
     )
   end
 
   describe "status" do
-    it "labels and colors each state" do
-      expect(present).to have_attributes(status_label: I18n.t("admin.course_maps.status.ready"), status_variant: "success", ready?: true)
-      expect(present("status" => "processing"))
-        .to have_attributes(status_label: I18n.t("admin.course_maps.status.processing"), status_variant: "neutral", processing?: true)
-      expect(present("status" => "failed"))
-        .to have_attributes(status_label: I18n.t("admin.course_maps.status.failed"), status_variant: "danger", failed?: true)
+    it "answers each state, one at a time" do
+      expect(present).to be_ready
+      expect(present("status" => "processing")).to be_processing
+      expect(present("status" => "failed")).to be_failed
     end
 
     # A record from an older version, and a record with an incorrect shape, must still render a
-    # card.
+    # row.
     it "treats an unrecognized status as still processing" do
       expect(present("status" => "banana")).to have_attributes(status: "processing")
     end
   end
 
-  describe "#summary" do
-    it "is the sport" do
-      expect(present.summary).to eq("Running")
+  describe "#icon" do
+    it "follows the sport, and is a route for a sport that it does not know" do
+      icons = [ "Running", "Road Biking", "Open Water Swimming", "Skiing" ].map { |type| present("activity_type" => type).icon }
+
+      expect(icons).to eq(%w[person-running person-biking person-swimming route])
+    end
+  end
+
+  describe "#details" do
+    before { stub_env("TIME_ZONE" => "America/Denver") }
+
+    def words(key, **values) = I18n.t("admin.course_maps.details.#{key}", **values)
+
+    it "gives the day, and the distance when the record has one" do
+      expect(present.details).to eq(words("on_date", date: "July 25"))
+      expect(present("distance" => 21_097, "distance_unit" => "imperial").details)
+        .to eq(words("on_date_distance", distance: "13.1 mi", date: "July 25"))
+      expect(present("distance" => 21_097, "distance_unit" => "metric", "uploaded_at" => "2026-07-26T18:00:00Z").details)
+        .to eq(words("today_distance", distance: "21.1 km"))
+    end
+
+    it "gives the day of a failure, and no day for an old record" do
+      expect(present("status" => "failed", "failed_at" => "2026-07-24T18:00:00Z").details).to eq(words("failed_on", date: "July 24"))
+      expect(present("status" => "failed").details).to eq(words("failed"))
+    end
+
+    it "is blank with no date that it can read" do
+      expect(present("uploaded_at" => nil).details).to eq("")
+    end
+  end
+
+  describe "#slider_max" do
+    it "is the maximum of the design, or a larger value that the record holds" do
+      expect(present.slider_max("padding")).to eq(160)
+      expect(present.slider_max("margin")).to eq(10)
+      expect(present("settings" => { "padding_left" => 300 }).slider_max("padding")).to eq(300)
+      expect(present("settings" => { "margin_top" => 12.5 }).slider_max("margin")).to eq(13)
     end
   end
 

@@ -1,0 +1,19 @@
+// The two columns of the Home page: the newest activities, and what goes out next. A phone has one.
+// ⚠️ The width must be the same as the `mobile-breakpoint` attribute in layouts/admin.html.erb.
+
+.home-columns {
+  align-items: start;
+  display: grid;
+  gap: 2.5rem;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+
+  @media (width < 768px) {
+    gap: var(--wa-space-xl);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &__title {
+    font-size: 1.5625rem;
+    line-height: 1.15;
+  }
+}

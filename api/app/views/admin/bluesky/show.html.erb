@@ -2,22 +2,4 @@
                                   back: [t("admin.back_to_connected_apps"), connected_apps_path],
                                   lead: t(".description") %>
 
-<%= form_with url: bluesky_connection_path, method: :post, class: "wa-stack wa-gap-l" do %>
-  <wa-input name="handle" label="<%= t(".handle") %>" value="<%= @handle %>" autocomplete="off"
-            placeholder="<%= t(".handle_placeholder") %>" required>
-  </wa-input>
-
-  <%# ⚠️ The page never renders the stored password into the field. It only says if a password %>
-  <%# exists. %>
-  <wa-input type="password" name="app_password" label="<%= t(".password") %>" autocomplete="off"
-            placeholder="<%= t(".password_placeholder") %>" password-toggle required
-            hint="<%= @stored ? t(".password_hint") : t(".password_help") %>">
-  </wa-input>
-
-  <div class="wa-cluster wa-gap-s">
-    <wa-button type="submit" variant="brand" appearance="accent">
-      <%= slotted_icon_svg("classic", "light", "link") %>
-      <%= t(".connect") %>
-    </wa-button>
-  </div>
-<% end %>
+<%= render "form", handle: @handle, stored: @stored %>

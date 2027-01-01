@@ -1,19 +1,4 @@
 <%= render "layouts/page_header", title: t("admin.networks.trainer_road"),
-                                  back: [t("admin.back_to_connected_apps"), connected_apps_path],
-                                  lead: t(".description") %>
+                                  back: [t("admin.back_to_connected_apps"), connected_apps_path] %>
 
-<%= form_with url: trainer_road_connection_path, method: :post, class: "wa-stack wa-gap-l" do %>
-  <%# ⚠️ The page never renders the stored URL into the field. The GUID at its end is the %>
-  <%# credential. It only says if a URL exists. %>
-  <wa-input type="url" name="calendar_url" label="<%= t(".calendar_url") %>" autocomplete="off"
-            placeholder="<%= t(".calendar_url_placeholder") %>" required
-            hint="<%= t(".calendar_url_hint") if @stored %>">
-  </wa-input>
-
-  <div class="wa-cluster wa-gap-s">
-    <wa-button type="submit" variant="brand" appearance="accent">
-      <%= slotted_icon_svg("classic", "light", "link") %>
-      <%= t(".connect") %>
-    </wa-button>
-  </div>
-<% end %>
+<%= render "form", stored: @stored %>

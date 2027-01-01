@@ -64,6 +64,16 @@ module Admin
       head :no_content
     end
 
+    # POST /course-maps/:id/reset
+    #
+    # Gives the track its first settings again.
+    def reset
+      return if find_track!.nil?
+
+      library.reset_settings(params[:id])
+      redirect_to course_map_path(params[:id]), status: :see_other
+    end
+
     # DELETE /course-maps/:id
     def destroy
       record = find_track!
@@ -123,7 +133,9 @@ module Admin
         show_path: course_map_path(id),
         preview_path: course_map_preview_path(id, query),
         download_path: course_map_download_path(id, query),
-        delete_path: course_map_path(id)
+        delete_path: course_map_path(id),
+        reset_path: course_map_reset_path(id),
+        today: Time.current.in_time_zone(TimeZoneResolver.default).to_date
       )
     end
 

@@ -1,19 +1,31 @@
-<%= render "layouts/page_header", title: t("admin.pages.share_cards"), lead: t(".lead") %>
+<%= render "layouts/page_header", title: t("admin.pages.share_cards") %>
+<%# Back from a card then shows the older activities, the filter, and the same position again. %>
+<% content_for :turbo_cache, "true" %>
 
-<%= form_with url: share_cards_path, method: :get, class: "share-card-search", role: "search" do %>
-  <wa-input type="search" name="q" label="<%= t(".search_label") %>" value="<%= @search %>" with-clear autocomplete="off"
-            maxlength="<%= Admin::ShareCardsController::MAX_SEARCH_LENGTH %>">
-  </wa-input>
-  <wa-button type="submit" appearance="outlined" variant="neutral">
-    <%= slotted_icon_svg("classic", "light", "magnifying-glass") %>
-    <%= t(".search") %>
-  </wa-button>
-<% end %>
+<div class="activity-filter" data-controller="activity-filter">
+  <%# The sport is a field of the search, thus the filter stays after one. %>
+  <%= form_with url: share_cards_path, method: :get, class: "activity-filter__fields", role: "search" do %>
+    <wa-input class="activity-filter__search" type="search" name="q" label="<%= t(".search_label") %>" placeholder="<%= t(".search_placeholder") %>"
+              value="<%= @search %>" with-clear autocomplete="off" maxlength="<%= Admin::ShareCardsController::MAX_SEARCH_LENGTH %>"
+              <%= tag.attributes(data: { action: "wa-clear->activity-filter#search" }) if @search %>>
+      <%= slotted_icon_svg("classic", "light", "magnifying-glass") %>
+    </wa-input>
+    <wa-radio-group name="sport" label="<%= t(".sport") %>" value="<%= @filter %>" orientation="horizontal"
+                    data-activity-filter-target="filter" data-action="change->activity-filter#update">
+      <% [ "all", *ShareCardActivityPresenter::FILTERS.keys ].each do |filter| %>
+        <wa-radio value="<%= filter %>" appearance="button"><%= t(".filters.#{filter}") %></wa-radio>
+      <% end %>
+    </wa-radio-group>
+  <% end %>
 
-<%# ⚠️ `target="_top"`: each link in the frame opens a full page, thus the back button works. %>
-<turbo-frame id="share-card-activities" src="<%= @activities_path %>" target="_top">
-  <p class="wa-cluster wa-gap-xs">
-    <wa-spinner></wa-spinner>
-    <%= @search ? t(".searching") : t(".loading") %>
-  </p>
-</turbo-frame>
+  <p class="activity-filter__empty" role="status" data-activity-filter-target="empty" hidden><%= t(".none_shown") %></p>
+
+  <%# ⚠️ `target="_top"`: each link in the frame opens a full page, thus the back button works. %>
+  <turbo-frame id="share-card-activities" src="<%= share_card_activities_path(q: @search) %>" target="_top"
+               data-activity-filter-target="frame" data-action="turbo:frame-load->activity-filter#loaded">
+    <p class="wa-cluster wa-gap-xs">
+      <wa-spinner></wa-spinner>
+      <%= @search ? t(".searching") : t(".loading") %>
+    </p>
+  </turbo-frame>
+</div>

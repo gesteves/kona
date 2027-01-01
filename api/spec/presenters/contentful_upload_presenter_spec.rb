@@ -1,22 +1,19 @@
 require "rails_helper"
 
 RSpec.describe ContentfulUploadPresenter do
-  def present(overrides = {})
+  before { stub_env("TIME_ZONE" => "America/Denver") }
+
+  def present(staged: false, **overrides)
     described_class.new({
       "id" => "a" * 32, "title" => "IMG_4821", "file_name" => "IMG_4821.jpg",
       "status" => "processing", "asset_id" => nil, "error" => nil,
       "uploaded_at" => "2026-09-22T12:00:00Z"
-    }.merge(overrides))
+    }.merge(overrides), staged: staged, today: Date.new(2026, 9, 22))
   end
 
   it "reads the record" do
-    upload = present("asset_id" => "asset-1")
-
-    expect(upload.id).to eq("a" * 32)
-    expect(upload.title).to eq("IMG_4821")
-    expect(upload.file_name).to eq("IMG_4821.jpg")
-    expect(upload.asset_id).to eq("asset-1")
-    expect(upload.uploaded_at).to eq("2026-09-22T12:00:00Z")
+    expect(present).to have_attributes(id: "a" * 32, title: "IMG_4821", thumbnail?: false)
+    expect(present("thumbnail" => true)).to be_thumbnail
   end
 
   it "answers each state, one at a time" do
@@ -31,15 +28,20 @@ RSpec.describe ContentfulUploadPresenter do
     expect(present("status" => nil).status).to eq("processing")
   end
 
-  it "takes the label from the locale file, and keeps the variant in the code" do
-    expect(present.status_label).to eq(I18n.t("admin.contentful_uploads.status.processing"))
-    expect(present("status" => "published").status_variant).to eq("success")
-    expect(present("status" => "failed").status_variant).to eq("danger")
+  it "says what the file does now, or when it was published" do
+    expect(present.details).to eq(I18n.t("admin.contentful_uploads.index.publishing"))
+    expect(present("status" => "failed", "error" => "Too large.").details).to eq("Too large.")
+    expect(present("status" => "failed", "error" => "").details).to eq(I18n.t("admin.contentful_uploads.index.failed"))
+    expect(present("status" => "published", "published_at" => "2026-09-22T18:05:00Z").details)
+      .to eq(I18n.t("admin.contentful_uploads.index.added", day: I18n.t("admin.days.today"), time: "12:05 PM"))
   end
 
-  it "gives nil for an error and an asset id that are blank" do
-    expect(present("error" => "", "asset_id" => "").error).to be_nil
-    expect(present("error" => "", "asset_id" => "").asset_id).to be_nil
+  # The job needs the staged file or the asset. With none of the two, it can only leave the list.
+  it "can run a failed file again only when the job still has something to publish" do
+    expect(present("status" => "failed").retryable?).to be(false)
+    expect(present("status" => "failed", staged: true).retryable?).to be(true)
+    expect(present("status" => "failed", "asset_id" => "asset-1").retryable?).to be(true)
+    expect(present("status" => "published", "asset_id" => "asset-1").retryable?).to be(false)
   end
 
   describe described_class::File do

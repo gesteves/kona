@@ -100,7 +100,7 @@ RSpec.describe SiteBuildJob do
     end
 
     # ⚠️ The window is its own key. The trigger lock makes a publish go away with no message, and
-    # the scheduled jid belongs to the Republish dialog of the admin. An asset publish must touch
+    # the scheduled jid belongs to the Republish form of the admin. An asset publish must touch
     # neither one.
     it "touches neither the trigger lock nor the scheduled republish" do
       allow(described_class).to receive(:perform_in)
@@ -158,6 +158,45 @@ RSpec.describe SiteBuildJob do
       allow(scheduled_set).to receive(:find_job).with("gone").and_return(nil)
 
       expect(described_class.cancel_scheduled).to be(false)
+    end
+  end
+
+  describe ".published_at" do
+    it "is nil when no deploy reported a time" do
+      expect(described_class.published_at).to be_nil
+    end
+
+    it "is nil for a value that is not a time" do
+      $redis.set(described_class::PUBLISHED_AT_KEY, "yesterday")
+
+      expect(described_class.published_at).to be_nil
+    end
+  end
+
+  describe ".scheduled_at" do
+    let(:scheduled_set) { instance_double(Sidekiq::ScheduledSet) }
+
+    before { allow(Sidekiq::ScheduledSet).to receive(:new).and_return(scheduled_set) }
+
+    # ⚠️ The nav calls this on each admin page, thus the usual case must not read the full set.
+    it "is nil when no republish is scheduled, and never reads the set" do
+      expect(described_class.scheduled_at).to be_nil
+      expect(Sidekiq::ScheduledSet).not_to have_received(:new)
+    end
+
+    it "is the time of the job" do
+      $redis.set(described_class::SCHEDULED_JID_KEY, "abc123")
+      time = Time.utc(2026, 12, 31, 20, 52)
+      allow(scheduled_set).to receive(:find_job).with("abc123").and_return(instance_double(Sidekiq::SortedEntry, at: time))
+
+      expect(described_class.scheduled_at).to eq(time)
+    end
+
+    it "is nil when the job is no longer in the scheduled set" do
+      $redis.set(described_class::SCHEDULED_JID_KEY, "gone")
+      allow(scheduled_set).to receive(:find_job).with("gone").and_return(nil)
+
+      expect(described_class.scheduled_at).to be_nil
     end
   end
 

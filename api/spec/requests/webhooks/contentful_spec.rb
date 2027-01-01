@@ -162,7 +162,7 @@ RSpec.describe "Webhooks::Contentful", type: :request do
       end
 
       # ⚠️ An asset event joins a window, and an entry event does not. A bulk publish of assets —
-      # which the media uploader makes — would otherwise start one workflow run for each image.
+      # which the Images page makes — would otherwise start one workflow run for each image.
       it "makes one rebuild from a burst of asset publishes" do
         3.times do |index|
           post_webhook({ "sys" => { "id" => "asset#{index}", "type" => "Asset" } },

@@ -1,4 +1,4 @@
-// The mention patterns of the Social media composer, and the substitution that the character
+// The mention patterns of the composer on the Posts page, and the substitution that the character
 // count needs.
 //
 // ⚠️ MENTION CONTRACT. The three strings below are the sources of
