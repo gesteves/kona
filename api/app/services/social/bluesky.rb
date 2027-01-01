@@ -9,6 +9,17 @@ class Bluesky < ApplicationService
 
   COLLECTION = "app.bsky.feed.post".freeze
 
+  # The record that says who can reply to a thread, and the one that says who can quote a post.
+  THREADGATE = "app.bsky.feed.threadgate".freeze
+  POSTGATE = "app.bsky.feed.postgate".freeze
+
+  # The people that a threadgate can let in, and the rule of each.
+  REPLY_RULES = {
+    "followers" => "#{THREADGATE}#followerRule",
+    "following" => "#{THREADGATE}#followingRule",
+    "mentioned" => "#{THREADGATE}#mentionRule"
+  }.freeze
+
   # The limit of a post, in grapheme clusters. ⚠️ `SocialPresenter::BODY_LIMIT` is the same number
   # on the admin page.
   MAX_GRAPHEMES = 300
@@ -182,13 +193,16 @@ class Bluesky < ApplicationService
   #   The root is the first post of the thread, and the parent is the post above this one.
   # @param photos [Array<Hash>] `[{ bytes:, width:, height:, alt: }, …]`, each a JPEG below
   #   MAX_IMAGE_BYTES. ⚠️ A post takes photos or a card, and not both: the record holds one embed.
+  # @param replies [Array<String>, nil] The keys of REPLY_RULES that can reply. Empty lets nobody reply,
+  #   and nil lets anyone. ⚠️ Give it for the first post of a thread only.
+  # @param quotes [Boolean] False to stop quotes of this post.
   # @return [Hash] `{ "uri" =>, "cid" =>, "url" => }`. The next post of a thread names this one with
   #   the `uri` and the `cid`.
   # @raise [PermanentError] When no account is connected, or when the text or the
   #   photos do not fit. The job does not run again.
-  # @raise [RuntimeError] When the session, a photo upload, or the write fails. `BlueskyPostJob`
-  #   then does the work again.
-  def post!(rkey:, text:, card: nil, reply: nil, photos: [])
+  # @raise [RuntimeError] When the session, a photo upload, the write, or a gate fails.
+  #   `BlueskyPostJob` then does the work again.
+  def post!(rkey:, text:, card: nil, reply: nil, photos: [], replies: nil, quotes: true)
     raise ArgumentError, "A post takes a card or photos, and not both" if card.present? && photos.present?
     raise PermanentError, "Bluesky is not connected" unless connected?
     raise PermanentError, "The post is empty or longer than #{MAX_GRAPHEMES} characters" unless self.class.valid_post_length?(text)
@@ -219,6 +233,8 @@ class Bluesky < ApplicationService
     # check finds a record with an error before the post reaches a feed.
     written = put_record(COLLECTION, rkey, record, validate: nil)
     raise "Bluesky refused the post" if written.blank?
+
+    write_gates(rkey, post: written["uri"], created_at: record["createdAt"], replies: replies, quotes: quotes)
 
     written.merge("url" => self.class.post_url(@handle, rkey))
   end
@@ -279,6 +295,31 @@ class Bluesky < ApplicationService
 
   # @return [String] The name of this client in each log line of AtProto.
   def at_proto_label = "bluesky"
+
+  # Writes the records that limit the replies and the quotes of a post. A default writes nothing.
+  #
+  # ⚠️ Each record has the rkey of its post, and `putRecord` writes it, thus a retry replaces it.
+  # ⚠️ It raises for a gate that fails. Without that, the post stays open and nothing says so.
+  # @param post [String] The at:// URI of the post.
+  # @param created_at [String] The time of the post, thus each attempt writes the same bytes.
+  # @return [void]
+  def write_gates(rkey, post:, created_at:, replies:, quotes:)
+    gate = { "post" => post, "createdAt" => created_at }
+
+    unless replies.nil?
+      allow = replies.map { |who| { "$type" => REPLY_RULES.fetch(who) } }
+      put_gate(THREADGATE, rkey, gate.merge("allow" => allow))
+    end
+    return if quotes
+
+    put_gate(POSTGATE, rkey, gate.merge("embeddingRules" => [ { "$type" => "#{POSTGATE}#disableRule" } ]))
+  end
+
+  # @raise [RuntimeError] When the PDS refuses the record.
+  def put_gate(collection, rkey, gate)
+    written = put_record(collection, rkey, { "$type" => collection }.merge(gate), validate: nil)
+    raise "Bluesky refused the #{collection} of the post" if written.blank?
+  end
 
   # Makes the website card of the link. The link is this card and is not in the text, thus the
   # URL uses none of the 300 characters. A failure of the image loses the picture only.

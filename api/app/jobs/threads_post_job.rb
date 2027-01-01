@@ -12,6 +12,7 @@ class ThreadsPostJob < SocialPostJob
   # @param posts [Array<Hash>] `[{ "key" =>, "text" =>, "link" =>, "photos" => }, …]`, the whole
   #   thread. ⚠️ Each holds the same `"topic"`, when the owner gave one. `photos` is
   #   `[{ "id" =>, "alt" => }, …]` and it is absent from a post with none.
+  #   Each setting is absent for its default. Refer to SocialSettings#payload.
   # @param index [Integer] Which post of that list this job writes.
   # @param reply_to_id [String, nil] The media id of the post above, or nil for the first.
   def perform(posts, index = 0, reply_to_id = nil)
@@ -30,7 +31,10 @@ class ThreadsPostJob < SocialPostJob
     # ⚠️ Threads attaches the link itself, thus this reads no og: tags either.
     posted = Threads.new.post!(text: post["text"], url: post["link"],
                                idempotency_key: post["key"], reply_to_id: reply_to_id,
-                               topic: post["topic"], photos: photos)
+                               topic: post["topic"], photos: photos,
+                               reply_control: post["reply_control"],
+                               review_replies: post.fetch("review_replies", false),
+                               share_to_instagram: post.fetch("share_to_instagram", false))
     Rails.logger.info("ThreadsPostJob: posted #{index + 1}/#{posts.length} as #{posted}")
 
     # ⚠️ It adds the next post at once. A `500` on a reply container does not mean that Meta needs

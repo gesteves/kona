@@ -40,6 +40,22 @@ RSpec.describe SocialDraftValidator do
       .to eq(message("text_missing.numbered", index: 2))
   end
 
+  describe "the post settings" do
+    let(:posts) { [ post("Hello") ] }
+
+    it "refuses a value that the page does not offer, for any network" do
+      expect(error_of(posts: posts, settings: { mastodon: { visibility: "direct" } })).to eq(message("bad_settings"))
+    end
+
+    it "needs a choice for some people, when Bluesky gets the post" do
+      some = { bluesky: { reply: "some", quotes: "1" } }
+
+      expect(error_of(posts: posts, settings: some)).to eq(message("no_repliers"))
+      expect(error_of(posts: posts, settings: some, networks: %w[mastodon])).to be_nil
+      expect(error_of(posts: posts, settings: { bluesky: { reply: "some", who: %w[mentioned] } })).to be_nil
+    end
+  end
+
   describe "the length" do
     it "refuses a post past the limit of Bluesky" do
       text = "a" * (Bluesky::MAX_GRAPHEMES + 1)

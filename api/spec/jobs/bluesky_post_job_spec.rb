@@ -33,7 +33,14 @@ RSpec.describe BlueskyPostJob do
 
     expect(open_graph).to have_received(:fetch).with(url)
     expect(bluesky).to have_received(:post!)
-      .with(rkey: "3kabc", text: "Read this", card: card, reply: nil, photos: [])
+      .with(rkey: "3kabc", text: "Read this", card: card, reply: nil, photos: [], replies: nil, quotes: true)
+  end
+
+  # ⚠️ A job from before the post settings has neither key, and the example above gives it the defaults.
+  it "gives the reply and quote limits of the post to Bluesky" do
+    described_class.new.perform([ post("3kabc", "Hi").merge("replies" => [], "quotes" => false) ])
+
+    expect(bluesky).to have_received(:post!).with(hash_including(replies: [], quotes: false))
   end
 
   # ⚠️ The link is optional. A post with none must read no page at all.
@@ -53,7 +60,7 @@ RSpec.describe BlueskyPostJob do
     described_class.new.perform([ post("3kabc", "Read this", url) ])
 
     expect(bluesky).to have_received(:post!)
-      .with(rkey: "3kabc", text: "Read this\n\n#{url}", card: nil, reply: nil, photos: [])
+      .with(rkey: "3kabc", text: "Read this\n\n#{url}", card: nil, reply: nil, photos: [], replies: nil, quotes: true)
   end
 
   # ⚠️ A scheduled post runs days after the check on the page. A page that lost its og: tags puts
@@ -65,7 +72,7 @@ RSpec.describe BlueskyPostJob do
 
     described_class.new.perform([ post("3kabc", words, url) ])
 
-    expect(bluesky).to have_received(:post!).with(rkey: "3kabc", text: words, card: nil, reply: nil, photos: [])
+    expect(bluesky).to have_received(:post!).with(rkey: "3kabc", text: words, card: nil, reply: nil, photos: [], replies: nil, quotes: true)
   end
 
   # A page that gives one of the three fields still draws a card, thus its link stays out of the
@@ -109,7 +116,7 @@ RSpec.describe BlueskyPostJob do
       expect(bluesky).to have_received(:post!).with(
         rkey: "3kabc", text: "Two photos", card: nil, reply: nil,
         photos: [ { bytes: jpeg, width: 4, height: 3, alt: "A cat" },
-                  { bytes: jpeg, width: 3, height: 4, alt: "" } ]
+                  { bytes: jpeg, width: 3, height: 4, alt: "" } ], replies: nil, quotes: true
       )
     end
 

@@ -9,6 +9,7 @@ class MastodonPostJob < SocialPostJob
 
   # @param posts [Array<Hash>] `[{ "key" =>, "text" =>, "link" =>, "photos" => }, …]`, the whole
   #   thread. `photos` is `[{ "id" =>, "alt" => }, …]` and it is absent from a post with none.
+  #   ⚠️ A job from before the post settings has no `visibility` and no `quote_policy`.
   # @param index [Integer] Which post of that list this job writes.
   # @param in_reply_to_id [String, nil] The id of the status above, or nil for the first.
   def perform(posts, index = 0, in_reply_to_id = nil)
@@ -24,7 +25,9 @@ class MastodonPostJob < SocialPostJob
     # ⚠️ Mastodon renders the link inline and makes its own preview card, thus this reads no og:
     # tags at all.
     status = Mastodon.new.post!(text: post["text"], url: post["link"], idempotency_key: post["key"],
-                                in_reply_to_id: in_reply_to_id, photos: photos)
+                                in_reply_to_id: in_reply_to_id, photos: photos,
+                                visibility: post.fetch("visibility", Mastodon::DEFAULT_VISIBILITY),
+                                quote_policy: post["quote_policy"])
     Rails.logger.info("MastodonPostJob: posted #{index + 1}/#{posts.length} at #{status['url']}")
 
     return if posts[index + 1].blank?

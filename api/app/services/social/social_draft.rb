@@ -102,6 +102,9 @@ class SocialDraft
     @topic ||= Threads.normalize_topic(@params[:topic])
   end
 
+  # @return [SocialSettings] The settings of each network. They are THREAD-LEVEL.
+  def settings = @settings ||= SocialSettings.new(@params[:settings])
+
   # ⚠️ It is THREAD-LEVEL: a thread goes to a network as one unit, thus one link in one post
   # decides the whole draft. `social_controller.js` uses the same rule.
   # @return [Boolean] True when the draft holds at least one Markdown link.
@@ -234,7 +237,7 @@ class SocialDraft
   def payload(network, keys)
     posts.each_with_index.map do |post, index|
       entry = { "key" => keys[index], "text" => text_for(network, post[:text]),
-                "link" => post[:link] }
+                "link" => post[:link], **settings.payload(network, first: index.zero?) }
       # ⚠️ Each post of a thread carries the topic, and not the first one alone. Meta takes one
       # topic for each post, and no documentation says that a reply inherits it from its root.
       entry["topic"] = topic if SocialNetwork.fetch(network).topic? && topic.present?

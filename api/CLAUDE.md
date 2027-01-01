@@ -71,6 +71,7 @@ That one instance holds three kinds of data, and only the first kind comes back 
    `social:scheduled-draft:*`.
    `share_cards:*` holds the share cards and the settings of the owner for them, for 90 days, and the
    map of an activity on the Home page, for 7 days.
+   `mastodon:api-version:*` holds the API version of the Mastodon instance, for 7 days.
    `contentful:thumbnails:*` holds the small pictures of the Images page, for 7 days.
    `build:published_at` and `location:name` are for the nav of the admin, and each one comes back at
    the next deploy or the next save.

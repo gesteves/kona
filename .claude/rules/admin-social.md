@@ -53,8 +53,14 @@ or at a date and a time. The Story form of the page posts photos to the Instagra
 - The parameter of that proxy is the URL of the page, and not of the picture. Thus a caller cannot
   name any URL for this app to get: the picture is always the one that the `og:` tags of that page
   name.
-- Do not add a Bluesky threadgate or postgate control. The owner read those options and refused
-  them. This page has no control for one network alone.
+- "Post settings" opens a dialog with the settings of each ticked network: who can see, reply, and quote,
+  and the topic of Threads. They apply to the whole thread. Each new draft starts from
+  `SocialSettings::DEFAULTS`, and the page keeps no choice of an earlier draft. A setting of one network
+  goes in this dialog, and not in the form.
+- `SocialSettings#payload` says which settings go on the first post only, and which go on each post.
+  ⚠️ Meta does not say if a Threads reply inherits `reply_control` or `enable_reply_approvals`. Thus each
+  post has them.
+- A job or a `ScheduledDraft` with no settings uses the defaults. Keep this when you add a setting.
 - The danger of a mention is not a mention that does nothing. It is a mention that tags a stranger.
   `@tony.bsky.social` is correct at Bluesky, and Threads reads `@tony` in it and tags whoever holds
   that name. Nothing reports that.

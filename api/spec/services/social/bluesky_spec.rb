@@ -172,6 +172,72 @@ RSpec.describe Bluesky do
       expect(@sent).not_to have_key("validate")
     end
 
+    describe "the gates" do
+      let(:rkey) { described_class.new_tid }
+      let(:uri) { "at://did:plc:abc/app.bsky.feed.post/#{rkey}" }
+
+      # Captures each record that putRecord sent.
+      # @param refuse [String, nil] A collection that the PDS refuses.
+      def stub_records(refuse: nil)
+        [].tap do |sent|
+          allow(HTTParty).to receive(:post).with(a_string_including("com.atproto.repo.putRecord"), anything) do |_url, options|
+            sent << JSON.parse(options[:body])
+            collection = sent.last["collection"]
+            http_response({ uri: "at://did:plc:abc/#{collection}/#{rkey}", cid: "bafy" }, success: collection != refuse,
+                          code: collection == refuse ? 500 : 200)
+          end
+        end
+      end
+
+      def gates(**options)
+        sent = stub_records
+        service.post!(rkey: rkey, text: "Hi", **options)
+        sent.drop(1)
+      end
+
+      it "writes none for the defaults" do
+        expect(gates).to be_empty
+      end
+
+      it "writes a threadgate with the key and the time of its post" do
+        gate = gates(replies: %w[followers following mentioned]).sole
+
+        expect(gate).to include("collection" => "app.bsky.feed.threadgate", "rkey" => rkey)
+        expect(gate["record"]).to eq(
+          "$type" => "app.bsky.feed.threadgate", "post" => uri, "createdAt" => described_class.tid_time(rkey).utc.iso8601(3),
+          "allow" => %w[followerRule followingRule mentionRule].map { |rule| { "$type" => "app.bsky.feed.threadgate##{rule}" } }
+        )
+      end
+
+      # ⚠️ An `allow` that is absent lets anyone reply.
+      it "writes an empty list for nobody" do
+        expect(gates(replies: []).sole.dig("record", "allow")).to eq([])
+      end
+
+      it "writes a postgate that stops the quotes" do
+        gate = gates(quotes: false).sole
+
+        expect(gate).to include("collection" => "app.bsky.feed.postgate", "rkey" => rkey)
+        expect(gate["record"]).to include("$type" => "app.bsky.feed.postgate", "post" => uri,
+                                          "embeddingRules" => [ { "$type" => "app.bsky.feed.postgate#disableRule" } ])
+      end
+
+      # ⚠️ Without this, the post stays open to anyone and nothing says so.
+      it "raises for a gate that fails, and a retry writes the same records" do
+        allow(ErrorReporter).to receive(:report_upstream)
+        write = -> { service.post!(rkey: rkey, text: "Hi", replies: [], quotes: false) }
+
+        %w[app.bsky.feed.threadgate app.bsky.feed.postgate].each do |collection|
+          stub_records(refuse: collection)
+          expect(&write).to raise_error(/refused the #{collection}/)
+        end
+
+        first, second = Array.new(2) { stub_records.tap { write.call } }
+        expect(first.length).to eq(3)
+        expect(second).to eq(first)
+      end
+    end
+
     describe "the photos" do
       # Captures each blob that uploadBlob sent, in order.
       def stub_photo_uploads(fail_at: nil)

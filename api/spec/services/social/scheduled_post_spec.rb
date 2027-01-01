@@ -49,7 +49,8 @@ RSpec.describe ScheduledPost do
   end
 
   it "has an edit while its draft is there, and each action removes that draft" do
-    draft = instance_double(SocialDraft, posts: [ { text: "Hi", link: "", photos: [] } ], mention_rows: [], topic: "")
+    draft = instance_double(SocialDraft, posts: [ { text: "Hi", link: "", photos: [] } ], mention_rows: [], topic: "",
+                            settings: SocialSettings.new)
     entries.push(entry(BlueskyPostJob, thread))
     post = described_class.find("3aaa")
     expect(post).not_to be_editable

@@ -1,0 +1,93 @@
+<%# The settings of the post at each network: the row that opens them, and the dialog. They apply to the
+    whole thread. lib/post_settings.js writes the lines of the row and shows the section of each ticked
+    network.
+    ⚠️ The fields stay in the form while their section is hidden, thus a choice stays after an untick. The
+    action reads the ticked networks only.
+    ⚠️ `data-default` is the value that Reset puts back. %>
+<% settings = social.settings %>
+<% defaults = SocialSettings::DEFAULTS %>
+<wa-button class="social-settings-row" type="button" appearance="outlined" variant="neutral"
+           data-dialog="open social-settings" data-social-target="settingsRow" <%= "hidden" unless social.settings? %>>
+  <%= slotted_icon_svg("classic", "light", "sliders") %>
+  <span class="social-settings-row__title"><%= t(".title") %></span>
+  <span class="social-settings-row__lines" data-social-target="settingsLines">
+    <span class="social-settings-row__line"><%= t("admin.js.social.settings.default") %></span>
+  </span>
+  <span slot="end"><%= t(".edit") %></span>
+</wa-button>
+
+<wa-dialog id="social-settings" class="social-settings" label="<%= t(".title") %>" light-dismiss data-controller="dialog">
+  <div class="social-settings__networks" data-social-target="settings">
+    <% social.settings_networks.each do |network| %>
+      <section class="social-settings__network" data-network="<%= network.key %>" <%= "hidden" unless social.selected?(network.key) %>>
+        <h3 class="social-settings__name"><%= raw icon_svg("classic", "brands", network.key) %><%= network.name %></h3>
+
+        <% case network.key %>
+        <% when "bluesky" %>
+          <wa-select name="settings[bluesky][reply]" size="s" label="<%= t(".reply") %>"
+                     value="<%= settings.value("bluesky", "reply") %>" data-default="<%= defaults["bluesky"]["reply"] %>">
+            <% SocialSettings::BLUESKY_REPLIES.each do |option| %>
+              <wa-option value="<%= option %>"><%= t(".bluesky.reply.#{option}") %></wa-option>
+            <% end %>
+          </wa-select>
+          <div class="social-settings__who" role="group" aria-label="<%= t(".bluesky.who_label") %>" data-settings-who
+               <%= "hidden" unless settings.value("bluesky", "reply") == "some" %>>
+            <% Bluesky::REPLY_RULES.each_key do |option| %>
+              <wa-checkbox name="settings[bluesky][who][]" value="<%= option %>" size="s"
+                           data-default="<%= defaults["bluesky"]["who"].include?(option) %>"
+                           <%= "checked" if settings.value("bluesky", "who").include?(option) %>><%= t(".bluesky.who.#{option}") %></wa-checkbox>
+            <% end %>
+            <p class="social-settings__error" data-settings-who-error <%= "hidden" unless settings.no_repliers? %>><%= t("admin.social.errors.no_repliers") %></p>
+          </div>
+          <%# ⚠️ A switch that is off sends nothing, and this one is on by default. Thus the form sends "0" first. %>
+          <%= hidden_field_tag "settings[bluesky][quotes]", "0", id: nil %>
+          <wa-switch name="settings[bluesky][quotes]" value="1" size="s" data-default="<%= defaults["bluesky"]["quotes"] %>"
+                     <%= "checked" if settings.value("bluesky", "quotes") %>><%= t(".bluesky.quotes") %></wa-switch>
+
+        <% when "mastodon" %>
+          <wa-select name="settings[mastodon][visibility]" size="s" label="<%= t(".mastodon.visibility_label") %>"
+                     value="<%= settings.value("mastodon", "visibility") %>" data-default="<%= defaults["mastodon"]["visibility"] %>">
+            <% Mastodon::VISIBILITIES.each do |option| %>
+              <wa-option value="<%= option %>"><%= t(".mastodon.visibility.#{option}") %></wa-option>
+            <% end %>
+          </wa-select>
+          <% if social.mastodon_quotes? %>
+            <% locked = settings.quotes_locked? %>
+            <wa-select name="settings[mastodon][quotes]" size="s" label="<%= t(".mastodon.quotes_label") %>"
+                       value="<%= locked ? "nobody" : settings.value("mastodon", "quotes") %>"
+                       data-default="<%= defaults["mastodon"]["quotes"] %>"
+                       <% if locked %>disabled hint="<%= t("admin.js.social.settings.mastodon.locked") %>"<% end %>>
+              <% Mastodon::QUOTE_POLICIES.each do |option| %>
+                <wa-option value="<%= option %>"><%= t(".mastodon.quotes.#{option}") %></wa-option>
+              <% end %>
+            </wa-select>
+          <% end %>
+
+        <% when "threads" %>
+          <wa-select name="settings[threads][reply]" size="s" label="<%= t(".reply") %>"
+                     value="<%= settings.value("threads", "reply") %>" data-default="<%= defaults["threads"]["reply"] %>">
+            <% Threads::REPLY_CONTROLS.each do |option| %>
+              <wa-option value="<%= option %>"><%= t(".threads.reply.#{option}") %></wa-option>
+            <% end %>
+          </wa-select>
+          <% %w[review instagram].each do |name| %>
+            <wa-switch name="settings[threads][<%= name %>]" value="1" size="s" data-default="<%= defaults["threads"][name] %>"
+                       <%= "checked" if settings.value("threads", name) %>><%= t(".threads.#{name}") %></wa-switch>
+          <% end %>
+          <%# ⚠️ The selected option gives the value, and not a `value` attribute. Refer to
+              `SocialPresenter#topic_options`. The action checks the length and the characters. %>
+          <wa-combobox name="topic" label="<%= t(".threads.topic") %>" hint="<%= t(".threads.topic_hint") %>" size="s"
+                       allow-custom-value with-clear data-default="">
+            <% social.topic_options.each do |option| %>
+              <wa-option value="<%= option %>" <%= "selected" if option == social.topic %>><%= option %></wa-option>
+            <% end %>
+          </wa-combobox>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+
+  <%# ⚠️ Each one needs `type="button"`: a <wa-button> in a form with no type submits it. %>
+  <wa-button slot="footer" type="button" appearance="plain" variant="neutral" data-action="click->social#resetSettings"><%= t(".reset") %></wa-button>
+  <wa-button slot="footer" type="button" appearance="accent" variant="brand" data-dialog="close"><%= t(".done") %></wa-button>
+</wa-dialog>

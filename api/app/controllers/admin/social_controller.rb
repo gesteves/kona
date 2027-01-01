@@ -124,6 +124,7 @@ module Admin
 
       at = post.at.in_time_zone(TimeZoneResolver.default)
       @social = presenter(posts: saved.posts, mentions: saved.mentions, selected: saved.networks, topic: saved.topic,
+                          settings: SocialSettings.new(saved.settings),
                           scheduled: true, date: at.strftime("%F"), time: at.strftime("%H:%M"), at: at, replaces: post.id)
       @story = StoryPresenter.new(instagram: Instagram.new)
       render :show
@@ -134,7 +135,7 @@ module Admin
     def refuse(error)
       @social = presenter(posts: draft.posts, mentions: draft.mention_rows,
                           selected: draft.selected_networks, scheduled: draft.scheduled?,
-                          date: params[:date], time: params[:time], topic: params[:topic],
+                          date: params[:date], time: params[:time], topic: params[:topic], settings: draft.settings,
                           replaces: params[:replaces].presence)
       @story = StoryPresenter.new(instagram: Instagram.new)
       flash.now[:alert] = error
@@ -209,7 +210,18 @@ module Admin
     # ⚠️ `alt_text:` is one env read, and no HTTP request, for the reason that #social_networks
     # gives.
     def presenter(**overrides)
-      SocialPresenter.new(networks: social_networks, alt_text: AltText.configured?, **overrides)
+      SocialPresenter.new(networks: social_networks, alt_text: AltText.configured?,
+                          mastodon_quotes: mastodon_quotes?, **overrides)
+    end
+
+    # ⚠️ An instance that this app did not ask yet counts as one with the setting: Mastodon ignores a
+    # parameter that it does not know.
+    # @return [Boolean] False when the Mastodon instance has no setting for quotes.
+    def mastodon_quotes?
+      mastodon = Mastodon.new
+      supported = mastodon.quote_policy?
+      MastodonVersionJob.perform_async if supported.nil? && mastodon.connected?
+      supported != false
     end
 
     # @param id [String, nil]

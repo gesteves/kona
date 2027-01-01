@@ -697,9 +697,47 @@ en:
         remove_confirm: "Remove"
         remove_title: "Remove this post?"
         time: "Time"
-        topic: "Threads topic"
-        topic_hint: "Optional. Applies to the whole thread."
         when: "When"
+      # The post settings: the row that opens them, and the dialog. The lines of the row are in
+      # `admin.js.social.settings`.
+      settings:
+        title: "Post settings"
+        edit: "Edit"
+        done: "Done"
+        reset: "Reset"
+        reply: "Who can reply"
+        bluesky:
+          quotes: "Allow quote posts"
+          reply:
+            anyone: "Anyone"
+            some: "Only some people"
+            nobody: "Nobody"
+          who_label: "People who can reply"  # Read by a screen reader only.
+          who:
+            followers: "Followers"
+            following: "People I follow"
+            mentioned: "People I mention"
+        mastodon:
+          visibility_label: "Who can see it"
+          visibility:
+            public: "Public"
+            unlisted: "Public, but not in search"
+            private: "Followers and mentions"
+          quotes_label: "Who can quote it"
+          quotes:
+            public: "Anyone"
+            followers: "Followers"
+            nobody: "Only me"
+        threads:
+          reply:
+            everyone: "Anyone"
+            followers_only: "Followers"
+            accounts_you_follow: "Profiles I follow"
+            mentioned_only: "Profiles I mention"
+          review: "Review replies first"
+          instagram: "Also share to Instagram story"
+          topic: "Topic"
+          topic_hint: "Optional."
       # One person that the draft names.
       mention:
         hint: "Enter their handle on each network. Leave a field blank to use their name."
@@ -781,6 +819,7 @@ en:
         already_out: "That post already went out or was canceled, so your changes weren't saved."
         bad_handle: "Bluesky couldn't find @%{handle}. Fix the handle, or clear it to use the name."
         bad_topic: "Threads topics must be 1–%{limit} characters, with no periods or ampersands."
+        bad_settings: "Those post settings aren't valid. Check them and try again."
         bad_link:
           numbered: "The link in post %{index} must start with http:// or https://."
           single: "The link must start with http:// or https://."
@@ -804,6 +843,7 @@ en:
         mistaken_network: "The %{network} field for %{token} has a %{other} handle. Move it, or enter a name."
         no_moment: "Pick a date and time."
         no_network: "Pick at least one network."
+        no_repliers: "Pick at least one group who can reply on Bluesky."
         not_a_link: "That isn't a valid URL."
         text_missing:
           numbered: "Post %{index} is empty."
@@ -898,6 +938,37 @@ en:
         preview_no_network: "Pick a network to see a preview."
         # Below a post that is past the limit of the network that the preview shows.
         preview_over: "%{length} of %{limit} characters"
+        # The lines of the "Post settings" row. ⚠️ A setting with no key here is a default, and the row
+        # does not name it.
+        settings:
+          default: "Anyone can see, reply, and quote."
+          line: "%{network}: %{notes}"
+          bluesky:
+            incomplete: "pick who can reply"
+            no_quotes: "no quote posts"
+            nobody: "no replies"
+            some: "%{who} can reply"
+            who:
+              followers: "followers"
+              following: "people I follow"
+              mentioned: "people I mention"
+          mastodon:
+            # The hint of the quotes field while it is locked. The view renders it too.
+            locked: "Nobody else can quote a followers-only post."
+            visibility:
+              unlisted: "not in search"
+              private: "followers and mentions only"
+            quotes:
+              followers: "followers can quote"
+              nobody: "only I can quote"
+          threads:
+            instagram: "also an Instagram story"
+            reply:
+              followers_only: "followers can reply"
+              accounts_you_follow: "profiles I follow can reply"
+              mentioned_only: "profiles I mention can reply"
+            review: "replies need review"
+            topic: "topic %{topic}"
         # The line beside the submit.
         summary:
           one: "1 post to %{networks}"

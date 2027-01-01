@@ -116,22 +116,7 @@
                               placeholders: SocialPresenter.mention_placeholders %>
       </template>
 
-      <%# The topic of a Threads post. ⚠️ It is THREAD-LEVEL and not a field of a post: Meta takes one
-          topic for each post.
-          ⚠️ The field stays in the form while it is hidden, thus a topic that the owner wrote stays
-          after an untick. The action reads it only while the network is ticked. %>
-      <% @social.networks.select(&:topic?).each do |network| %>
-        <div class="social__topic" data-social-target="topicField" data-network="<%= network.key %>" <%= "hidden" unless @social.topic? %>>
-          <%# ⚠️ The selected option gives the value, and not a `value` attribute. Refer to
-              `SocialPresenter#topic_options`. The action checks the length and the characters. %>
-          <wa-combobox name="topic" label="<%= t(".topic") %>" hint="<%= t(".topic_hint") %>" size="s"
-                       allow-custom-value with-clear>
-            <% @social.topic_options.each do |option| %>
-              <wa-option value="<%= option %>" <%= "selected" if option == @social.topic %>><%= option %></wa-option>
-            <% end %>
-          </wa-combobox>
-        </div>
-      <% end %>
+      <%= render "settings", social: @social %>
     </div>
 
     <%# The draft as one network will receive it. It holds no field of the form. %>

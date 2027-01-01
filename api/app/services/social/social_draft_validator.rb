@@ -31,7 +31,7 @@ class SocialDraftValidator
     message = markdown_network_error || photos_network_error
     return message if message
 
-    message = topic_error
+    message = topic_error || settings_error
     return message if message
 
     message = mention_shape_error
@@ -176,6 +176,14 @@ class SocialDraftValidator
     return nil if draft.topic.blank? || Threads.valid_topic?(draft.topic)
 
     t("bad_topic", limit: Threads::TOPIC_MAX_CHARACTERS)
+  end
+
+  # Refuses a setting that the page does not offer, and a Bluesky reply limit that names nobody.
+  # @return [String, nil]
+  def settings_error
+    return t("bad_settings") unless draft.settings.valid?
+
+    t("no_repliers") if selected_networks.include?("bluesky") && draft.settings.no_repliers?
   end
 
   # Refuses a field that holds the handle of a DIFFERENT network. Without this such a value

@@ -19,8 +19,19 @@ class Mastodon < ApplicationService
   # A plain hostname, with at least one dot and no port and no path.
   INSTANCE_PATTERN = /\A[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+\z/
 
-  # Each post is public and in English. This blog has one author and one language.
-  VISIBILITY = "public".freeze
+  # Who can see a post. ⚠️ "private" is the followers and each person that the post mentions.
+  VISIBILITIES = %w[public unlisted private].freeze
+  DEFAULT_VISIBILITY = "public".freeze
+
+  # Who can quote a post. ⚠️ The instance always uses "nobody" for a private post.
+  QUOTE_POLICIES = %w[public followers nobody].freeze
+  # The API version that added `quote_approval_policy`, in Mastodon 4.5.
+  # @see https://docs.joinmastodon.org/methods/statuses/#create
+  QUOTES_API_VERSION = 7
+  # How long the API version of an instance stays in Redis.
+  API_VERSION_TTL = 7.days
+
+  # Each post is in English. This blog has one author and one language.
   LANGUAGE = "en".freeze
 
   # ⚠️ Mastodon counts a URL as URL_WEIGHT characters, whatever its true length, and the limit of a
@@ -76,6 +87,25 @@ class Mastodon < ApplicationService
 
   # @return [String, nil] The name of the connected account, as the admin pages show it.
   def account_label = handle
+
+  # Says if the instance has a setting for quotes. It reads Redis only.
+  # @return [Boolean, nil] Nil when MastodonVersionJob did not ask the instance yet.
+  def quote_policy?
+    version = $redis.get(api_version_key)
+    version && version.to_i >= QUOTES_API_VERSION
+  end
+
+  # Asks the instance for its API version and keeps it. An instance from before 4.3 gives none, and that
+  # counts as 0.
+  # @return [void]
+  # @raise [ApplicationService::HttpError] When the instance does not answer.
+  def refresh_api_version!
+    return unless connected?
+
+    instance = get_json!("https://#{@credentials.instance}/api/v2/instance", timeout: REQUEST_TIMEOUT)
+    $redis.set(api_version_key, instance&.dig(:api_versions, :mastodon).to_i, ex: API_VERSION_TTL.to_i)
+    nil
+  end
 
   # Registers this app on the instance and stores the client that it gives.
   # @param instance [String] A bare hostname, from .normalize_instance.
@@ -170,12 +200,15 @@ class Mastodon < ApplicationService
   # @param idempotency_key [String, nil] A value that is the same for each attempt.
   # @param in_reply_to_id [String, nil] The id of the status above this one, for a thread.
   # @param photos [Array<Hash>] `[{ bytes:, alt: }, …]`, MAX_MEDIA_ATTACHMENTS at the most.
+  # @param visibility [String] One of VISIBILITIES.
+  # @param quote_policy [String, nil] One of QUOTE_POLICIES. Nil gives the default of the account.
   # @return [Hash] `{ "id" =>, "url" => }`. The next post of a thread names this one with the `id`.
   # @raise [PermanentError] When no account is connected, or when the post is
   #   empty or has too many photos. The job does not run again.
   # @raise [ApplicationService::HttpError, RuntimeError] At each other failure, thus
   #   MastodonPostJob does the work again.
-  def post!(text:, url: nil, idempotency_key: nil, in_reply_to_id: nil, photos: [])
+  def post!(text:, url: nil, idempotency_key: nil, in_reply_to_id: nil, photos: [],
+            visibility: DEFAULT_VISIBILITY, quote_policy: nil)
     raise PermanentError, "Mastodon is not connected" unless connected?
     if photos.length > MAX_MEDIA_ATTACHMENTS
       raise PermanentError, "Mastodon takes #{MAX_MEDIA_ATTACHMENTS} photos at the most"
@@ -187,7 +220,8 @@ class Mastodon < ApplicationService
     posted = posted_status(idempotency_key)
     return posted if posted.present?
 
-    body = { status: status, visibility: VISIBILITY, language: LANGUAGE }
+    body = { status: status, visibility: visibility, language: LANGUAGE }
+    body[:quote_approval_policy] = quote_policy if quote_policy.present? && quote_policy? != false
     body[:in_reply_to_id] = in_reply_to_id if in_reply_to_id.present?
     # ⚠️ One failed upload raises, thus a post never goes out with a part of its photos.
     body[:media_ids] = photos.map { |photo| upload_media(photo) } if photos.any?
@@ -310,6 +344,9 @@ class Mastodon < ApplicationService
     end
     raise "Mastodon did not process the photo #{id} in time"
   end
+
+  # @return [String] The Redis key of the API version of this instance.
+  def api_version_key = "mastodon:api-version:#{@credentials.instance}"
 
   # @param key [String, nil] The idempotency key.
   # @return [String] The Redis key that holds the status that one job posted.

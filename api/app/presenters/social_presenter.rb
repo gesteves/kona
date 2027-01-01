@@ -61,7 +61,7 @@ class SocialPresenter
     def connected? = connected
 
     # What the network of this row takes. Refer to SocialNetwork.
-    delegate :markdown?, :topic?, to: :network
+    delegate :markdown?, to: :network
 
     def max_photos = network.photo_limit
 
@@ -103,8 +103,11 @@ class SocialPresenter
   #   renders its Generate control. ⚠️ The caller reads the configuration, and this class does not.
   # @param at [Time, nil] The time of the post that the owner edits.
   # @param replaces [String, nil] The id of the ScheduledPost that the submit replaces.
+  # @param settings [SocialSettings] The post settings to put back.
+  # @param mastodon_quotes [Boolean] False when the Mastodon instance has no setting for quotes.
   def initialize(networks:, posts: nil, mentions: nil, selected: nil, scheduled: false, date: nil,
-                 time: nil, topic: nil, alt_text: false, at: nil, replaces: nil)
+                 time: nil, topic: nil, alt_text: false, at: nil, replaces: nil,
+                 settings: SocialSettings.new, mastodon_quotes: true)
     @networks = networks
     @alt_text = alt_text
     @posts = build_posts(posts)
@@ -116,6 +119,8 @@ class SocialPresenter
     @topic = topic.to_s
     @at = at
     @replaces = replaces
+    @settings = settings
+    @mastodon_quotes = mastodon_quotes
   end
 
   # @return [Boolean] True when the draft is one of a scheduled post.
@@ -131,6 +136,7 @@ class SocialPresenter
   attr_reader :topic
   attr_reader :at
   attr_reader :replaces
+  attr_reader :settings
 
   # The first day that the date field offers. ⚠️ It is in the zone of the server, thus a browser
   # that is a day ahead can still pick its own today. The action checks that the moment is in the
@@ -184,15 +190,17 @@ class SocialPresenter
   # @return [String, nil] The example of that network.
   def mention_placeholder(key) = self.class.mention_placeholders[key.to_s]
 
-  # ⚠️ The server renders the field hidden when the Threads row is not ticked, thus it does not
-  # show for a moment before the Stimulus controller runs. `social#applyTopic` reads the same rule
-  # at each later change.
-  # @return [Boolean] True when the topic field shows.
-  def topic?
-    network = networks.find(&:topic?)
+  # ⚠️ The server renders the section of a network hidden when its row is not ticked, thus it does not
+  # show for a moment before the Stimulus controller runs. lib/post_settings.js reads the same rule at
+  # each later change.
+  # @return [Array<Network>] Each network that has a section in the post settings.
+  def settings_networks = networks.select(&:connected?)
 
-    (network&.connected? && selected?(network.key)) || false
-  end
+  # @return [Boolean] True when the post goes to at least one network, thus it has settings.
+  def settings? = settings_networks.any? { |network| selected?(network.key) }
+
+  # @return [Boolean] True when the Mastodon instance has a setting for quotes.
+  def mastodon_quotes? = @mastodon_quotes
 
   # ⚠️ The combobox shows a value only through an option that matches it. Without the extra option,
   # a topic that the owner typed goes with the form but the field looks empty after a refusal.
