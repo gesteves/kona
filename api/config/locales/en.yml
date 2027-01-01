@@ -33,7 +33,7 @@ en:
       share_cards: "Activities"
       sidekiq: "Sidekiq"
       sign_in: "Sign in"
-      social: "Posts"
+      social: "Social"
       spam: "Spam"
 
     # The shell: the sidebar, the tab bar and the More sheet of a phone, and the sign-out button.
@@ -202,7 +202,7 @@ en:
         unknown: "Not known"
         user_agent: "User agent"
 
-    # The name of each network. ⚠️ Connected apps and the Posts page both read these, thus a
+    # The name of each network. ⚠️ Connected apps and the Social page both read these, thus a
     # name is in one place.
     networks:
       bluesky: "Bluesky"

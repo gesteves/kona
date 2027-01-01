@@ -1,6 +1,6 @@
 require "base64"
 
-# Writes the alt text of a photo on the Posts page, with Claude. It is one Anthropic call
+# Writes the alt text of a photo on the Social page, with Claude. It is one Anthropic call
 # with the picture in the user message and a plain text answer.
 #
 # It fails soft: it returns nil for each problem, and the page then says so in a toast and keeps

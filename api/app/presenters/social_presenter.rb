@@ -1,4 +1,4 @@
-# Presents the Posts page: the draft, and the networks that can take a post.
+# Presents the Social page: the draft, and the networks that can take a post.
 #
 # ⚠️ The caller gives the state of each network, and this class does not read it. Thus the view
 # makes no service call.

@@ -1,4 +1,4 @@
-# Posts one photo of the Posts page to the Instagram story, then adds the job of the next one.
+# Posts one photo of the Social page to the Instagram story, then adds the job of the next one.
 # Refer to SocialPostJob for the one-job-for-each-post rule and the enqueue lock.
 #
 # ⚠️ You can do each attempt more than one time, because Instagram#post_story! keeps its progress below

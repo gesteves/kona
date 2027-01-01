@@ -3,7 +3,7 @@ import { toast } from "./toast";
 import { csrfHeader } from "./csrf";
 
 /**
- * The tiles of the pictures that a page uploads, one request for each picture. The Posts
+ * The tiles of the pictures that a page uploads, one request for each picture. The Social
  * page and the Images page both use it.
  *
  * ⚠️ Each picture uploads at the moment the owner picks it, and the form then carries the id and

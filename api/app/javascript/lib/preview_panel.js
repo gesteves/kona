@@ -6,7 +6,7 @@ import { t } from "./i18n";
 const PREVIEW_DEBOUNCE = 600;
 
 /**
- * The Preview panel of the Posts page: the draft as one network will receive it. The
+ * The Preview panel of the Social page: the draft as one network will receive it. The
  * `social` controller makes one, and gives it each element that it needs.
  */
 export class PreviewPanel {

@@ -56,7 +56,7 @@ class ScheduledPost
   # @return [Integer] The photos of the first post, or of the story.
   def photo_count = story? ? items.length : Array(items.first["photos"]).length
 
-  # @return [Boolean] True when the Posts page can open its draft again.
+  # @return [Boolean] True when the Social page can open its draft again.
   def editable? = ScheduledDraft.exists?(id)
 
   # Removes the jobs of a post that an edit replaces.

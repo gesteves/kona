@@ -1,4 +1,4 @@
-# The schedule fields of a form of the Posts page: Now or Later, the date, the time, and the zone.
+# The schedule fields of a form of the Social page: Now or Later, the date, the time, and the zone.
 # The class that includes this keeps the parameters of the request in `@params`.
 module SocialSchedule
   # The shape of the two schedule fields, as the browser sends them. ⚠️ `Time.zone.parse` reads

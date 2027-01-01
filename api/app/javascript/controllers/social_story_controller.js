@@ -7,7 +7,7 @@ import { toast } from "../lib/toast";
 const PHOTO = "[data-social-story-target='photo']";
 
 /**
- * The Story form of the Posts page: it uploads the photos, keeps their order, and asks before it posts.
+ * The Story form of the Social page: it uploads the photos, keeps their order, and asks before it posts.
  * `story-frame` is the controller of the frame of one photo.
  */
 export default class extends Controller {

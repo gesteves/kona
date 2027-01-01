@@ -112,7 +112,7 @@ RSpec.describe "Public API host route constraints", type: :request do
 
     # ⚠️ A bad signature also gives a 404, thus only a true signed path proves that this route is
     # on the public host. Meta GETs each Threads photo there.
-    it "serves a signed photo of the Posts page on the public API host" do
+    it "serves a signed photo of the Social page on the public API host" do
       id = SocialPhotos.new.store(image: "\xFF\xD8jpeg".b, width: 4, height: 3)
 
       get "http://#{api_host}/api/social-photos/#{id}/#{SocialPhotos.signature(id)}"

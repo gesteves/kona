@@ -1,4 +1,4 @@
-# Posts one post of a draft from the Posts page to Bluesky, then adds the job of the next
+# Posts one post of a draft from the Social page to Bluesky, then adds the job of the next
 # one. Refer to SocialPostJob for the one-job-for-each-post rule and the enqueue lock.
 #
 # ⚠️ You can do each attempt more than one time. The caller makes `key` for each post before it adds

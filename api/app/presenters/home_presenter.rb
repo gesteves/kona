@@ -20,7 +20,7 @@ class HomePresenter
   Row = Data.define(:title, :text, :ids)
 
   # One thing that waits for its time. `kind` is :republish, :post, or :story, and `id` is nil for a
-  # republish, because there is only one. `editable` is true when the Posts page can open it.
+  # republish, because there is only one. `editable` is true when the Social page can open it.
   Scheduled = Data.define(:kind, :id, :at, :day, :time, :title, :detail, :editable)
 
   # One thing that is done today.

@@ -527,7 +527,7 @@ RSpec.describe Bluesky do
         expect(@sent["record"]["embed"]["external"]["thumb"]).to eq({ "$type" => "blob" })
       end
 
-      # ⚠️ An SVG is a document that can hold a script, and the preview of the Posts page
+      # ⚠️ An SVG is a document that can hold a script, and the preview of the Social page
       # sends these bytes from the admin host. The decode makes it a JPEG.
       it "decodes an SVG and never sends it as it came" do
         stub_streamed_get("https://cdn.test/og.png", body: "<svg><script>alert(1)</script></svg>",
@@ -862,7 +862,7 @@ RSpec.describe Bluesky do
   end
 
   # ⚠️ This method exists because #resolve_handle cannot tell "the PDS does not know that handle"
-  # from "the PDS did not answer". The Posts page refuses a draft on the first, and it must
+  # from "the PDS did not answer". The Social page refuses a draft on the first, and it must
   # never refuse one on the second.
   describe "#handle_missing?" do
     def stub_resolve(**answer)

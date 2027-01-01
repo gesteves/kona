@@ -22,7 +22,7 @@ module AtProto
   SESSION_TIMEOUT = 10
 
   # The seconds that one handle resolution can take. ⚠️ It is shorter than SESSION_TIMEOUT, because
-  # the Posts page resolves more than one handle inside one 20-second rack-timeout request.
+  # the Social page resolves more than one handle inside one 20-second rack-timeout request.
   # Refer to SocialDraftValidator#bluesky_handle_error.
   RESOLVE_TIMEOUT = 5
 

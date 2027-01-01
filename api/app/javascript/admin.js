@@ -48,13 +48,13 @@ import "@web.awesome.me/webawesome-pro/dist/components/switch/switch.js";
 import "@web.awesome.me/webawesome-pro/dist/components/spinner/spinner.js";
 // The messages of the admin, in the corner. wa-toast imports wa-toast-item.
 import "@web.awesome.me/webawesome-pro/dist/components/toast/toast.js";
-// The Posts page.
+// The Social page.
 import "@web.awesome.me/webawesome-pro/dist/components/textarea/textarea.js";
 import "@web.awesome.me/webawesome-pro/dist/components/checkbox/checkbox.js";
 import "@web.awesome.me/webawesome-pro/dist/components/checkbox-group/checkbox-group.js";
-// The Threads topic, in the post settings of the Posts page.
+// The Threads topic, in the post settings of the Social page.
 import "@web.awesome.me/webawesome-pro/dist/components/combobox/combobox.js";
-// The schedule fields of the Posts page.
+// The schedule fields of the Social page.
 import "@web.awesome.me/webawesome-pro/dist/components/date-input/date-input.js";
 import "@web.awesome.me/webawesome-pro/dist/components/time-input/time-input.js";
 // The settings of the card editor.

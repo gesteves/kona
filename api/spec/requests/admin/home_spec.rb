@@ -187,7 +187,7 @@ RSpec.describe "Admin home", type: :request do
         allow(ScheduledPost).to receive(:all).and_return([ post ])
       end
 
-      it "opens a post on the Posts page, when its draft is there" do
+      it "opens a post on the Social page, when its draft is there" do
         scheduled(editable: true)
         get "/"
         expect(response.body).to include('<wa-dropdown-item value="schedule-3aaa-edit">', I18n.t("admin.home.show.menu.post.edit"))

@@ -60,7 +60,7 @@ export default class extends Controller {
    * Starts the republish with fetch, and puts the answer in a toast and in the status line.
    *
    * ⚠️ It stops the native submit. A native submit navigates the admin, and this form is on each
-   * admin page. Thus that navigation would remove an unsaved draft of the Posts page.
+   * admin page. Thus that navigation would remove an unsaved draft of the Social page.
    *
    * ⚠️ It closes the More sheet of a phone. That sheet is modal, thus the toast behind it would be
    * inert, and a screen reader would not read it.

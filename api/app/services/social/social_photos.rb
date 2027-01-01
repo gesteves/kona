@@ -1,4 +1,4 @@
-# The photos of a draft on the Posts page, between the upload and the post.
+# The photos of a draft on the Social page, between the upload and the post.
 #
 # Each photo goes into its own Redis key. `app` and
 # `worker` are different fly machines, thus a temporary file of the request is not there for the

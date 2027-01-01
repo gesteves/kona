@@ -12,7 +12,7 @@ class Mastodon < ApplicationService
 
   # ⚠️ The instance ties the scope to the token that it gives. Thus a change here needs a new
   # registration and a new authorization, and the owner must connect the account again.
-  # ⚠️ `write:media` is for the photos of the Posts page. A token from before it gets a 403
+  # ⚠️ `write:media` is for the photos of the Social page. A token from before it gets a 403
   # from the media upload, and `#post!` then asks the owner to connect again.
   SCOPES = "read:accounts write:statuses write:media".freeze
 

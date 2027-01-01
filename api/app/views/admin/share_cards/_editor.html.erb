@@ -42,7 +42,7 @@
         <%= t("admin.share_cards.show.reset") %>
       </wa-button>
 
-      <%# The Posts page takes a JPEG, which has no transparency. Thus the stats formats have no draft. %>
+      <%# The Social page takes a JPEG, which has no transparency. Thus the stats formats have no draft. %>
       <% card_formats.each do |name| %>
         <%= form_with url: share_card_compose_path(card.id, name, query), method: :post,
                       html: { hidden: name != format, class: "card-editor__action" },

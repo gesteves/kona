@@ -64,7 +64,7 @@ That one instance holds three kinds of data, and only the first kind comes back 
    `blurhash:svg:*` are the two large families. Each key has a TTL.
 2. The locks and the idempotency records, for example `build:trigger_lock`, `threads:published:*`,
    `instagram:published:*`, `instagram:stories:*`, and `mastodon:status:*`, and the photos of a
-   draft on the Posts page, `social:photo:*`, and the draft of each scheduled post,
+   draft on the Social page, `social:photo:*`, and the draft of each scheduled post,
    `social:scheduled-draft:*`.
    `share_cards:*` holds the share cards and the settings of the owner for them, for 90 days, and the
    map of an activity on the Home page, for 7 days. `course_maps:*` holds the same for the course maps,

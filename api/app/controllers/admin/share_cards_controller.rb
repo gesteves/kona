@@ -171,7 +171,7 @@ module Admin
 
     # POST /activities/:id/post/:format_name
     #
-    # Puts the card and its alt text in a new draft on the Posts page, as a post and as a story. It posts
+    # Puts the card and its alt text in a new draft on the Social page, as a post and as a story. It posts
     # nothing.
     def compose
       with_photo(params[:format_name]) do |photo|

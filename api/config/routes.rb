@@ -55,7 +55,7 @@ Rails.application.routes.draw do
     # Like" section of each article.
     get "related" => "related#show"
 
-    # A photo of a draft on the Posts page, for Meta to GET. This is public, and the
+    # A photo of a draft on the Social page, for Meta to GET. This is public, and the
     # signature is the permission. ⚠️ It has no extension, because zone rule 2 matches by extension.
     get "social-photos/:id/:signature" => "social_photos#show", as: :social_photo,
         constraints: { id: /\h{32}/, signature: /\h{64}/ }
@@ -179,7 +179,7 @@ Rails.application.routes.draw do
       post   "republish/now" => "republish#now",    as: :republish_now
       delete "republish"     => "republish#destroy"
 
-      # The Posts page, which drafts one post for the connected social accounts. The nav
+      # The Social page, which drafts one post for the connected social accounts. The nav
       # always holds it, and the page renders with no account connected: each row is then disabled.
       # The POST adds one job for each network that the owner ticked.
       get  "social" => "social#show", as: :social

@@ -1,4 +1,4 @@
-# One network that the Posts page can post to, and what it takes: its job, its limits, and
+# One network that the Social page can post to, and what it takes: its job, its limits, and
 # what it does with a link, a Markdown link, and a topic. Each limit comes from the class of that
 # network.
 #

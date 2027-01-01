@@ -1,4 +1,4 @@
-# Checks one draft of the Posts page before the controller adds its jobs.
+# Checks one draft of the Social page before the controller adds its jobs.
 #
 # ⚠️ Each check here stops a job that could never work. A post job raises for a draft that a
 # network refuses, and Sidekiq then tries it again for 24 hours and posts nothing.

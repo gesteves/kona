@@ -16,9 +16,9 @@ paths:
 ---
 <!-- Last audited: 2026-12-12 -->
 
-# The Posts page of the admin
+# The Social page of the admin
 
-Posts (`/social`) drafts a post, or a thread of them, for Bluesky, Mastodon, and Threads, now
+Social (`/social`) drafts a post, or a thread of them, for Bluesky, Mastodon, and Threads, now
 or at a date and a time. The Story form of the page posts photos to the Instagram story.
 
 - `ScheduledPost` reads the scheduled set of Sidekiq for the Home page, where the owner can post an

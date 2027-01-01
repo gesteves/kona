@@ -14,7 +14,7 @@ const BODY = "wa-textarea[name='posts[][text]']";
 const PHOTO = "[data-social-post-target='photo']";
 
 /**
- * The form of the Posts page: the posts of a thread, the schedule fields, the summary, and the
+ * The form of the Social page: the posts of a thread, the schedule fields, the summary, and the
  * label of the submit button. The form posts to POST /social.
  *
  * ⚠️ The count and the link preview of one post are NOT here: each block is its own

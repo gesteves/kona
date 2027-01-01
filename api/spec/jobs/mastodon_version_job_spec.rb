@@ -8,7 +8,7 @@ RSpec.describe MastodonVersionJob do
 
   def answer(body) = allow(HTTParty).to receive(:get).with("https://mastodon.social/api/v2/instance", anything).and_return(body)
 
-  it "keeps the API version of the instance, for the Posts page" do
+  it "keeps the API version of the instance, for the Social page" do
     expect(Mastodon.new.quote_policy?).to be_nil
 
     { { version: "4.5.0", api_versions: { mastodon: 7 } } => true,

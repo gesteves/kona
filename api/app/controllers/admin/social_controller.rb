@@ -1,5 +1,5 @@
 module Admin
-  # The Posts page: the owner pastes a link, drafts one body, and the action adds one post
+  # The Social page: the owner pastes a link, drafts one body, and the action adds one post
   # job for each network that they ticked.
   #
   # ⚠️ There is one job for each network, and not one job for all of them. Thus a failure at one

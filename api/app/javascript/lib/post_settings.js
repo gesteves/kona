@@ -3,7 +3,7 @@ import { t } from "./i18n";
 const list = (items) => new Intl.ListFormat("en").format(items);
 
 /**
- * The post settings of the Posts page: the section of each network in the dialog, and the lines of the
+ * The post settings of the Social page: the section of each network in the dialog, and the lines of the
  * row that opens it.
  *
  * ⚠️ `SocialSettings` has the same rules on the server: the lock of the Mastodon quotes, and a Bluesky

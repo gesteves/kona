@@ -1,5 +1,5 @@
 module Admin
-  # The Story form of the Posts page: it adds a job that posts each photo to the Instagram story.
+  # The Story form of the Social page: it adds a job that posts each photo to the Instagram story.
   # The parent renders the page.
   class SocialStoriesController < SocialController
     # The shape of the one-time key of the form, and how long its lock stays.

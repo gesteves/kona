@@ -11,7 +11,7 @@ const FILE = "[data-media-upload-target='file']";
  * each one, and collects the words that go with it. `PictureTiles` does the upload and the alt
  * text of each tile.
  *
- * ⚠️ The tiles have no order. Thus there is no drag code here, and the composer of the Posts page has
+ * ⚠️ The tiles have no order. Thus there is no drag code here, and the composer of the Social page has
  * it.
  */
 export default class extends Controller {

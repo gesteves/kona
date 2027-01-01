@@ -6,7 +6,7 @@ module Admin
   # which `web/` renders as the `alt` of an image.
   #
   # ⚠️ The tiles have no order, because an asset stands by itself. Thus this page has no grip and
-  # no drag, and the photo composer of the Posts page has both.
+  # no drag, and the photo composer of the Social page has both.
   class ContentfulUploadsController < BaseController
     include WorkerCheck
 

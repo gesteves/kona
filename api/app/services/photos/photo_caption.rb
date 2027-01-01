@@ -1,6 +1,6 @@
 # Reads the caption that a photo app wrote into an image file, for the alt text of an upload.
 #
-# The Images page and the Posts page write this caption into an empty alt text field.
+# The Images page and the Social page write this caption into an empty alt text field.
 # Claude then writes the alt text only for a file with no caption.
 #
 # ⚠️ **Read the caption in the upload request, from the ORIGINAL file.** `PhotoBlob` removes each

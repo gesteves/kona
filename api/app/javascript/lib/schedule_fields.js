@@ -1,7 +1,7 @@
 import { t } from "./i18n";
 
 /**
- * The schedule fields of a form of the Posts page. Refer to admin/social/_action_bar.html.erb.
+ * The schedule fields of a form of the Social page. Refer to admin/social/_action_bar.html.erb.
  */
 export class ScheduleFields {
   /**

@@ -1,4 +1,4 @@
-# The settings of one draft of the Posts page, for each network: who can see it, reply to it, and quote
+# The settings of one draft of the Social page, for each network: who can see it, reply to it, and quote
 # it. They apply to the whole thread, and each new draft starts from DEFAULTS.
 #
 # The topic of Threads is in the same dialog of the page, but it is a field of `SocialDraft`.

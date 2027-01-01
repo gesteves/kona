@@ -1,4 +1,4 @@
-// The Markdown link grammar of the composer on the Posts page.
+// The Markdown link grammar of the composer on the Social page.
 //
 // ⚠️ MARKDOWN CONTRACT. The three strings below are the sources of
 // `MarkdownLinks::DEFINITION_SOURCE`, `MarkdownLinks::SPAN_SOURCE`, and
