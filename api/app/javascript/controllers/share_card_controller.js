@@ -10,7 +10,7 @@ import { toast } from "../lib/toast";
  * sends `map-preview:render` at that moment.
  */
 export default class extends Controller {
-  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle", "format", "style", "formatOnly", "limit", "tabs", "share", "story"];
+  static targets = ["preview", "image", "subtitle", "rewrite", "compose", "mapStyle", "format", "style", "formatOnly", "limit", "tabs", "share"];
   static values = { summaryUrl: String };
 
   /** Reads the state of each image, because one can load before this controller starts. */
@@ -197,9 +197,9 @@ export default class extends Controller {
     this.updateButtons();
   }
 
-  /** The owner can send the card only while its image is ready. */
+  /** The owner can share the card only while its image is ready. */
   updateButtons() {
-    [...this.shareTargets, ...this.storyTargets].forEach((button) => {
+    this.shareTargets.forEach((button) => {
       button.disabled = this.preview?.dataset.state !== "ready";
     });
   }

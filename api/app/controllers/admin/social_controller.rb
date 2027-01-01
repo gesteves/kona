@@ -19,14 +19,15 @@ module Admin
     # ⚠️ The page renders with no account connected, and each row is then disabled. It is a draft
     # screen, thus it must be available to look at and to change before an account exists.
     #
-    # `?photo=<id>` starts the draft with a photo that is in SocialPhotos, and its alt text. The Activity
-    # cards page links here with it. `?type=story` opens the Story form. `?edit=<id>` opens the draft of
+    # `?photo=<id>` puts a photo that is in SocialPhotos in the two forms, and its alt text in the post. The
+    # card editor links here with it. `?type=story` opens the Story form. `?edit=<id>` opens the draft of
     # a ScheduledPost, and the submit then replaces that post.
     def show
       return edit if params[:edit].present?
 
-      @social = presenter(posts: posts_with_photo(params[:photo]))
-      @story = StoryPresenter.new(instagram: Instagram.new, open: params[:type] == "story")
+      photo = params[:photo] if SocialPhotos.new.exists?(params[:photo])
+      @social = presenter(posts: posts_with_photo(photo))
+      @story = StoryPresenter.new(instagram: Instagram.new, stories: stories_with_photo(photo), open: params[:type] == "story")
     end
 
     # POST /social
@@ -211,11 +212,16 @@ module Admin
       SocialPresenter.new(networks: social_networks, alt_text: AltText.configured?, **overrides)
     end
 
-    # @return [Array<Hash>, nil] One post with that photo, or nil when the photo is gone.
+    # @param id [String, nil]
+    # @return [Array<Hash>, nil] One post with that photo, or nil with no photo.
     def posts_with_photo(id)
-      photos = SocialPhotos.new
-      [ { photos: [ { id: id, alt: photos.alt(id) } ] } ] if photos.exists?(id)
+      [ { photos: [ { id: id, alt: SocialPhotos.new.alt(id) } ] } ] if id
     end
+
+    # The story has no framing, thus lib/story_frame.js selects the first one.
+    # @param id [String, nil]
+    # @return [Array<StoryDraft::Story>] One story with that photo, or none.
+    def stories_with_photo(id) = id ? [ StoryDraft::Story.new(photo: id) ] : []
 
     # Gives each photo of the draft a TTL that outlasts the post and its retries.
     # @param at [ActiveSupport::TimeWithZone, nil] The moment of the post, or nil for now.

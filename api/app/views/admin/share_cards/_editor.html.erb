@@ -8,7 +8,6 @@
      tag.attributes(data: { share_card_target: "formatOnly", formats: formats.join(" ") }, hidden: formats.exclude?(format))
    end %>
 <% card_formats = ShareCardRenderer::FORMATS.keys - ShareCardSettings::STATS_FORMATS %>
-<% story = instagram_account.present? %>
 
 <div class="card-editor" data-controller="map-preview share-card card-editor"
      data-action="map-preview:render->share-card#loading keydown.esc@window->card-editor#close"
@@ -29,9 +28,6 @@
           <%= raw icon_svg("classic", "light", "ellipsis") %>
           <span class="wa-visually-hidden"><%= t("admin.share_cards.show.menu") %></span>
         </wa-button>
-        <% if story %>
-          <wa-dropdown-item value="share-card-compose-story" <%= only_for.("story") %>><%= t("admin.share_cards.show.compose") %></wa-dropdown-item>
-        <% end %>
         <wa-dropdown-item value="share-card-reset"><%= t("admin.share_cards.show.reset_card") %></wa-dropdown-item>
       </wa-dropdown>
       <wa-button class="card-editor__done" type="button" variant="brand" appearance="accent" size="s"
@@ -46,29 +42,16 @@
         <%= t("admin.share_cards.show.reset") %>
       </wa-button>
 
-      <%# A social post takes a JPEG, which has no transparency. On a phone, the Story has this action in the
-          menu, because the button of the story takes its place. %>
+      <%# The Posts page takes a JPEG, which has no transparency. Thus the stats formats have no draft. %>
       <% card_formats.each do |name| %>
         <%= form_with url: share_card_compose_path(card.id, name, query), method: :post,
-                      html: { id: "share-card-compose-#{name}", hidden: name != format,
-                              class: [ "card-editor__action", ("card-editor__action--menu" if name == "story" && story) ] },
+                      html: { hidden: name != format, class: "card-editor__action" },
                       data: { share_card_target: "compose formatOnly", formats: name } do %>
           <wa-button type="submit" appearance="outlined" variant="neutral">
             <%= slotted_icon_svg("classic", "light", "paper-plane") %>
             <%= t("admin.share_cards.show.compose") %>
           </wa-button>
         <% end %>
-      <% end %>
-
-      <% if story %>
-        <div class="card-editor__action" <%= only_for.("story") %>>
-          <%# The share-card controller puts this button on when the image is ready. %>
-          <wa-button type="button" appearance="outlined" variant="neutral" disabled
-                     data-share-card-target="story" data-dialog="open share-card-story">
-            <%= slotted_icon_svg("classic", "brands", "instagram") %>
-            <%= t("admin.share_cards.show.story") %>
-          </wa-button>
-        </div>
       <% end %>
 
       <%# The share-card controller shows this button in a browser that can share a file. %>
@@ -169,18 +152,4 @@
       <%= t("admin.share_cards.show.reset_card") %>
     </wa-button>
   </wa-dialog>
-
-  <% if story %>
-    <wa-dialog id="share-card-story" label="<%= t("admin.share_cards.show.story_title") %>" data-controller="dialog">
-      <p><%= t("admin.share_cards.show.story_text", account: instagram_account) %></p>
-
-      <%= form_with url: share_card_story_path(card.id, query), method: :post, id: "share-card-story-form", data: { share_card_target: "compose" } do %>
-        <%= hidden_field_tag :key, SecureRandom.hex(16), id: nil %>
-      <% end %>
-      <wa-button slot="footer" appearance="outlined" data-dialog="close"><%= t("admin.share_cards.show.story_cancel") %></wa-button>
-      <wa-button slot="footer" type="submit" form="share-card-story-form" variant="brand" appearance="accent">
-        <%= t("admin.share_cards.show.story") %>
-      </wa-button>
-    </wa-dialog>
-  <% end %>
 </div>

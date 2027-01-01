@@ -27,7 +27,7 @@ class Instagram < ApplicationService
   SCOPES = "instagram_business_basic,instagram_business_content_publish".freeze
 
   # How long the id of a container and the mark of a published story stay in Redis. ⚠️ It is longer
-  # than the retry window of InstagramStoryJob. A shorter TTL lets a late retry post the story again.
+  # than the retry window of InstagramStoriesPostJob. A shorter TTL lets a late retry post the story again.
   STATE_TTL = 25 * 60 * 60
 
   # Meta GETs and processes the image after it makes the container, thus the code polls the status.

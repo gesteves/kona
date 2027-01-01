@@ -5,7 +5,7 @@
 class StoryPresenter
   # @return [String, nil] The name of the Instagram account.
   attr_reader :account
-  # @return [Array<StoryDraft::Story>] The photos to put back after a refusal.
+  # @return [Array<StoryDraft::Story>] The photos that the form starts with.
   attr_reader :stories
   attr_reader :date
   attr_reader :time

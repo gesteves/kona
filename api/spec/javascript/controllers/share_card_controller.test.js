@@ -11,7 +11,6 @@ const page = `
     <textarea data-share-card-target="subtitle">Old</textarea>
     <button data-share-card-target="rewrite" data-action="share-card#rewrite"></button>
     <button data-share-card-target="share" data-action="share-card#share" hidden disabled></button>
-    <button data-share-card-target="story" disabled></button>
     <div data-share-card-target="preview" data-state="loading" data-format="story">
       <img src="/story" data-share-card-target="image" data-action="load->share-card#loaded error->share-card#failed">
       <button data-action="share-card#retry"></button>
@@ -47,14 +46,14 @@ describe("share-card", () => {
     expect(document.querySelector("form").action).toMatch(/\/share-cards\/i1\/post\/story\?a=1$/);
   });
 
-  it("lets the owner post the story only while its image is ready", () => {
-    const story = document.querySelector("[data-share-card-target=story]");
+  it("lets the owner share the card only while its image is ready", () => {
+    const share = document.querySelector("[data-share-card-target=share]");
     images[1].dispatchEvent(new Event("load"));
-    expect(story.disabled).toBe(true);
+    expect(share.disabled).toBe(true);
     images[0].dispatchEvent(new Event("load"));
-    expect(story.disabled).toBe(false);
+    expect(share.disabled).toBe(false);
     element.dispatchEvent(new CustomEvent("map-preview:render", { detail: { query: "a=1" } }));
-    expect(story.disabled).toBe(true);
+    expect(share.disabled).toBe(true);
   });
 
   it("shows the card of the aspect ratio", () => {

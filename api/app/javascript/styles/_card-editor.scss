@@ -14,7 +14,6 @@
 
   // The display of a button and of a block beats the attribute.
   &__action[hidden],
-  wa-dropdown-item[hidden],
   wa-tab[hidden] {
     display: none;
   }
@@ -97,8 +96,7 @@
       }
     }
 
-    // The menu has these two.
-    &__action--menu,
+    // The menu has it.
     &__reset {
       display: none;
     }

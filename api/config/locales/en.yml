@@ -617,13 +617,6 @@ en:
         share: "Share"
         share_failed: "Couldn't share this image. Try again."
         show_map: "Show map"
-        story: "Post story"
-        # The confirmation, because the app cannot delete a story.
-        story_cancel: "Cancel"
-        story_disconnected: "Instagram isn't connected. Connect it on the Connected apps page, then try again."
-        story_sent: "Posting to your Instagram story. It may take a minute to show up."
-        story_text: "This posts the card to %{account} right away. To delete it, use the Instagram app."
-        story_title: "Post to your Instagram story?"
         style: "Style"
         subtitle: "Subtitle"
         text: "Text"
