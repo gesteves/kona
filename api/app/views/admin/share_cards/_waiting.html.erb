@@ -1,0 +1,30 @@
+<%# The state of a card or of a course map that has no data yet. `subject` is its presenter. %>
+<% if subject.processing? %>
+  <% if @worker_running == false %>
+    <wa-callout variant="warning">
+      <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
+      <%= t("admin.share_cards.show.no_worker_html", command: tag.code("overmind start")) %>
+    </wa-callout>
+  <% end %>
+
+  <%# The page loads again when the job has the activity. %>
+  <div data-controller="job-status" data-job-status-url-value="<%= status_path %>"
+       data-job-status-interval-value="1000">
+    <p class="wa-cluster wa-gap-xs" role="status" data-job-status-id="<%= subject.id %>" data-job-status-state="processing">
+      <wa-spinner></wa-spinner>
+      <%= t("admin.share_cards.show.preparing") %>
+    </p>
+  </div>
+<% else %>
+  <wa-callout variant="danger">
+    <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
+    <%= subject.error %>
+  </wa-callout>
+
+  <%= form_with url: reload_path, method: :post do %>
+    <wa-button type="submit" appearance="outlined" variant="neutral">
+      <%= slotted_icon_svg("classic", "light", "arrows-rotate") %>
+      <%= t("admin.share_cards.show.retry") %>
+    </wa-button>
+  <% end %>
+<% end %>

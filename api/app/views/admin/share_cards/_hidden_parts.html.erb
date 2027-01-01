@@ -1,0 +1,12 @@
+<%# The two distances of the route that the map does not show. `subject` is the presenter. %>
+<div class="wa-stack wa-gap-2xs">
+  <div class="hidden-parts">
+    <% %w[hide_first hide_last].each do |name| %>
+      <wa-number-input name="settings[<%= name %>]" label="<%= t("admin.share_cards.show.#{name}", unit: subject.distance_unit) %>"
+                       value="<%= subject.setting(name).round %>" min="0" max="<%= ShareCardSettings::MAX_HIDDEN.to_i %>"
+                       step="1" without-steppers>
+      </wa-number-input>
+    <% end %>
+  </div>
+  <p class="wa-caption-s"><%= hint %></p>
+</div>

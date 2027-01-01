@@ -9,7 +9,8 @@ class ZwiftCardMap < ApplicationService
   MAX_BYTES = 30.megabytes
   TIMEOUT = 8
 
-  # A larger scale makes the map unclear, thus only the zoom of the owner goes above it.
+  # A larger scale makes the map unclear, thus only the zoom of the owner goes above it. This and the blur
+  # are in pixels of a card.
   MAX_SCALE = 1.6
   BLUR = 80
 
@@ -69,11 +70,16 @@ class ZwiftCardMap < ApplicationService
     [ first, ((start + length).ceil + 1).clamp(first + 1, full) ]
   end
 
+  # ⚠️ It makes the blur at the size of a card, and then larger. A blur at the size of an export takes many
+  # seconds and much memory, and it looks the same.
   # @return [Vips::Image] The part, large enough to fill the image, and blurred.
   def blurred(part, frame)
-    width, height = frame.image_width, frame.image_height
+    width, height = [ frame.image_width, frame.image_height ].map { |side| (side / frame.scale).ceil }
     cover = part.resize([ width.to_f / part.width, height.to_f / part.height ].max * 1.001)
-    cover.crop((cover.width - width) / 2, (cover.height - height) / 2, width, height).gaussblur(BLUR).cast(:uchar)
+    blur = cover.crop((cover.width - width) / 2, (cover.height - height) / 2, width, height).gaussblur(BLUR).cast(:uchar)
+    return blur if frame.scale == 1
+
+    blur.resize(frame.scale.to_f * 1.001).crop(0, 0, frame.image_width, frame.image_height)
   end
 
   # @return [String] The path of the world map, after a download if the file is absent.

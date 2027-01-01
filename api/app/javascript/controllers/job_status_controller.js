@@ -4,8 +4,8 @@ import { visit } from "@hotwired/turbo";
 /**
  * Gets a list again while a background job still works on one of its rows.
  *
- * The Course maps page, the Images page, and the card editor use it. Mapbox and Contentful
- * each publish asynchronously, and the origin can send nothing to the page. Thus the page asks. It reads a
+ * The Images page, the card editor, and the map editor use it. Their jobs end later, and the
+ * origin can send nothing to the page. Thus the page asks. It reads a
  * status-only endpoint, and it renders again only when a status changes.
  *
  * A row carries `data-job-status-id` and `data-job-status-state`, and the endpoint answers

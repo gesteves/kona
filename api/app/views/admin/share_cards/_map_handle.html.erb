@@ -1,0 +1,12 @@
+<%# The part of a preview that moves its map, for the card-map controller. `views` has the setting of the
+    zoom, the x, and the y, `subject` is the presenter, and `form` is the id of the form.
+    The layer is the map that moves while the owner drags, above the map of the image. The controller puts
+    the picture in it, and takes it away when the new image is there. %>
+<div class="share-card__layer" data-card-map-target="layer" hidden></div>
+<div class="share-card__handle" tabindex="0" role="group" aria-label="<%= t("admin.share_cards.show.move_map") %>"
+     data-card-map-target="handle"
+     data-action="pointerenter->card-map#prepare focus->card-map#prepare pointerdown->card-map#grab pointermove->card-map#drag
+                  pointerup->card-map#drop pointercancel->card-map#drop keydown->card-map#key wheel->card-map#wheel:!passive"></div>
+<% views.each do |name, key| %>
+  <input type="hidden" form="<%= form %>" name="settings[<%= key %>]" value="<%= subject.setting(key) %>" data-card-map-target="<%= name %>">
+<% end %>

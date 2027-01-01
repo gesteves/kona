@@ -3,34 +3,5 @@
   <%= render "editor", card: @card, query: @query %>
 <% else %>
   <%= render "layouts/page_header", title: @card.page_title, back: [ t(".back"), share_cards_path ] %>
-<% end %>
-
-<% if @card.processing? %>
-  <% if @worker_running == false %>
-    <wa-callout variant="warning">
-      <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
-      <%= t(".no_worker_html", command: tag.code("overmind start")) %>
-    </wa-callout>
-  <% end %>
-
-  <%# The page loads again when the job has the activity. %>
-  <div data-controller="job-status" data-job-status-url-value="<%= share_card_status_path(@card.id) %>"
-       data-job-status-interval-value="1000">
-    <p class="wa-cluster wa-gap-xs" role="status" data-job-status-id="<%= @card.id %>" data-job-status-state="processing">
-      <wa-spinner></wa-spinner>
-      <%= t(".preparing") %>
-    </p>
-  </div>
-<% elsif @card.failed? %>
-  <wa-callout variant="danger">
-    <%= slotted_icon_svg("classic", "light", "triangle-exclamation", slot: "icon") %>
-    <%= @card.error %>
-  </wa-callout>
-
-  <%= form_with url: share_card_reload_path(@card.id), method: :post do %>
-    <wa-button type="submit" appearance="outlined" variant="neutral">
-      <%= slotted_icon_svg("classic", "light", "arrows-rotate") %>
-      <%= t(".retry") %>
-    </wa-button>
-  <% end %>
+  <%= render "waiting", subject: @card, status_path: share_card_status_path(@card.id), reload_path: share_card_reload_path(@card.id) %>
 <% end %>

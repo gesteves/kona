@@ -1,6 +1,6 @@
 # The photos of a draft on the Posts page, between the upload and the post.
 #
-# Each photo goes into its own Redis key, as the coordinates of a course-map upload do. `app` and
+# Each photo goes into its own Redis key. `app` and
 # `worker` are different fly machines, thus a temporary file of the request is not there for the
 # job, and a photo is as much as 2MB, which is too large for a Sidekiq argument.
 #

@@ -1,6 +1,8 @@
 # Presents one share card as the subject of its page: the state of its data, and the value and the
 # presence of each control of the form.
 class ShareCardPresenter
+  include ActivityRecord
+
   # One row of the stats or of the charts. `value` is nil for a chart. `on` is true when the card shows
   # it, and `disabled` is true when the card has no space for it.
   Choice = Data.define(:key, :name, :value, :on, :disabled)
@@ -17,16 +19,8 @@ class ShareCardPresenter
     @settings = ShareCardSettings.new(@data, settings) if @data
   end
 
-  def ready? = @data.present?
-
-  def failed? = @status == "failed"
-
-  def processing? = !ready? && !failed?
-
   # @return [String] The name of the page: the title of the card, or a general name before the data.
   def page_title = ready? ? setting("title") : I18n.t("admin.pages.share_cards")
-
-  def error = I18n.t("admin.share_cards.errors.#{@error}")
 
   def setting(key) = @settings[key]
 
@@ -53,9 +47,6 @@ class ShareCardPresenter
 
   # @return [Array<Choice>] The charts that the activity has, in the same order.
   def charts = choices("charts", @data["charts"].pluck("kind"), max: ShareCardCharts::COUNT)
-
-  # @return [String] The unit of the hidden distance.
-  def distance_unit = @data["unit"] == "imperial" ? "ft" : "m"
 
   private
 

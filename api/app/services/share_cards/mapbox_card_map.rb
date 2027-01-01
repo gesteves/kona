@@ -34,6 +34,7 @@ class MapboxCardMap < ApplicationService
   # The full world of Web Mercator.
   WORLD = [ [ [ -180, -85 ], [ 180, -85 ], [ 180, 85 ], [ -180, 85 ], [ -180, -85 ] ] ].freeze
 
+  # @param store [ShareCardStore, nil] The cache of the images, or nil for no cache.
   def initialize(store: ShareCardStore.new)
     @store = store
   end
@@ -44,7 +45,10 @@ class MapboxCardMap < ApplicationService
     world = route.map { |latitude, longitude, _| mercator(latitude, longitude) }
     base, center_x, center_y = frame.fit(world, max: WORLD_SIZE * 2**MAX_ZOOM)
     scale, left, top = frame.place(base, center_x, center_y, within: [ 1, 1 ])
-    zoom = Math.log2(scale / WORLD_SIZE).clamp(0, MAX_MAPBOX_ZOOM).floor(2)
+    # ⚠️ Mapbox reads two decimals only. The code rounds the zoom of the card first, thus a larger image
+    # shows the same part of the map.
+    zoom = Math.log2(scale / frame.scale / WORLD_SIZE).clamp(0, MAX_MAPBOX_ZOOM).floor(2)
+    zoom = (zoom + Math.log2(frame.scale)).clamp(0, MAX_MAPBOX_ZOOM).round(2)
     # Mapbox takes the center of the image.
     center_x = left + frame.image_width / 2.0 / scale
     center_y = (top + frame.image_height / 2.0 / scale).clamp(0, 1)
@@ -86,13 +90,17 @@ class MapboxCardMap < ApplicationService
     latitude = (Math.atan(Math.sinh(Math::PI * (1 - 2 * y))) * 180 / Math::PI).round(6)
     path = "#{style.delete_prefix('mapbox://styles/')}/static/#{"#{overlay(color)}/" if color}#{longitude},#{latitude},#{zoom},0/#{frame.image_width / 2}x#{frame.image_height / 2}@2x"
 
-    @store.basemap("mapbox", path) do
-      token = ENV["MAPBOX_ACCESS_TOKEN"].presence || ENV["MAPBOX_SECRET_TOKEN"].presence
-      raise ShareCardMap::Error, "There is no Mapbox token" if token.nil?
+    @store ? @store.basemap("mapbox", path) { request(path, layer) } : request(path, layer)
+  end
 
-      url = "https://api.mapbox.com/styles/v1/#{path}?#{{ access_token: token, before_layer: layer }.compact.to_query}"
-      download(url, max_bytes: MAX_BYTES, timeout: TIMEOUT)&.dig(:body) || raise(ShareCardMap::Error, "Mapbox gave no map")
-    end
+  # @param path [String] The path of the image, below the styles of Mapbox.
+  # @return [String] The bytes of the image.
+  def request(path, layer)
+    token = ENV["MAPBOX_ACCESS_TOKEN"].presence || ENV["MAPBOX_SECRET_TOKEN"].presence
+    raise ShareCardMap::Error, "There is no Mapbox token" if token.nil?
+
+    url = "https://api.mapbox.com/styles/v1/#{path}?#{{ access_token: token, before_layer: layer }.compact.to_query}"
+    download(url, max_bytes: MAX_BYTES, timeout: TIMEOUT)&.dig(:body) || raise(ShareCardMap::Error, "Mapbox gave no map")
   end
 
   # @return [String] A Mapbox overlay that covers the full map with one color.

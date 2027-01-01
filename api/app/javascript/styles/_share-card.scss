@@ -1,4 +1,5 @@
-// The image of a card in the card editor, with its map. _card-editor.scss sets the space that it has.
+// The image of a card in the card editor, with its map, and the image of a course map. _card-editor.scss and
+// _map-editor.scss set the space that it has.
 
 .share-card {
   // The largest width of each format. ⚠️ The height of the space also limits the image, thus the full
@@ -21,6 +22,15 @@
 
   &[data-format="wide"] {
     --card-width: 47.5rem;
+  }
+
+  // The two shapes of a course map.
+  &[data-format="landscape"] {
+    --card-width: 60rem;
+  }
+
+  &[data-format="square"]:has(.share-card__map--full) {
+    --card-width: 45rem;
   }
 
   &[data-format="stats"] {
@@ -81,6 +91,11 @@
 
     &--post {
       aspect-ratio: 1080 / 300;
+    }
+
+    // All of a course map.
+    &--full {
+      align-self: stretch;
     }
 
     // The right half of the card, inside its border.

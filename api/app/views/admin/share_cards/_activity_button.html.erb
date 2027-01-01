@@ -1,0 +1,6 @@
+<%# One button of a row: it opens a card or a course map. `saved` is true when the owner changed it already. %>
+<wa-button href="<%= path %>" variant="neutral" appearance="<%= saved ? "plain" : "outlined" %>">
+  <%= slotted_icon_svg("classic", "light", "circle-check") if saved %>
+  <%= label %>
+  <span class="wa-visually-hidden"><%= title %></span>
+</wa-button>

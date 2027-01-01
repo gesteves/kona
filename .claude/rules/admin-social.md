@@ -49,7 +49,7 @@ or at a date and a time. The Story form of the page posts photos to the Instagra
   whatever page the link names, thus a link to another site needs no more code, and a list would
   cover this one site only.
 - The picture is a proxy of ours, and never the `og:image` itself, because `img-src` is `:self`.
-  `GET /social/preview/image` sends it, as the Course maps page proxies a Mapbox render.
+  `GET /social/preview/image` sends it, as the map editor proxies a Mapbox render.
 - The parameter of that proxy is the URL of the page, and not of the picture. Thus a caller cannot
   name any URL for this app to get: the picture is always the one that the `og:` tags of that page
   name.

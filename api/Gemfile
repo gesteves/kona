@@ -16,9 +16,8 @@ gem "tzinfo-data", platforms: %i[ windows jruby ]
 gem "httparty"
 # Parses the TrainerRoad calendar (iCalendar) feed
 gem "icalendar"
-# Parses uploaded GPX tracks for the admin's map renderer. Already resolved transitively (via
-# sanitize), but declared because GpxTrack requires it directly. Precompiled platform gems ship a
-# statically-linked libxml2, so this adds no system packages to the Docker image.
+# The app parses HTML with it directly, thus it is here and not only a dependency of sanitize. The
+# precompiled gems contain libxml2, thus the Docker image needs no system package.
 gem "nokogiri"
 # DeepOstruct requires it directly. On Ruby 4 it is a bundled gem, thus Bundler loads it only from
 # the lockfile. Without this line, only a dependency of another gem puts it there.

@@ -27,11 +27,10 @@ en:
       bluesky: "Bluesky"
       connected_apps: "Connected apps"
       contentful_uploads: "Images"
-      course_maps: "Course maps"
       home: "Home"
       location: "Location"
       mastodon: "Mastodon"
-      share_cards: "Activity cards"
+      share_cards: "Activities"
       sidekiq: "Sidekiq"
       sign_in: "Sign in"
       social: "Posts"
@@ -44,8 +43,7 @@ en:
       sign_out: "Sign out"
       tabs_label: "Main pages" # The accessible name of the tab bar of a phone.
 
-    # The sidebar. `groups` names a caption above a list of links, and `tabs` holds a label that is
-    # too long for the tab bar of a phone.
+    # The sidebar. `groups` names a caption above a list of links.
     nav:
       attention:                          # Visually hidden, and it follows the label.
         one: ", 1 needs attention"
@@ -58,8 +56,6 @@ en:
       more: "More"                        # The button of the tab bar, and the title of its sheet.
       more_attention: ", something needs attention" # Visually hidden, and it follows "More".
       new_tab: "(opens in a new tab)"     # Visually hidden.
-      tabs:
-        share_cards: "Cards"
       waiting: ", %{count} waiting"       # Visually hidden, and it follows the label.
 
     # The status of the web site at the end of the nav, and the Republish form below it.
@@ -115,7 +111,6 @@ en:
           loading: "Loading your activities…"
           title: "Latest activities"
         publishing:
-          track: "Publishing to Mapbox. Takes a minute or two."
           uploads:
             text: "Publishing to Contentful."
             title:
@@ -162,9 +157,6 @@ en:
         done:
           site: "Site republished"
           title: "Done today"
-          tracks:
-            one: "1 course map published"
-            other: "%{count} course maps published"
           uploads:
             one: "1 image added to Contentful"
             other: "%{count} images added to Contentful"
@@ -454,97 +446,21 @@ en:
         unconfigured: "Uploading needs a Contentful management token."
 
     course_maps:
-      index:
-        choose: "Choose files"
-        delete_body_html: "This permanently deletes %{title} and its Mapbox tileset."
-        delete_title: "Delete this track?"
-        download: "Download PNG"
-        drop: "Drop GPX files here"
-        empty: "No tracks yet."
-        files: "GPX files"
-        files_hint: "Mapbox takes a minute or two to process each track."
-        menu: "Actions for %{title}"
-        no_worker_html: "No Sidekiq worker is running, so these tracks won't publish. Run %{command} to start one."
-        publishing: "Publishing to Mapbox"
-        remove: "Remove"
-        unconfigured_html: "Set %{username} and %{token} in the environment to upload tracks."
-        uploading: "Uploading the files"
       show:
-        base_style: "Base style"
-        caption: "%{width} pixels wide, exported at 2x. Changes save as you make them."
-        custom_style: "Custom style"
-        custom_style_hint: "Overrides the base style."
-        custom_style_placeholder: "mapbox://styles/…"
-        download: "Download PNG"
-        end_color: "Finish color"
-        end_icon: "Finish icon"
-        finish_on_top: "Finish pin on top"
-        finish_on_top_hint: "For out-and-back courses where the pins overlap."
-        framing: "Framing"
-        full_size: "Full size"
-        height: "Height"
-        height_hint: "Leave blank to fit the track."
-        height_placeholder: "Auto"
-        image_alt: "Map of %{title}"
-        line: "Line"
-        margin: "Margin"
-        margin_hint: "Map around the track, in kilometers."
-        padding: "Padding"
-        padding_hint: "Space around the track, in pixels."
-        pins: "Pins"
-        reset: "Reset"
-        reset_body: "This gives the map its original settings."
-        reset_map: "Reset map"
-        reset_title: "Reset this map?"
-        start_color: "Start color"
-        start_icon: "Start icon"
-        style: "Style"
-        track_color: "Line color"
-        track_opacity: "Line opacity"
-        track_width: "Line width"
-      # The four sides of the padding and of the extra map.
-      sides:
-        bottom: "Bottom"
-        left: "Left"
-        linked: "Same on all sides"
-        right: "Right"
-        top: "Top"
-      # The status of a track, from MapTrackPresenter#status_label.
-      details:
-        failed: "Failed"
-        failed_on: "Failed on %{date}"
-        on_date: "Uploaded %{date}"
-        on_date_distance: "%{distance}, uploaded %{date}"
-        today: "Uploaded today"
-        today_distance: "%{distance}, uploaded today"
-      # The dropdown of the marker icons. ⚠️ The name says what the icon MARKS, and it is not the
-      # Maki id of the icon.
-      icons:
-        cycling: "Cycling"
+        alt: "Map of %{title}"
         dnf: "DNF"
-        finish: "Finish"
-        running: "Running"
-        swimming: "Swimming"
-      # The dropdown of the map styles.
-      styles:
-        dark: "Dark"
-        light: "Light"
-        navigation_day: "Navigation, day"
-        navigation_night: "Navigation, night"
-        outdoors: "Outdoors"
-        satellite: "Satellite"
-        satellite_streets: "Satellite streets"
-        streets: "Streets"
-      flash:
-        deleted: "%{title} deleted."
-        delete_failed: "Couldn't delete that track from Mapbox (%{error})."
-        gone: "That track is no longer in the library."
-        no_files: "Pick at least one GPX file."
-        not_gpx: "%{files} isn't a GPX file."
-        too_large: "That file is %{size}. The limit is %{limit}."
-        too_many: "Upload at most %{count} files at a time."
-        unreadable: "%{file}: %{error}"
-        uploading: "Uploading %{files} to Mapbox."
+        download: "Download"
+        draft: "Draft image"
+        finish: "Finish marker"
+        flag: "Checkered flag"
+        hide_hint: "Use these for a route that starts or ends at home."
+        landscape: "4:3"
+        no_gps: "This activity has no GPS data, so there's nothing to map."
+        no_world: "There's no map for this Zwift world yet, so this route can't be drawn."
+        shape: "Shape"
+        size: "%{width} by %{height} pixels"
+        square: "1:1"
+        title: "Course map"               # The name of the page before it has the activity.
 
     share_cards:
       index:
@@ -568,12 +484,14 @@ en:
         no_match: "No activities match. Try a shorter title, or paste the activity's URL from Intervals.icu."
         older: "Show older activities"
         retry: "Try again"
-      # The newest activities on the Home page. The list of the Activity cards page also uses `make`,
-      # `open`, and `started`.
+      # The newest activities on the Home page. The list of the Activities page also uses `make`, `open`, and
+      # `started`, and only that list has the buttons of the course map.
       latest:
         empty: "No rides, runs, swims, or erg sessions in the last two weeks."
         make: "Make card"
+        make_map: "Make map"
         open: "Open card"                 # The owner changed the card already.
+        open_map: "Open map"
         started: "%{day}, %{time}"
       sports:
         cycling: "Ride"
@@ -583,7 +501,7 @@ en:
         swimming: "Swim"
       show:
         alt: "Card for %{title}"
-        back: "← Activity cards"
+        back: "← Activities"
         done: "Done"                      # It closes the full size of the card on a phone.
         format: "Format"
         full_size: "Show the card full size"
@@ -593,7 +511,7 @@ en:
         map: "Map"
         map_hint: "Drag the map to move it. Pinch to zoom."
         map_style: "Map style"
-        no_worker_html: "No Sidekiq worker is running, so this card won't load. Run %{command} to start one."
+        no_worker_html: "No Sidekiq worker is running, so this activity won't load. Run %{command} to start one."
         menu: "More actions"
         move_map: "Map. Use the arrow keys to move it, and + and - to zoom."
         # It comes after the hint about the number of the stats or the charts.
@@ -662,11 +580,21 @@ en:
       styles:
         dark: "Dark"
         light: "Light"
-      # The cause of a card with no data, from ShareCardStore#failed.
+      # The dropdown of the map styles.
+      map_styles:
+        dark: "Dark"
+        light: "Light"
+        navigation_day: "Navigation, day"
+        navigation_night: "Navigation, night"
+        outdoors: "Outdoors"
+        satellite: "Satellite"
+        satellite_streets: "Satellite streets"
+        streets: "Streets"
+      # The cause of a card or of a course map with no data, from ShareCardStore#failed.
       errors:
         not_found: "Intervals.icu doesn't have this activity."
         unavailable: "Couldn't get this activity from Intervals.icu."
-        unsupported: "Activity cards only work with rides, runs, swims, and RowErg and SkiErg sessions."
+        unsupported: "Cards and maps only work with rides, runs, swims, and RowErg and SkiErg sessions."
       summary:
         failed: "Couldn't write a new summary. Try again in a moment."
 

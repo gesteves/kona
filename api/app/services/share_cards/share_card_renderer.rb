@@ -277,17 +277,12 @@ class ShareCardRenderer
 
   # The route and the credit, at the position of the map on the card.
   def map_svg(map)
-    %(<g transform="translate(#{@map_left} 0)">#{route_svg(map, WIDTH, @map_height)}#{credit_svg(map.credit) if map.credit}</g>)
+    %(<g transform="translate(#{@map_left} 0)">#{route_svg(map, WIDTH, @map_height)}#{ShareCardRouteSvg.credit(map.credit, width: WIDTH, height: @map_height, background: @theme.background) if map.credit}</g>)
   end
 
   # @return [String]
   def route_svg(map, map_width, map_height)
     ShareCardRouteSvg.draw(map.points, width: map_width, height: map_height, color: @settings["route_color"], line_width: @settings["route_width"])
-  end
-
-  def credit_svg(credit)
-    %(<rect x="#{WIDTH - 156}" y="#{@map_height - 48}" width="156" height="48" fill="#{@theme.background}" fill-opacity=".9"/>) +
-      %(<text x="#{WIDTH - 78}" y="#{@map_height - 15}" text-anchor="middle" class="label">#{credit}</text>)
   end
 
   # The date and the time of the start, the title, and the subtitle. It moves @y to the last baseline, as each method below does.

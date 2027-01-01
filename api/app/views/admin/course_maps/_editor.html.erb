@@ -1,0 +1,74 @@
+<%# The editor of one course map: the bar with its actions, the map, and its settings. It uses the controllers
+    and the styles of the card editor, and a shape is a format there.
+    The form never submits in normal use: the map-preview controller reads it, and it changes the image URLs
+    in place. %>
+<% shape = map.setting("shape") %>
+<div class="map-editor" data-controller="map-preview share-card" data-action="map-preview:render->share-card#loading"
+     data-map-preview-save-url-value="<%= course_map_path(map.id) %>">
+  <header class="map-editor__bar">
+    <div class="map-editor__heading">
+      <wa-button class="map-editor__tool" href="<%= share_cards_path %>" appearance="plain" variant="neutral">
+        <%= raw icon_svg("classic", "light", "arrow-left") %>
+        <span class="wa-visually-hidden"><%= t("admin.pages.share_cards") %></span>
+      </wa-button>
+      <h1 class="map-editor__title"><%= map.page_title %></h1>
+    </div>
+
+    <%# The share-card controller puts the settings in the URL of these two forms.
+        ⚠️ Turbo cannot save a file, thus the second form does not use it. %>
+    <div class="map-editor__actions">
+      <%= form_with url: course_map_draft_path(map.id, query), method: :post, class: "map-editor__action", data: { share_card_target: "compose" } do %>
+        <wa-button type="submit" appearance="outlined" variant="neutral">
+          <%= slotted_icon_svg("classic", "light", "images") %>
+          <%= t("admin.course_maps.show.draft") %>
+        </wa-button>
+      <% end %>
+      <%= form_with url: course_map_download_path(map.id, query), method: :post, class: "map-editor__action",
+                    data: { share_card_target: "compose", turbo: false } do %>
+        <wa-button type="submit" variant="brand" appearance="accent">
+          <%= slotted_icon_svg("classic", "light", "arrow-down-to-bracket") %>
+          <%= t("admin.course_maps.show.download") %>
+        </wa-button>
+      <% end %>
+    </div>
+  </header>
+
+  <div class="map-editor__stage">
+    <% CourseMapRenderer::SHAPES.each_key do |name| %>
+      <%= render "preview", map: map, shape: name, query: query %>
+    <% end %>
+  </div>
+
+  <%= form_with url: course_map_path(map.id), method: :get, class: "map-editor__settings", id: "course-map-settings",
+                data: { map_preview_target: "form", turbo_action: "replace" } do %>
+    <div class="wa-stack wa-gap-2xs">
+      <wa-radio-group name="settings[shape]" label="<%= t("admin.course_maps.show.shape") %>" value="<%= shape %>" orientation="horizontal"
+                      data-share-card-target="format" data-action="change->share-card#selectFormat">
+        <% CourseMapRenderer::SHAPES.each_key do |name| %>
+          <wa-radio value="<%= name %>" appearance="button"><%= t("admin.course_maps.show.#{name}") %></wa-radio>
+        <% end %>
+      </wa-radio-group>
+      <% CourseMapRenderer::SHAPES.each_key do |name| %>
+        <% width, height = CourseMapRenderer.export_size(name) %>
+        <p class="map-editor__hint" data-share-card-target="formatOnly" data-formats="<%= name %>" <%= "hidden" unless name == shape %>>
+          <%= t("admin.course_maps.show.size", width: width, height: height) %>
+        </p>
+      <% end %>
+    </div>
+
+    <wa-radio-group name="settings[finish]" label="<%= t("admin.course_maps.show.finish") %>" value="<%= map.setting("finish") %>" orientation="horizontal">
+      <% ShareCardRouteSvg::FINISHES.each do |name| %>
+        <wa-radio value="<%= name %>" appearance="button"><%= t("admin.course_maps.show.#{name}") %></wa-radio>
+      <% end %>
+    </wa-radio-group>
+
+    <%= render "admin/share_cards/hidden_parts", subject: map, hint: t("admin.course_maps.show.hide_hint") %>
+
+    <div class="wa-cluster">
+      <wa-button type="button" appearance="outlined" variant="neutral" data-action="click->share-card#resetMap">
+        <%= slotted_icon_svg("classic", "light", "arrow-rotate-left") %>
+        <%= t("admin.share_cards.show.reset_map") %>
+      </wa-button>
+    </div>
+  <% end %>
+</div>

@@ -20,7 +20,7 @@ RSpec.describe ShareCardSettings do
 
     expect(settings("style" => "dark").to_h).to include("map_style" => dark, "format" => "story")
     expect(settings("style" => "dark", "map_style" => dark).changes).to eq("style" => "dark")
-    expect(settings("style" => "dark", "map_style" => StaticMap::DEFAULT_STYLE_URL).changes).to eq("style" => "dark", "map_style" => StaticMap::DEFAULT_STYLE_URL)
+    expect(settings("style" => "dark", "map_style" => MapStyles::DEFAULT).changes).to eq("style" => "dark", "map_style" => MapStyles::DEFAULT)
     expect(settings("style" => "x", "format" => "../x").changes).to eq({})
   end
 
@@ -70,7 +70,7 @@ RSpec.describe ShareCardSettings do
     bad = settings("route_color" => %(red"/><script>), "map_style" => "mapbox://styles/../../evil", "hide_first" => "-5",
                    "hide_last" => "NaN", "route_width" => "9999", "story_zoom" => "abc", "story_x" => "99999", "post_y" => "Infinity", "other" => "x")
 
-    expect(bad.to_h).to include("route_color" => "#bf0222", "map_style" => StaticMap::DEFAULT_STYLE_URL, "hide_first" => 0.0,
+    expect(bad.to_h).to include("route_color" => "#bf0222", "map_style" => MapStyles::DEFAULT, "hide_first" => 0.0,
                                 "hide_last" => 0.0, "route_width" => 24.0, "story_zoom" => 0.0, "story_x" => 3000.0, "post_y" => 0.0)
     expect(bad.to_h).not_to have_key("other")
   end

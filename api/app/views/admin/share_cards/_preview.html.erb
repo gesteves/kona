@@ -23,32 +23,12 @@
          alt="<%= t("admin.share_cards.show.alt", title: card.setting("title")) %>">
 
     <% if card.map? && views %>
-      <%# The map that moves while the owner drags, above the map of the image. The controller puts the
-          picture in the layer, and takes it away when the new image is there. %>
       <div class="share-card__map share-card__map--<%= format %>" data-card-map-target="map">
-        <div class="share-card__layer" data-card-map-target="layer" hidden></div>
-        <div class="share-card__handle" tabindex="0" role="group" aria-label="<%= t("admin.share_cards.show.move_map") %>"
-             data-card-map-target="handle"
-             data-action="pointerenter->card-map#prepare focus->card-map#prepare pointerdown->card-map#grab pointermove->card-map#drag
-                          pointerup->card-map#drop pointercancel->card-map#drop keydown->card-map#key wheel->card-map#wheel:!passive"></div>
-        <% views.each do |name, key| %>
-          <input type="hidden" form="share-card-settings" name="settings[<%= key %>]" value="<%= card.setting(key) %>" data-card-map-target="<%= name %>">
-        <% end %>
+        <%= render "map_handle", subject: card, views: views, form: "share-card-settings" %>
       </div>
     <% end %>
 
-    <p class="share-card__loading">
-      <wa-spinner></wa-spinner>
-      <span class="wa-visually-hidden"><%= t("admin.share_cards.show.rendering") %></span>
-    </p>
-
-    <div class="share-card__failed wa-stack wa-gap-m" role="alert">
-      <p><%= t("admin.share_cards.show.render_failed") %></p>
-      <wa-button type="button" appearance="outlined" variant="neutral" size="s" data-action="click->share-card#retry">
-        <%= slotted_icon_svg("classic", "light", "arrows-rotate") %>
-        <%= t("admin.share_cards.show.retry") %>
-      </wa-button>
-    </div>
+    <%= render "image_states" %>
   </div>
 
   <% if card.map? && views %>

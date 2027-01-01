@@ -46,8 +46,9 @@ class ContentfulManagement < ApplicationService
   # ⚠️ Contentful keeps an Upload for 24 hours. `StagedUpload::TTL` is below that number, thus a
   # stale id fails on our side with a message.
   # @param path [String] The upload, on the disk.
+  # @param timeout [Numeric] The seconds to wait for the connection, and for the answer.
   # @return [String] The id of the Upload.
-  def create_upload(path)
+  def create_upload(path, timeout: UPLOAD_TIMEOUT_SECONDS)
     file = File.open(path, "rb")
     body = post_json!(
       "#{UPLOAD_API_URL}/#{space}/uploads",
@@ -57,7 +58,7 @@ class ContentfulManagement < ApplicationService
         "Content-Length" => File.size(path).to_s
       ),
       body_stream: file,
-      timeout: UPLOAD_TIMEOUT_SECONDS
+      timeout: timeout
     )
     body&.dig(:sys, :id)
   ensure

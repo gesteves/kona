@@ -1,0 +1,22 @@
+<%# One shape of the map. Refer to share_cards/_preview.html.erb for `data-state` and for `loading="lazy"`. %>
+<% size = CourseMapRenderer::SHAPES.fetch(shape) %>
+<div class="share-card" style="--card-ratio: <%= size.width %> / <%= size.height %>" data-share-card-target="preview" data-state="loading" data-format="<%= shape %>"
+     <%= "hidden" unless map.setting("shape") == shape %>
+     data-controller="card-map" data-card-map-url-value="<%= course_map_layer_path(map.id, shape) %>" data-card-map-top-value="0"
+     data-card-map-bleed-x-value="<%= ShareCardRenderer::BLEED_X %>" data-card-map-bleed-y-value="<%= ShareCardRenderer::BLEED_Y %>"
+     data-action="share-card:reset->card-map#reset">
+  <div class="share-card__frame">
+    <img class="share-card__image" loading="lazy" data-map-preview-target="image" data-share-card-target="image" data-card-map-target="card"
+         data-action="load->share-card#loaded error->share-card#failed load->card-map#settled error->card-map#settled"
+         src="<%= course_map_preview_path(map.id, shape, query) %>" width="<%= size.width %>" height="<%= size.height %>"
+         alt="<%= t("admin.course_maps.show.alt", title: map.page_title) %>">
+
+    <div class="share-card__map share-card__map--full" data-card-map-target="map">
+      <%= render "admin/share_cards/map_handle", subject: map, views: CourseMapSettings::VIEWS.fetch(shape), form: "course-map-settings" %>
+    </div>
+
+    <%= render "admin/share_cards/image_states" %>
+  </div>
+
+  <p class="share-card__hint"><%= t("admin.share_cards.show.map_hint") %></p>
+</div>

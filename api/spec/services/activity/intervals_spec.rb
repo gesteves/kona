@@ -104,28 +104,14 @@ RSpec.describe Intervals do
     end
   end
 
-  describe "#activity_gpx" do
-    let(:url) { "https://intervals.icu/api/v1/activity/a1/gpx-file" }
+  describe "#activities_by_id!" do
+    it "gets all of them in one request, and makes none for no id" do
+      allow(service).to receive(:get_json!).and_return([ { id: "i1" } ])
+      expect(service.activities_by_id!([])).to eq([])
+      expect(service).not_to have_received(:get_json!)
 
-    it "gives the GPX document, with basic auth" do
-      stub_streamed_get(url, body: "<gpx/>")
-
-      expect(service.activity_gpx("a1")).to eq("<gpx/>")
-      expect(HTTParty).to have_received(:get).with(url, hash_including(basic_auth: hash_including(username: "API_KEY")))
-    end
-
-    it "gives nil when Intervals.icu refuses the activity" do
-      stub_streamed_get(url, body: "", code: 422)
-
-      expect(service.activity_gpx("a1")).to be_nil
-    end
-
-    # ⚠️ Each hop would get the API key.
-    it "follows no redirect" do
-      stub_streamed_get(url, body: "", code: 302, headers: { "location" => "https://elsewhere.test/a.gpx" })
-
-      expect(service.activity_gpx("a1")).to be_nil
-      expect(HTTParty).to have_received(:get).once
+      expect(service.activities_by_id!(%w[i1 2])).to eq([ { id: "i1" } ])
+      expect(service).to have_received(:get_json!).with(a_string_ending_with("/activities/i1,2"), hash_including(:basic_auth))
     end
   end
 

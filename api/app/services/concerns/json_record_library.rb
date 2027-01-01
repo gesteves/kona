@@ -1,7 +1,6 @@
 # The reads and the writes of a library of job records: one Redis hash of JSON records (refer to
-# JsonHashStore), each with an "id", a "status", and an "uploaded_at". UploadLibrary and
-# TrackLibrary both keep their records this way, and an admin page reads each one again while a
-# job runs.
+# JsonHashStore), each with an "id", a "status", and an "uploaded_at". UploadLibrary
+# keeps its records this way, and the Images page reads each one again while a job runs.
 #
 # The class that includes this supplies `REDIS_KEY`. It keeps its own `stage` and its own `prune`,
 # because the fields of a record and the retention rule are different in each library.

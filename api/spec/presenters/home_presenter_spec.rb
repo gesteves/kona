@@ -11,7 +11,7 @@ RSpec.describe HomePresenter do
 
   def presenter
     described_class.new(**{ quarantine_count: 0, quarantine_expires_at: nil, apps: instance_double(ConnectedAppList, needing_attention: broken),
-                            uploads: [], tracks: [], posts: [], republish_at: nil, published_at: nil, time_zone: "America/Denver" }.merge(values))
+                            uploads: [], posts: [], republish_at: nil, published_at: nil, time_zone: "America/Denver" }.merge(values))
   end
 
   def words(key, **options) = I18n.t("admin.home.show.#{key}", **options)
@@ -40,12 +40,10 @@ RSpec.describe HomePresenter do
   end
 
   describe "#publishing" do
-    it "gives a row for each track, and one row for all the images" do
-      values[:tracks] = [ { "id" => "t1", "title" => "Run course", "status" => "processing" }, { "id" => "t2", "status" => "ready" } ]
+    it "gives one row for all the images" do
       values[:uploads] = [ { "id" => "u1", "status" => "processing" }, { "id" => "u2", "status" => "processing" } ]
 
-      tracks, uploads = presenter.publishing
-      expect(tracks).to have_attributes(status_path: "/course-maps/status", rows: [ described_class::Row.new(title: "Run course", text: words("publishing.track"), ids: [ "t1" ]) ])
+      uploads = presenter.publishing.sole
       expect(uploads.status_path).to eq("/contentful/uploads/status")
       expect(uploads.rows.sole).to have_attributes(title: words("publishing.uploads.title", count: 2), ids: %w[u1 u2])
     end
@@ -78,11 +76,11 @@ RSpec.describe HomePresenter do
     # ⚠️ The day is the day of the owner. 06:00 UTC is yesterday in Denver.
     it "counts what is done since midnight in the timezone of the owner" do
       values[:uploads] = [ "2026-12-31T17:00:00Z", "2026-12-31T17:30:00Z", "2026-12-31T06:00:00Z", nil ].map { |at| { "status" => "published", "published_at" => at } }
-      values[:tracks] = [ { "status" => "ready", "published_at" => "2026-12-31T17:45:00Z" }, { "status" => "failed", "published_at" => "2026-12-31T17:45:00Z" } ]
+      values[:uploads] << { "status" => "failed", "published_at" => "2026-12-31T17:45:00Z" }
       values[:published_at] = now - 2.hours
 
       expect(presenter.done_today.map { |done| [ done.time, done.title ] }).to eq([
-        [ "9:00 AM", words("done.site") ], [ "10:30 AM", words("done.uploads", count: 2) ], [ "10:45 AM", words("done.tracks", count: 1) ]
+        [ "9:00 AM", words("done.site") ], [ "10:30 AM", words("done.uploads", count: 2) ]
       ])
     end
   end

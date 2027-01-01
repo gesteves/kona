@@ -3,10 +3,6 @@
 class Intervals < ApplicationService
   INTERVALS_ICU_API_URL = "https://intervals.icu/api/v1"
 
-  # The largest GPX file that #activity_gpx keeps. It is the same limit as one upload on the Course
-  # maps page.
-  GPX_MAX_BYTES = 25.megabytes
-
   # The timeout of #scheduled_workouts. That call runs in a request with a 20-second rack-timeout,
   # after the TrainerRoad feed, which can use 10 seconds of it.
   CALENDAR_TIMEOUT = 5
@@ -77,6 +73,16 @@ class Intervals < ApplicationService
       query: { q: text, limit: SEARCH_LIMIT },
       basic_auth: auth
     ).select { |activity| words.all? { |word| searchable(activity[:name]).include?(word) } }
+  end
+
+  # Gets some raw activities in one request. An id with no activity gives nothing.
+  # @param ids [Array<String>] At most SEARCH_LIMIT ids.
+  # @return [Array<Hash>]
+  # @raise [ApplicationService::HttpError] If it fails.
+  def activities_by_id!(ids)
+    return [] if ids.empty?
+
+    get_json!("#{INTERVALS_ICU_API_URL}/athlete/#{@athlete_id}/activities/#{ids.join(',')}", basic_auth: auth)
   end
 
   # The A, B, and C races of the calendar on a date. The cache holds them for 5 minutes, and an
@@ -169,14 +175,6 @@ class Intervals < ApplicationService
     safely("Intervals.icu", context: "activity_weather_summary") do
       get_json!("#{INTERVALS_ICU_API_URL}/activity/#{activity_id}/weather-summary", basic_auth: auth)
     end
-  end
-
-  # Gets the GPX file that Intervals.icu makes for an activity. Intervals.icu refuses an activity
-  # that came from Strava, and an activity with no GPS data.
-  # ⚠️ It follows no redirect, because each hop would get the API key.
-  # @return [String, nil] The GPX document, or nil on a failure or for a file past GPX_MAX_BYTES.
-  def activity_gpx(activity_id)
-    download("#{INTERVALS_ICU_API_URL}/activity/#{activity_id}/gpx-file", max_bytes: GPX_MAX_BYTES, limit: 0, basic_auth: auth)&.dig(:body)
   end
 
   # The wellness record of a date. The keys have no underscores, because a custom field is

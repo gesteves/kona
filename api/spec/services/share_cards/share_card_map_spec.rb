@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe ShareCardMap do
   let(:frame) { ShareCardMap::Frame.new(width: 1080, height: 300, top: 0, padding: 48, zoom: 0.0) }
-  let(:style) { StaticMap::DEFAULT_STYLE_URL }
+  let(:style) { MapStyles::DEFAULT }
 
   def png(width, height) = Vips::Image.black(width, height, bands: 3).copy(interpretation: :srgb).pngsave_buffer
 
@@ -46,7 +46,7 @@ RSpec.describe ShareCardMap do
     end
 
     it "knows the label layer of each other style" do
-      expect(described_class::LABEL_LAYERS.keys).to match_array(StaticMap::STYLE_PRESETS.keys - [ "mapbox://styles/mapbox/satellite-v9" ])
+      expect(described_class::LABEL_LAYERS.keys).to match_array(MapStyles::PRESETS.keys - [ "mapbox://styles/mapbox/satellite-v9" ])
     end
 
     it "gives a larger map with the bleed, at the same position" do
@@ -64,6 +64,17 @@ RSpec.describe ShareCardMap do
       card, moved = [ frame, frame.with(x: 100.0, y: -40.0) ].map { |size| ShareCardMap.build(route: route, frame: size, world: nil, style: style).points.first }
 
       expect(moved.zip(card).map { |a, b| a - b }).to match([ be_within(0.5).of(100), be_within(0.5).of(-40) ])
+    end
+
+    # ⚠️ A full-size base map is too large for the cap of Redis.
+    it "keeps no map when the caller wants no cache, and shows the same area in a larger image" do
+      stub_streamed_get(body: png(1080, 300))
+      card = ShareCardMap.build(route: route, frame: frame.with(x: 100.0), world: nil, style: style).points.flatten
+      keys = $redis.keys("*")
+      large = ShareCardMap.build(route: route, frame: frame.with(x: 100.0).scaled(2), world: nil, style: style, cache: false).points.flatten
+
+      expect(large).to match(card.map { |value| be_within(0.5).of(value * 2) })
+      expect($redis.keys("*")).to match_array(keys)
     end
 
     it "raises when Mapbox gives no map" do
@@ -108,6 +119,15 @@ RSpec.describe ShareCardMap do
         image = ShareCardMap.build(route: route, frame: frame.with(zoom: zoom, x: x, y: y, bleed_x: bleed, bleed_y: bleed), world: world, style: style).image
         expect(image.size).to eq([ 1080 + 2 * bleed, 300 + 2 * bleed ])
       end
+    end
+
+    # ⚠️ This route is so short that MAX_SCALE limits it. The limit is for the size of a card.
+    it "shows the same area in an export as in the preview" do
+      short = [ [ 0.49, 0.49, 0.0 ], [ 0.51, 0.51, 500.0 ] ]
+      card, large = [ frame, frame.scaled(2) ].map { |size| ShareCardMap.build(route: short, frame: size, world: world, style: style) }
+
+      expect(large.points.flatten).to match(card.points.flatten.map { |value| be_within(0.5).of(value * 2) })
+      expect(large.image.size).to eq([ 2160, 600 ])
     end
 
     it "shows more of the world when the owner zooms out" do

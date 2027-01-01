@@ -17,7 +17,7 @@ namespace :redis do
   durable_hashes = lambda do
     [
       [ "spam quarantine",      SpamQuarantine::REDIS_KEY ],
-      [ "course-map tracks",    TrackLibrary::REDIS_KEY ],
+      [ "course-map tracks",    "maps:tracks" ],
       [ "bluesky",              BlueskyCredentials::REDIS_KEY ],
       [ "mastodon",             MastodonCredentials::REDIS_KEY ],
       [ "strava",               StravaCredentials::REDIS_KEY ],

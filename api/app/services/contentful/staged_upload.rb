@@ -21,23 +21,27 @@ class StagedUpload
   # @param upload_id [String] The Upload of Contentful that holds the original bytes.
   # @param width [Integer] The width of the thumbnail.
   # @param height [Integer] The height of the thumbnail.
+  # @param title [String] The title that the tile starts with. Only a file that the app made has one.
+  # @param alt [String] The same, for the alt text.
   # @return [String] The id.
-  def store(thumbnail:, upload_id:, file_name:, content_type:, width:, height:)
+  def store(thumbnail:, upload_id:, file_name:, content_type:, width:, height:, title: "", alt: "")
     write_new(TTL, "thumbnail" => thumbnail, "upload_id" => upload_id.to_s, "file_name" => file_name.to_s,
-                   "content_type" => content_type.to_s, "width" => width.to_i, "height" => height.to_i)
+                   "content_type" => content_type.to_s, "width" => width.to_i, "height" => height.to_i,
+                   "title" => title.to_s, "alt" => alt.to_s)
   end
 
   # @return [Hash, nil] The record with symbol keys, or nil when the file is absent.
   def fetch(id)
     return nil unless self.class.id?(id)
 
-    thumbnail, upload_id, file_name, content_type, width, height =
-      $redis.hmget(key_for(id), "thumbnail", "upload_id", "file_name", "content_type", "width", "height")
+    thumbnail, upload_id, file_name, content_type, width, height, title, alt =
+      $redis.hmget(key_for(id), "thumbnail", "upload_id", "file_name", "content_type", "width", "height", "title", "alt")
     return nil if thumbnail.blank?
 
     # ⚠️ redis-rb tags each string UTF-8. A JPEG with that tag is an invalid string, and a later
     # step that reads it as text raises.
     { thumbnail: thumbnail.b, upload_id: upload_id.to_s, file_name: file_name.to_s,
-      content_type: content_type.to_s, width: width.to_i, height: height.to_i }
+      content_type: content_type.to_s, width: width.to_i, height: height.to_i,
+      title: title.to_s, alt: alt.to_s }
   end
 end

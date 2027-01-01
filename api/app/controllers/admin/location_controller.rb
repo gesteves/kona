@@ -5,8 +5,7 @@ module Admin
   class LocationController < BaseController
     # The base map for the selection of a place.
     #
-    # ⚠️ This is not MAPBOX_STYLE_URL, on purpose. That variable names the style of a GPX render,
-    # which has no streets and no labels, and this page exists to read those.
+    # It is not the style of the cards, because this page needs the names of the streets.
     MAP_STYLE = "mapbox://styles/mapbox/streets-v12".freeze
 
     # The zoom levels: near enough to know a neighborhood, or the full world when there is no

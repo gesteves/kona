@@ -1,9 +1,10 @@
 module Admin
-  # Makes the share cards: an image of one activity for social media, in some aspect ratios.
+  # The Activities page, and the share cards: an image of one activity for social media, in some aspect ratios.
   # The owner selects an activity of Intervals.icu, changes the card with a live preview, and saves
   # the image.
   class ShareCardsController < BaseController
     include WorkerCheck
+    include RenderWait
 
     # The days in one page of the list.
     WINDOW_DAYS = 14
@@ -19,12 +20,7 @@ module Admin
     # The page of an activity on Intervals.icu, with or without a scheme and a tab at its end.
     ACTIVITY_URL = %r{\bintervals\.icu/activities/(i?\d+)}i
 
-    # The time that a request waits for the worker to render, and the time between two checks.
-    # ⚠️ The wait holds a Puma thread, and it must end before the 20-second rack-timeout.
-    RENDER_WAIT = 12
-    RENDER_CHECK = 0.1
-
-    # The limits of the call to Claude in #summary, for the same rack-timeout.
+    # The limits of the call to Claude in #summary, for the 20-second rack-timeout.
     SUMMARY_LIMITS = { timeout: 15, max_retries: 0 }.freeze
 
     # GET /share-cards
@@ -44,7 +40,8 @@ module Admin
       @before = before_param
       intervals = Intervals.new
       found = @search ? search(intervals, @search) : page_of_activities(intervals)
-      @activities = present(supported(found), intervals)
+      maps = CourseMapStore.new
+      @activities = present(supported(found), intervals) { |id| { course_map_path: course_map_path(id), course_map_saved: maps.saved?(id) } }
       render layout: false
     rescue *UPSTREAM_ERRORS => e
       Rails.logger.error("Share cards: no activities (#{e.class}: #{e.message})")
@@ -263,7 +260,9 @@ module Admin
       number = text[/\Ai?(\d+)\z/i, 1]
       # An id has an "i" at its start, but the oldest activities have only the number.
       by_id = number ? [ "i#{number}", number ].filter_map { |id| find_by_id(intervals, id) } : []
-      (by_id + intervals.search_activities!(text)).uniq { |activity| activity[:id] }
+      # ⚠️ A result of the search has no list of its streams, and that list tells if there is a map.
+      found = intervals.activities_by_id!(intervals.search_activities!(text).pluck(:id))
+      (by_id + found).uniq { |activity| activity[:id] }
     end
 
     # @return [Hash, nil] Nil when there is no activity with this id, or when it is not the owner's.
@@ -294,10 +293,6 @@ module Admin
       nil
     end
 
-    # ⚠️ The wait ends when the page asks for a different image of the same format. Puma has three
-    # threads, and without this some fast edits would hold all of them, and the widgets of the public
-    # site would wait too.
-    #
     # @param part [String] "card", or "map" for the map only.
     # @return [String, Symbol, nil] The image, :failed, or nil when the worker gives no answer in
     #   RENDER_WAIT seconds.
@@ -310,11 +305,7 @@ module Admin
       return image if image
 
       ShareCardRenderJob.perform_async(id, format, values, key, slot, part)
-      deadline = monotonic + RENDER_WAIT
-      until (image = store.image(key)) || monotonic > deadline || !store.image_wanted?(id, slot, key)
-        sleep RENDER_CHECK
-      end
-      image
+      wait_for_render(wanted: -> { store.image_wanted?(id, slot, key) }) { store.image(key) }
     end
 
     # @return [String, Symbol, nil] The image, :failed, or nil with no answer in RENDER_WAIT seconds.
@@ -323,11 +314,7 @@ module Admin
       return image if image
 
       ActivityMapJob.perform_async(id)
-      deadline = monotonic + RENDER_WAIT
-      sleep RENDER_CHECK until (image = store.thumbnail(id)) || monotonic > deadline
-      image
+      wait_for_render { store.thumbnail(id) }
     end
-
-    def monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
 end

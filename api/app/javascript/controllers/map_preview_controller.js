@@ -4,8 +4,8 @@ import { csrfHeader } from "../lib/csrf";
 const DEBOUNCE = 400;
 
 /**
- * Makes the preview images agree with the settings form, on the Course maps page and in the
- * card editor.
+ * Makes the preview images agree with the settings form, in the card editor and in the
+ * course map editor.
  *
  * ⚠️ This changes the src of the image and does not submit the form. A submit is a Turbo visit,
  * which replaces the body. Thus the field that you edit would lose the focus at each keystroke,
@@ -15,7 +15,7 @@ const DEBOUNCE = 400;
  * Mapbox bills each new map as one Static Images request, and that is the purpose of the wait.
  */
 export default class extends Controller {
-  static targets = ["form", "image", "download"];
+  static targets = ["form", "image"];
   static values = { saveUrl: String };
 
   connect() {
@@ -42,13 +42,8 @@ export default class extends Controller {
 
   update() {
     const query = this.query();
-    // This changes the preview in the page and the copy in the zoom dialog. They share a URL, thus
-    // the browser gets it one time.
     this.imageTargets.forEach((img) => {
       img.src = this.withQuery(img.src, query);
-    });
-    this.downloadTargets.forEach((link) => {
-      link.href = this.withQuery(link.href, query);
     });
     // The card editor shows a spinner from this event to the load of each image.
     this.dispatch("render", { detail: { query } });
@@ -73,7 +68,7 @@ export default class extends Controller {
   }
 
   /**
-   * Stores the settings, thus this track has the same settings when you open it again.
+   * Stores the settings, thus this activity has the same settings when you open it again.
    *
    * ⚠️ Each save stops the save before it. Two saves in flight can land in the other order, and
    * the older settings would then stay. The last edit is the one to keep.
