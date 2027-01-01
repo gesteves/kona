@@ -240,7 +240,7 @@ Rails.application.routes.draw do
 
       # The old addresses of the Activities page, for a bookmark or an open tab.
       get "course-maps" => redirect("/activities")
-      get "share-cards" => redirect("/activities")
+      get "share-cards" => redirect("/activities"), as: nil
       get "share-cards/*path" => redirect("/activities/%{path}")
 
       # The share cards: one activity of Intervals.icu as an image for social media. The id is the
