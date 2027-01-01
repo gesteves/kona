@@ -3,7 +3,7 @@
 # `ContentfulClient` reads content with the GraphQL delivery API, and this class writes it. The two
 # use different hosts and different tokens, thus they are separate classes.
 #
-# The media uploader of the admin is the one caller today. It makes a published image asset in four
+# The Images page of the admin is the one caller today. It makes a published image asset in four
 # steps, because the API gives no single call for that: an upload of the bytes, a create of the
 # asset, a process of the file, and a publish.
 #

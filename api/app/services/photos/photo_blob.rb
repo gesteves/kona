@@ -72,7 +72,7 @@ module PhotoBlob
   # small enough that the base64 of it is a reasonable message.
   THUMBNAIL_EDGE = 1600
 
-  # Makes the small JPEG that a tile of the media uploader shows, and that Claude reads for the
+  # Makes the small JPEG that a tile of the Images page shows, and that Claude reads for the
   # alt text.
   #
   # ⚠️ This is NOT the picture that goes to Contentful: that one is the original file, unchanged.

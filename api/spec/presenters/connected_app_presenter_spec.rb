@@ -14,7 +14,7 @@ RSpec.describe ConnectedAppPresenter do
     }
   end
 
-  # ⚠️ There is no :unconfigured state. An integration whose credentials are absent gets no card
+  # ⚠️ There is no :unconfigured state. An integration whose credentials are absent gets no row
   # at all, and Admin::ConnectedAppsController is what leaves it off the page.
   # spec/requests/admin/connected_apps_spec.rb covers that.
   context "when nothing is attached" do

@@ -1,5 +1,5 @@
 module Admin
-  # The Social media page: the owner pastes a link, drafts one body, and the action adds one post
+  # The Posts page: the owner pastes a link, drafts one body, and the action adds one post
   # job for each network that they ticked.
   #
   # ⚠️ There is one job for each network, and not one job for all of them. Thus a failure at one
@@ -19,7 +19,7 @@ module Admin
     # ⚠️ The page renders with no account connected, and each row is then disabled. It is a draft
     # screen, thus it must be available to look at and to change before an account exists.
     #
-    # `?photo=<id>` starts the draft with a photo that is in SocialPhotos, and its alt text. The Share
+    # `?photo=<id>` starts the draft with a photo that is in SocialPhotos, and its alt text. The Activity
     # cards page links here with it. `?type=story` opens the Story form. `?edit=<id>` opens the draft of
     # a ScheduledPost, and the submit then replaces that post.
     def show

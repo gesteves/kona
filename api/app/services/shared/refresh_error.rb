@@ -1,5 +1,5 @@
 # The record of a refused token refresh. Whoop and Threads both keep one, thus the Connected apps
-# page can say that a connection needs attention, and it does not show a green badge for a token
+# page can say that a connection needs attention, and it does not show a working app for a token
 # that is dead.
 module RefreshError
   # ⚠️ Record a 4xx only. A 5xx or a timeout means that the service is not available, and not that

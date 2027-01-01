@@ -28,7 +28,7 @@ class ConnectedAppPresenter
     @impact = impact
   end
 
-  # The DOM id of the Disconnect confirmation dialog of this card.
+  # The DOM id of the Disconnect confirmation dialog of this app.
   #
   # ⚠️ It comes from the path, and not from the name: a DOM id must never come from a translated
   # word.
@@ -39,7 +39,7 @@ class ConnectedAppPresenter
   # ⚠️ :error is the state that Redis cannot show: the credentials are there but the service
   # refuses them. Without it the page would show the integration as good for all time.
   #
-  # There is no :unconfigured state, on purpose. `Admin::ConnectedAppsController` leaves the card of
+  # There is no :unconfigured state, on purpose. `Admin::ConnectedAppsController` leaves the row of
   # an integration with no configuration off the page.
   # @return [Symbol] :disconnected, :connected, or :error.
   def state

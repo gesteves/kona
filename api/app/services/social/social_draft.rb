@@ -1,4 +1,4 @@
-# One draft of the Social media page: the fields that the form sent, and the text that each network
+# One draft of the Posts page: the fields that the form sent, and the text that each network
 # will get for each post.
 #
 # `Admin::SocialController` makes one for each request. `SocialDraftValidator` refuses a draft that

@@ -1,4 +1,4 @@
-# Reads the Markdown links of a draft on the Social media page, and gives the plain text that a
+# Reads the Markdown links of a draft on the Posts page, and gives the plain text that a
 # post holds with the offsets of each label in it. It makes no network call, thus it is not an
 # ApplicationService.
 #

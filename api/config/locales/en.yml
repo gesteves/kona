@@ -77,7 +77,7 @@ en:
     # The words that more than one page uses.
     actions:
       cancel: "Cancel"
-      delete: "Delete"                    # The button on a card, which opens the confirmation.
+      delete: "Delete"                    # The button that opens the confirmation.
       delete_forever: "Delete forever"    # The confirm button in that dialog.
 
     # The sign-in page, which uses layouts/auth.
@@ -234,7 +234,7 @@ en:
       # The badge, from ConnectedAppPresenter#status_label.
       # The connect action. ⚠️ An app in the :error state offers a NEW authorization, thus the word
       # is different.
-      # The one line of a card. A connected card names its account, and each other card says what
+      # The one line of an app. A connected app names its account, and each other app says what
       # the integration does.
       account:
         bluesky: "%{account}. Also publishes Standard.site records."

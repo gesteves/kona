@@ -40,7 +40,7 @@ class SiteBuildJob < ApplicationJob
     !!$redis.set(TRIGGER_LOCK_KEY, "1", nx: true, ex: TRIGGER_LOCK_TTL.to_i)
   end
 
-  # The window that makes a burst of asset publishes one build. The media uploader sends one
+  # The window that makes a burst of asset publishes one build. The Images page sends one
   # publish for each image. Without the window, each one starts a workflow run, and
   # `cancel-in-progress` in web.yml then stops all but the last. Those runs cost Actions minutes
   # and write a Slack line each.

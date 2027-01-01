@@ -1,5 +1,5 @@
 module Admin
-  # One file of the media uploader, between the pick and the submit. The page uploads each file
+  # One file of the Images page, between the pick and the submit. The page uploads each file
   # here at the moment the owner picks it, and the form then carries the id and the words.
   #
   # ⚠️ One file for each request, on purpose. A tile on the page is one upload, thus a 422 names

@@ -1,4 +1,4 @@
-# One file that the owner picked on the media uploader, between the pick and the submit. It makes
+# One file that the owner picked on the Images page, between the pick and the submit. It makes
 # no network call, thus it is not an ApplicationService.
 #
 # The bytes are not here: they went to Contentful at the pick, and this record keeps only the id

@@ -208,7 +208,7 @@ Rails.application.routes.draw do
       # The card of the link that the owner pasted.
       get "social/preview"       => "social#preview",       as: :social_preview
 
-      # The media uploader of the admin, which puts an image into the space as a published asset.
+      # The Images page of the admin, which puts an image into the space as a published asset.
       # ⚠️ `contentful/uploads/status` and `contentful/uploads/files` are static segments. The `:id`
       # of a record is 32 hex digits, thus that route cannot take either one. Keep that constraint,
       # and keep both static segments above any `:id` route with no constraint.

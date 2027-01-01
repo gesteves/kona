@@ -23,7 +23,7 @@ or at a date and a time. The Story form of the page posts photos to the Instagra
 
 - `ScheduledPost` reads the scheduled set of Sidekiq for the Home page, where the owner can post an
   item now or cancel it. The jobs of one post have the same `key`, and that key makes them one row.
-  ⚠️ That set is the only copy of a scheduled post.
+  ⚠️ That set is the only copy of what goes out.
 - `ScheduledDraft` keeps the draft of a scheduled post as the owner typed it, for "Edit post" on Home.
   The submit of an edit removes the old jobs and adds new ones with new keys. ⚠️ A network whose old job
   is gone has the post already, thus it gets no new job.

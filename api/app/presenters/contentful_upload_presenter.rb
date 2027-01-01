@@ -1,4 +1,4 @@
-# Presents one record of the media uploader, as a row of the "Added this week" list.
+# Presents one record of the Images page, as a row of the "Added this week" list.
 class ContentfulUploadPresenter
   include DayName
 

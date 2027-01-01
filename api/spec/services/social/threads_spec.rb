@@ -292,7 +292,7 @@ RSpec.describe Threads do
   end
 
   # ⚠️ An expired token stays in the store, thus `connected?` stays true. `expired?` and `usable?`
-  # are what show the difference to the card and to the Social media page.
+  # are what show the difference to the card and to the Posts page.
   describe "#expired? and #usable?" do
     it "is usable while the token is inside its window" do
       connect!

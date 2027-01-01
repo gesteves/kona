@@ -130,7 +130,7 @@ The Home page. It shows what needs the owner, the newest activities, and what go
 - "Done today" and "Going out" add no record: each time comes from a record that a different part of
   the app writes.
 
-Each admin page uses the same three parts. Keep a new page the same:
+Each admin page uses the same parts. Keep a new page the same:
 
 - `<main>` is a `wa-stack wa-gap-xl`. Thus a page sets no margin between its blocks.
 - `layouts/_page_header` makes the tab title, the back link, the `<h1>`, and the lead text.

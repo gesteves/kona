@@ -10,12 +10,12 @@ RSpec.describe "Admin connected apps", type: :request do
   describe "GET /connected-apps" do
     before { sign_in! }
 
-    # ⚠️ A card whose integration cannot operate is not on the page at all. It offers no action,
-    # thus a card for it is a row that a person can do nothing about.
+    # ⚠️ An app whose integration cannot operate is not on the page at all. It offers no action,
+    # thus its row is one that a person can do nothing about.
     context "when Whoop is not configured" do
       before { allow_any_instance_of(Whoop).to receive(:configured?).and_return(false) }
 
-      it "leaves the card off the page" do
+      it "leaves the row off the page" do
         get "/connected-apps"
 
         expect(response).to have_http_status(:ok)
@@ -24,7 +24,7 @@ RSpec.describe "Admin connected apps", type: :request do
       end
 
       # Bluesky, Mastodon, and TrainerRoad need no configuration, thus the page is never empty.
-      it "still renders the cards that need no configuration" do
+      it "still renders the rows that need no configuration" do
         get "/connected-apps"
 
         expect(response.body).to include(I18n.t("admin.networks.bluesky"))
@@ -106,7 +106,7 @@ RSpec.describe "Admin connected apps", type: :request do
 
     # ⚠️ Whoop keeps its tokens in Redis after it refuses them, thus connected? cannot see the
     # difference between this state and the state above. Without the record of the failure, the page
-    # shows a green badge while the widget and the Intervals.icu sync do not work.
+    # shows no error while the widget and the Intervals.icu sync do not work.
     context "when Whoop is connected but its refresh token has been rejected" do
       before do
         allow_any_instance_of(Whoop).to receive(:configured?).and_return(true)
@@ -153,7 +153,7 @@ RSpec.describe "Admin connected apps", type: :request do
     end
   end
 
-  describe "the Bluesky card" do
+  describe "the Bluesky row" do
     before do
       sign_in!
       allow_any_instance_of(Whoop).to receive(:configured?).and_return(false)
@@ -185,7 +185,7 @@ RSpec.describe "Admin connected apps", type: :request do
     end
   end
 
-  describe "the Mastodon card" do
+  describe "the Mastodon row" do
     before do
       sign_in!
       allow_any_instance_of(Whoop).to receive(:configured?).and_return(false)
@@ -223,7 +223,7 @@ RSpec.describe "Admin connected apps", type: :request do
     end
   end
 
-  describe "the TrainerRoad card" do
+  describe "the TrainerRoad row" do
     before do
       sign_in!
       allow_any_instance_of(Whoop).to receive(:configured?).and_return(false)
@@ -261,7 +261,7 @@ RSpec.describe "Admin connected apps", type: :request do
     end
   end
 
-  describe "the Strava card" do
+  describe "the Strava row" do
     before do
       sign_in!
       allow_any_instance_of(Whoop).to receive(:configured?).and_return(false)
@@ -275,7 +275,7 @@ RSpec.describe "Admin connected apps", type: :request do
       expect(response.body).to include("/connected-apps/strava/authorize")
     end
 
-    it "leaves the card off the page without the Strava app credentials" do
+    it "leaves the row off the page without the Strava app credentials" do
       stub_env("STRAVA_CLIENT_ID" => nil)
 
       get "/connected-apps"
@@ -310,7 +310,7 @@ RSpec.describe "Admin connected apps", type: :request do
     end
   end
 
-  describe "the Instagram card" do
+  describe "the Instagram row" do
     before { sign_in! }
 
     it "is on the page only with the Meta app credentials" do
@@ -333,7 +333,7 @@ RSpec.describe "Admin connected apps", type: :request do
     end
   end
 
-  describe "the Threads card" do
+  describe "the Threads row" do
     before do
       sign_in!
       allow_any_instance_of(Whoop).to receive(:configured?).and_return(false)
@@ -348,7 +348,7 @@ RSpec.describe "Admin connected apps", type: :request do
     end
 
     # Unlike Bluesky and Mastodon, this one needs app credentials in the environment.
-    it "leaves the card off the page without the Meta app credentials" do
+    it "leaves the row off the page without the Meta app credentials" do
       stub_env("THREADS_APP_ID" => nil)
 
       get "/connected-apps"
@@ -396,7 +396,7 @@ RSpec.describe "Admin connected apps", type: :request do
       end
 
       # ⚠️ The dead token stays in the store, thus `connected?` stays true. Without this state the
-      # card showed a green badge for an account that could not post.
+      # page would show no error for an account that could not post.
       context "and the token expired" do
         before { $redis.hset(ThreadsCredentials::REDIS_KEY, "expires_at", Time.utc(2026, 8, 20, 12).iso8601) }
 

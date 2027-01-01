@@ -6,7 +6,7 @@ import { isBlueskyHandle, mentionKey, tokensOf } from "./social_mentions";
 const MENTION_DEBOUNCE = 250;
 
 /**
- * The mention rows of the Social media page: one row for each @token of the draft, with one field
+ * The mention rows of the Posts page: one row for each @token of the draft, with one field
  * for each network. The `social` controller makes one, and gives it each element that it needs.
  *
  * ⚠️ The map is thread-level, thus a token in post 1 and in post 3 is one row.

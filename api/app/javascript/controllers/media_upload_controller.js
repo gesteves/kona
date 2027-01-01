@@ -7,11 +7,11 @@ import { PictureTiles } from "../lib/picture_tiles";
 const FILE = "[data-media-upload-target='file']";
 
 /**
- * The media uploader: it picks images, uploads each one at once, asks Claude for the alt text of
+ * The Images page: it picks images, uploads each one at once, asks Claude for the alt text of
  * each one, and collects the words that go with it. `PictureTiles` does the upload and the alt
  * text of each tile.
  *
- * ⚠️ The tiles have no order. Thus there is no drag code here, and the Social media composer has
+ * ⚠️ The tiles have no order. Thus there is no drag code here, and the composer of the Posts page has
  * it.
  */
 export default class extends Controller {

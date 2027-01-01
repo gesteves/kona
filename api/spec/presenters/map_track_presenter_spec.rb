@@ -28,7 +28,7 @@ RSpec.describe MapTrackPresenter do
     end
 
     # A record from an older version, and a record with an incorrect shape, must still render a
-    # card.
+    # row.
     it "treats an unrecognized status as still processing" do
       expect(present("status" => "banana")).to have_attributes(status: "processing")
     end

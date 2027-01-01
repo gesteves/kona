@@ -1,4 +1,4 @@
-# Presents the Story form of the Social media page.
+# Presents the Story form of the Posts page.
 #
 # ⚠️ The caller gives the state of the account, and this class does not read it. Thus the view makes no
 # service call.

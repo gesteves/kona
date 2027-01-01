@@ -46,7 +46,7 @@ import "@web.awesome.me/webawesome-pro/dist/components/color-picker/color-picker
 import "@web.awesome.me/webawesome-pro/dist/components/select/select.js";
 import "@web.awesome.me/webawesome-pro/dist/components/option/option.js";
 import "@web.awesome.me/webawesome-pro/dist/components/switch/switch.js";
-// The "Processing" state of a track on the Course maps page, and of a file on the media uploader.
+// The "Processing" state of a track on the Course maps page, and of a file on the Images page.
 import "@web.awesome.me/webawesome-pro/dist/components/spinner/spinner.js";
 // The messages of the admin, in the corner. wa-toast imports wa-toast-item.
 import "@web.awesome.me/webawesome-pro/dist/components/toast/toast.js";

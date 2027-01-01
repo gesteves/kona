@@ -1,4 +1,4 @@
-# One draft of the Story form of the Social media page: the photos in order, how the owner framed each
+# One draft of the Story form of the Posts page: the photos in order, how the owner framed each
 # one, and the schedule. `#error` refuses a draft that cannot go out.
 class StoryDraft
   include SocialSchedule

@@ -1,6 +1,6 @@
 require "time"
 
-# The record of each file that the media uploader sent to Contentful, and what became of it. It
+# The record of each file that the Images page sent to Contentful, and what became of it. It
 # makes no network call, thus it is not an ApplicationService.
 #
 # The page cannot say "it worked" at the submit: `ContentfulAssetJob` does the work, and the

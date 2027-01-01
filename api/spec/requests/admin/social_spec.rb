@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Admin social media", type: :request do
+RSpec.describe "Admin posts", type: :request do
   include_context "the admin UI"
 
   before do

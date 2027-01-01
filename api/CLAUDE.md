@@ -74,7 +74,7 @@ That one instance holds three kinds of data, and only the first kind comes back 
    `contentful:thumbnails:*` holds the small pictures of the Images page, for 7 days.
    `build:published_at` and `location:name` are for the nav of the admin, and each one comes back at
    the next deploy or the next save.
-   Each key has a TTL. `contentful:uploads`, the history of the media uploader, is the one
+   Each key has a TTL. `contentful:uploads`, the history of the Images page, is the one
    exception: it has no TTL. `UploadLibrary#stage` prunes it, and it is not the only copy of
    anything.
 3. ⚠️ The durable records. This Redis is their only copy: `contact:spam`, `maps:tracks`, each

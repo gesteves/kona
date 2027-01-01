@@ -4,7 +4,7 @@ import { visit } from "@hotwired/turbo";
 /**
  * Gets a list again while a background job still works on one of its rows.
  *
- * The Course maps page, the media uploader, and the card editor use it. Mapbox and Contentful
+ * The Course maps page, the Images page, and the card editor use it. Mapbox and Contentful
  * each publish asynchronously, and the origin can send nothing to the page. Thus the page asks. It reads a
  * status-only endpoint, and it renders again only when a status changes.
  *
@@ -65,7 +65,7 @@ export default class extends Controller {
    * Renders the list again.
    *
    * ⚠️ When the list is in a frame, only the frame loads. A full visit would remove the tiles of
-   * the media uploader that the owner did not submit yet.
+   * the Images page that the owner did not submit yet.
    */
   refresh() {
     const frame = this.element.closest("turbo-frame");

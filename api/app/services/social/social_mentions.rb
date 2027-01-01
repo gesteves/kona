@@ -1,4 +1,4 @@
-# Finds each @mention in a draft of the Social media page, and writes the words that one network
+# Finds each @mention in a draft of the Posts page, and writes the words that one network
 # needs in place of it.
 #
 # It is not an ApplicationService, because it makes no network call. Each method is a class method.
