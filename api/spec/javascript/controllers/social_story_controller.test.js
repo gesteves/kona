@@ -8,6 +8,7 @@ vi.mock("../../../app/javascript/lib/toast", () => ({ toast: vi.fn() }));
 
 const words = {
   post_now: "now", incomplete: "incomplete", scheduled: "later", too_many_photos: "max %{limit}",
+  count: "%{count}/%{limit}", summary: { one: "one story", other: "%{count} stories" }, summary_empty: "add one",
   confirm_title: { one: "one", other: "%{count} photos" }, confirm_text: { one: "to %{account}", other: "all to %{account}" },
 };
 const photo = (id = "") => `
@@ -22,7 +23,7 @@ const page = `
         data-social-story-max-value="3" data-social-story-account-value="@me" data-social-story-upload-url-value="/up">
     ${target("fileInput")}<div data-social-story-target="photos">${photo("a")}${photo("b")}</div>
     <template data-social-story-target="template">${photo()}</template>
-    ${["submit", "label", "dialog", "dialogText", "schedule", "scheduleFields", "date", "time"].map((name) => target(name)).join("")}
+    ${["submit", "label", "summary", "count", "dialog", "dialogText", "schedule", "scheduleFields", "date", "time"].map((name) => target(name)).join("")}
     ${target("timeZone", "input")}
   </form>`;
 
@@ -30,12 +31,12 @@ describe("social-story", () => {
   let controller, element;
 
   beforeEach(async () => {
-    for (const tag of ["wa-switch", "wa-date-input", "wa-time-input", "wa-file-input"]) {
+    for (const tag of ["wa-radio-group", "wa-date-input", "wa-time-input", "wa-file-input"]) {
       if (!customElements.get(tag)) customElements.define(tag, class extends HTMLElement {});
     }
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: vi.fn() }));
     ({ controller, element } = await mount("social-story", SocialStoryController, page));
-    controller.scheduleTarget.checked = false;
+    controller.scheduleTarget.value = "0";
     await settle();
   });
 
@@ -63,7 +64,9 @@ describe("social-story", () => {
     expect(toast).toHaveBeenCalledWith("max 3", "warning");
     expect(controller.photoTargets).toHaveLength(3);
     expect(controller.submitTarget.disabled).toBe(true);
-    expect(controller.fileInputTarget.disabled).toBe(true);
+    expect(controller.fileInputTarget).toMatchObject({ disabled: true, hidden: true });
+    expect(controller.countTarget.textContent).toBe("3/3");
+    expect(controller.summaryTarget.textContent).toBe("3 stories");
 
     respond(answer({ id: "c", path: "/c" }));
     await settle();
@@ -74,6 +77,7 @@ describe("social-story", () => {
       controller.remove({ target: controller.photoTargets[0].querySelector(".story-photo__remove") });
     }
     expect(controller.submitTarget.disabled).toBe(true);
+    expect(controller.summaryTarget.textContent).toBe("add one");
   });
 
   it("asks before it posts now, and posts after the confirmation", () => {
@@ -89,7 +93,7 @@ describe("social-story", () => {
   });
 
   it("does not ask for a story in the schedule", () => {
-    controller.scheduleTarget.checked = true;
+    controller.scheduleTarget.value = "1";
     controller.toggleSchedule();
     expect(controller.submitTarget.disabled).toBe(true);
 

@@ -20,8 +20,8 @@ class HomePresenter
   Row = Data.define(:title, :text, :ids)
 
   # One thing that waits for its time. `kind` is :republish, :post, or :story, and `id` is nil for a
-  # republish, because there is only one.
-  Scheduled = Data.define(:kind, :id, :at, :day, :time, :title, :detail)
+  # republish, because there is only one. `editable` is true when the Posts page can open it.
+  Scheduled = Data.define(:kind, :id, :at, :day, :time, :title, :detail, :editable)
 
   # One thing that is done today.
   Done = Data.define(:at, :time, :title)
@@ -121,12 +121,12 @@ class HomePresenter
   def scheduled_post(post)
     title = post.text.squish.truncate(TEXT_LENGTH, separator: " ").presence
     title ||= t("scheduled.#{post.story? ? "story" : "photos"}", count: post.photo_count)
-    schedule(post.story? ? :story : :post, post.id, post.at, title: title, detail: post.networks.to_sentence)
+    schedule(post.story? ? :story : :post, post.id, post.at, title: title, detail: post.networks.to_sentence, editable: post.editable?)
   end
 
-  def schedule(kind, id, at, title:, detail:)
+  def schedule(kind, id, at, title:, detail:, editable: false)
     local = at.in_time_zone(@now.time_zone)
-    Scheduled.new(kind: kind, id: id, at: at, day: day_name(local.to_date, today: @now.to_date), time: clock(local), title: title, detail: detail)
+    Scheduled.new(kind: kind, id: id, at: at, day: day_name(local.to_date, today: @now.to_date), time: clock(local), title: title, detail: detail, editable: editable)
   end
 
   # @return [Array<Time>] The time that each record with that status was published.

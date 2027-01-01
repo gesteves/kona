@@ -143,6 +143,7 @@ en:
             now: "Republish now"
             cancel: "Cancel"
           post:
+            edit: "Edit post"
             now: "Post now"
             now_title: "Post this now?"
             now_body: "This publishes the post to %{networks}."
@@ -654,34 +655,37 @@ en:
 
     social:
       show:
-        lead: "Post or schedule to your social accounts."
         add_post: "Add another post"
+        back: "← Home"
         # The hint of a row with no account. ⚠️ Two complete sentences, and the code selects one: a
         # network can give a notice of its own, and the link goes in as a value.
         connect_link: "Connect it"
         connect_hint_html: "%{notice} %{link}."
         date: "Date"
+        edit_title: "Edit post"
+        later: "Later"
+        now: "Now"
         # The hint of a row that a Markdown link turned off. It replaces the account line while a
         # link is in the draft.
         markdown_disabled: "Only Bluesky supports Markdown links."
         # The hint of a row that too many photos turned off, for each network.
         photos_disabled:
           mastodon: "Mastodon allows up to %{count} photos."
-        mentions: "Mentions"
-        mentions_hint_html: "Enter each person&rsquo;s handle on each network. Leave a field blank to use their name."
         not_connected_hint_html: "Not connected. %{link}."
         post_now: "Post now"
         post_to: "Post to"
         preview: "Preview"
+        preview_on: "Network"  # Visually hidden.
         remove_body: "This can't be undone."
         remove_confirm: "Remove"
         remove_title: "Remove this post?"
-        schedule: "Schedule for later"
         time: "Time"
-        write: "Write"
-        # ⚠️ The field is below the Threads row of the "Post to" list, thus the name of the network
-        # is beside it and this label does not repeat it.
-        topic: "Topic"
+        topic: "Threads topic"
+        topic_hint: "Optional. Applies to the whole thread."
+        when: "When"
+      # One person that the draft names.
+      mention:
+        hint: "Enter their handle on each network. Leave a field blank to use their name."
       post:
         # The label of the link button of the toolbar, which is an icon alone.
         add_link: "Add a link"
@@ -692,14 +696,11 @@ en:
         # The label and the hint of the picker.
         photos: "Photos"
         photos_hint: "Up to %{count} photos, or %{mastodon} on Mastodon."
-        body: "Post"
         body_placeholder: "What do you want to say?"
-        # The two controls in the footer of the card of a link, which are icons alone.
-        edit_link: "Edit the link"
         link: "Link"
         link_placeholder: "https://"
         remove: "Remove this post"
-        # The X in the corner of the card of a link.
+        # The X of the link field, and the X of the card of a link.
         remove_link: "Remove the link"
         reorder: "Reorder this post with the arrow keys"
       # One tile of a photo.
@@ -723,9 +724,12 @@ en:
         type: "Type"
         types:
           post: "Post"
-          story: "Story"
+          story: "Instagram story"
+        lead: "Each photo is its own story. They post in this order."
         photos: "Photos"
-        photos_hint: "Up to %{count}. Each photo is its own story."
+        drop: "Drop photos here"
+        choose: "Choose photos"
+        move_hint: "Drag a photo to move it in its frame. Pinch to zoom."
         framing: "Framing"
         fit: "Fit"
         fill: "Fill"
@@ -739,10 +743,9 @@ en:
         errors:
           empty: "Add a photo first."
           too_many: "You can post up to %{count} photos at a time."
-      # The account line of a row of the "Post to" list.
+      # The line of a network whose account gives no name.
       account:
-        named: "Posts as %{account}."
-        unnamed: "Connected."
+        unnamed: "Connected"
       # The example value of each mention field.
       mention_placeholder:
         bluesky: "handle.bsky.social"
@@ -757,6 +760,8 @@ en:
       # names the post, because a thread has more than one and a plain message does not say which
       # one is wrong. The code selects a whole sentence and never joins one from a label.
       errors:
+        # The post went out, or a person canceled it, while the owner edited it.
+        already_out: "That post already went out or was canceled, so your changes weren't saved."
         bad_handle: "Bluesky couldn't find @%{handle}. Fix the handle, or clear it to use the name."
         bad_topic: "Threads topics must be 1–%{limit} characters, with no periods or ampersands."
         bad_link:
@@ -847,6 +852,8 @@ en:
         # The POST did not reach the server, thus nothing started.
         unreachable: "Couldn't reach the server. Nothing was republished."
       social_post:
+        # The view renders the first one, and the controller writes each later one.
+        count: "%{length} of %{limit}"
         alt_too_long: "Alt text is %{count} characters. The limit is %{limit}."
         # The server refused the alt text and named no reason.
         alt_failed: "Couldn't generate alt text."
@@ -861,11 +868,22 @@ en:
       social:
         # The two fields are not complete yet, thus the label cannot name a moment.
         incomplete: "Schedule"
+        # The view renders this title too.
+        mention_title: "Who is %{token}?"
+        # The accessible name of the words of one post. The view renders it too.
+        post_label: "Post %{number}"
         post_now: "Post now"
         preview_empty: "Nothing to preview yet."
         preview_failed: "The preview couldn't be loaded."
         # The line for a draft that ticks no network at all.
         preview_no_network: "Pick a network to see a preview."
+        # Below a post that is past the limit of the network that the preview shows.
+        preview_over: "%{length} of %{limit} characters"
+        # The line beside the submit.
+        summary:
+          one: "1 post to %{networks}"
+          other: "%{count} posts to %{networks}"
+        summary_no_network: "Pick at least one network."
         scheduled: "Schedule for %{at}"
         # The submit got no answer. ⚠️ The post can be out, thus the words must not say that it
         # failed.
@@ -878,9 +896,15 @@ en:
         confirm_text:
           one: "The photo goes to %{account} right away. To delete it, use the Instagram app."
           other: "The photos go to %{account} right away. To delete them, use the Instagram app."
+        count: "%{count} of %{limit} photos"
         incomplete: "Schedule"
         post_now: "Post now"
         scheduled: "Schedule for %{at}"
+        # The line beside the submit.
+        summary:
+          one: "1 story to Instagram"
+          other: "%{count} stories to Instagram"
+        summary_empty: "Add a photo first."
         submit_unreachable: "Lost the connection, and your story may have gone out. Check Instagram before you try again."
         too_many_photos: "You can add up to %{limit} photos. The rest weren't added."
         upload_failed: "Couldn't add that photo."

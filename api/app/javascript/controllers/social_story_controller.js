@@ -12,7 +12,7 @@ const PHOTO = "[data-social-story-target='photo']";
  */
 export default class extends Controller {
   static targets = [
-    "fileInput", "photos", "photo", "template", "submit", "label", "dialog", "dialogText",
+    "fileInput", "photos", "photo", "template", "submit", "label", "summary", "count", "dialog", "dialogText",
     "schedule", "scheduleFields", "date", "time", "timeZone",
   ];
   static values = { uploadUrl: String, max: Number, account: String };
@@ -38,7 +38,7 @@ export default class extends Controller {
 
     // ⚠️ A Web Awesome control has no `value` and no `checked` before the browser upgrades it.
     Promise.all(
-      ["wa-switch", "wa-date-input", "wa-time-input", "wa-file-input"].map((tag) => customElements.whenDefined(tag))
+      ["wa-radio-group", "wa-date-input", "wa-time-input", "wa-file-input"].map((tag) => customElements.whenDefined(tag))
     ).then(() => {
       if (!this.element.isConnected) return;
       this.pictures.dropUnfinished();
@@ -55,12 +55,16 @@ export default class extends Controller {
     this.validate();
   }
 
-  /** Writes the label, and turns the submit and the picker on or off. */
+  /** Writes the label and the two counts, and turns the submit and the picker on or off. */
   validate() {
     const photos = this.photoTargets;
-    this.fileInputTarget.disabled = photos.length >= this.maxValue;
+    const count = photos.length;
+    this.fileInputTarget.disabled = count >= this.maxValue;
+    this.fileInputTarget.hidden = count >= this.maxValue;
+    this.countTarget.textContent = t(this.words, "count", { count, limit: this.maxValue });
+    this.summaryTarget.textContent = count ? t(this.words, "summary", { count }) : t(this.words, "summary_empty");
     this.labelTarget.textContent = this.fields.label;
-    this.submitTarget.disabled = photos.length === 0 || this.pictures.uploading || this.fields.incomplete;
+    this.submitTarget.disabled = count === 0 || this.pictures.uploading || this.fields.incomplete;
   }
 
   /** Uploads each file that the owner picked, up to the free places. */

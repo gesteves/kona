@@ -53,16 +53,16 @@ RSpec.describe HomePresenter do
 
   describe "#scheduled" do
     def scheduled(**attributes)
-      instance_double(ScheduledPost, id: "a", at: now + 1.day, story?: false, text: "Hello", photo_count: 0, networks: %w[Bluesky Threads], **attributes)
+      instance_double(ScheduledPost, id: "a", at: now + 1.day, story?: false, text: "Hello", photo_count: 0, networks: %w[Bluesky Threads], editable?: false, **attributes)
     end
 
     it "gives the republish and the posts in the order of their times" do
-      values.merge!(republish_at: now + 23.minutes, posts: [ scheduled, scheduled(id: "b", at: now + 1.minute, story?: true, text: "", photo_count: 2, networks: %w[Instagram]) ])
+      values.merge!(republish_at: now + 23.minutes, posts: [ scheduled(editable?: true), scheduled(id: "b", at: now + 1.minute, story?: true, text: "", photo_count: 2, networks: %w[Instagram]) ])
 
       expect(presenter.scheduled.map(&:to_h)).to match([
-        hash_including(kind: :story, id: "b", title: words("scheduled.story", count: 2), detail: "Instagram"),
+        hash_including(kind: :story, id: "b", editable: false, title: words("scheduled.story", count: 2), detail: "Instagram"),
         hash_including(kind: :republish, id: nil, day: I18n.t("admin.days.today"), time: "11:23 AM", detail: words("scheduled.republish.detail", count: 23)),
-        hash_including(kind: :post, id: "a", day: I18n.t("admin.days.tomorrow"), title: "Hello", detail: "Bluesky and Threads")
+        hash_including(kind: :post, id: "a", editable: true, day: I18n.t("admin.days.tomorrow"), title: "Hello", detail: "Bluesky and Threads")
       ])
     end
 

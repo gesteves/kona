@@ -1,5 +1,4 @@
-<%# One post of the thread: the words, the count, an optional link, and the card that each network
-    will render for that link.
+<%# One post of the thread: the words, an optional link or photos, and the count.
 
     ⚠️ Both fields must render for every block, in the same order. The names are `posts[][text]`
     and `posts[][link]`, and Rails starts a new hash when a key repeats. There is no index in the
@@ -18,90 +17,18 @@
      data-social-post-max-photos-value="<%= max_photos %>"
      data-social-post-alt-limit-value="<%= alt_limit %>">
 
-  <%# A line between two posts. It is on each block and the first one hides it, thus a block that
-      the browser clones needs no extra markup. %>
-  <wa-divider class="social-post__divider"></wa-divider>
-
-  <%# ⚠️ Everything but the divider is in this wrapper, and the wrapper owns the gap between the
-      fields. Without it that gap would also apply below the divider, and the space above the line
-      could never match the space below it. Refer to _social.scss. %>
-  <div class="social-post__body">
-    <%# ⚠️ The HANDLE carries `draggable`, and never the block. A draggable block takes the pointer
-        away from the fields inside it, thus a person could not select the words of their own post.
-        ⚠️ It is a real button, thus the arrow keys move the post with no pointer. It is hidden
-        while there is one post. %>
-    <wa-button class="social-post__handle" appearance="plain" size="small" draggable="true"
-               data-social-target="handle"
-               data-action="dragstart->social#dragStart dragend->social#dragEnd
-                            keydown->social#movePostByKey">
-      <%= raw icon_svg("classic", "light", "grip-dots-vertical") %>
-      <span class="wa-visually-hidden"><%= t(".reorder") %></span>
-    </wa-button>
-
-    <%# ⚠️ The icon is in the DEFAULT slot and not in `start`. With `start` and no label, the button
-        keeps the width of a label that is not there.
-        ⚠️ `<wa-button>` makes a square icon button only for a `<wa-icon>` child, which this app
-        never uses. Thus _social.scss gives the square. It is hidden while there is one post. %>
-    <wa-button class="social-post__remove" appearance="plain" size="small"
-               data-social-target="remove" data-action="click->social#removePost">
-      <%= raw icon_svg("classic", "light", "circle-xmark") %>
-      <span class="wa-visually-hidden"><%= t(".remove") %></span>
-    </wa-button>
-
+  <div class="social-post__box">
     <%# ⚠️ No `maxlength` and no `with-count`. Both measure UTF-16 code units, and Bluesky counts
         graphemes: one emoji is 1 there and 2 or more here. The count line below is ours, and it
-        warns and never stops a keystroke. %>
-    <wa-textarea name="posts[][text]" label="<%= t(".body") %>" rows="5" resize="auto" required
+        warns and never stops a keystroke.
+        The label is for a screen reader, and social#renumber writes its number again. %>
+    <wa-textarea class="social-post__text" name="posts[][text]" label="<%= t("admin.js.social.post_label", number: number) %>"
+                 rows="4" resize="auto" required
                  value="<%= post.text %>"
                  placeholder="<%= t(".body_placeholder") %>"
                  data-social-post-target="body"
                  data-action="input->social-post#count">
     </wa-textarea>
-
-    <%# The toolbar and the count, on one line below the words.
-        ⚠️ It is a ROW of controls and not one button: a control for a photo, and each other kind of
-        attachment, goes beside the link button. Thus the button is not in the count line itself. %>
-    <div class="social-post__toolbar">
-      <%# ⚠️ The icon is in the DEFAULT slot and _social.scss gives the square, as for the remove
-          control above.
-          ⚠️ It is DISABLED while the post has a link or a photo, and it is never hidden. Refer to
-          `renderAttachmentState` in social_post_controller.js. %>
-      <wa-button class="social-post__tool" appearance="plain" size="small"
-                 data-social-post-target="linkButton"
-                 data-action="click->social-post#showLink"
-                 <%= "disabled" if post.link.present? || post.photos.any? %>>
-        <%= raw icon_svg("classic", "light", "link") %>
-        <span class="wa-visually-hidden"><%= t(".add_link") %></span>
-      </wa-button>
-
-      <%# The photo button, which opens the picker below the toolbar. ⚠️ A post takes photos OR a
-          link, and not both: Bluesky renders one embed. The server renders both states. %>
-      <wa-button class="social-post__tool" appearance="plain" size="small"
-                 data-social-post-target="photoButton"
-                 data-action="click->social-post#showPhotos"
-                 <%= "disabled" if post.link.present? || post.photos.any? %>>
-        <%= raw icon_svg("classic", "light", "images") %>
-        <span class="wa-visually-hidden"><%= t(".add_photos") %></span>
-      </wa-button>
-
-      <%# The server writes the first value, thus the line has its height before the JavaScript
-          runs.
-          ⚠️ The number is the length of the text that BLUESKY will get, after the handles go in.
-          SocialPresenter#bluesky_length makes it, and this view holds no count of its own. %>
-      <%# ⚠️ The ring is `aria-hidden`: the words beside it say the same thing. The live region is a
-          hidden span of its own, which the controller writes only when the count crosses the warning
-          or the limit. %>
-      <%# ⚠️ The ring is LAST, thus it does not move when the number beside it gets a digit. The count
-          sits at the end of the row with `margin-inline-start: auto`, and NOT with `space-between`:
-          it must stay there with the button hidden. %>
-      <div class="social__count wa-caption-s" data-social-post-target="count">
-        <span data-social-post-target="countText"><%= count %> / <%= limit %></span>
-        <span class="wa-visually-hidden" aria-live="polite" data-social-post-target="countNotice"></span>
-        <wa-progress-ring class="social__ring" aria-hidden="true"
-                          value="<%= [ (count * 100.0 / limit).round, 100 ].min %>"
-                          data-social-post-target="ring"></wa-progress-ring>
-      </div>
-    </div>
 
     <%# The photos of the post: the picker, and one tile for each photo. ⚠️ The X of the picker
         shows only while the picker holds no photo: a picker that closes with tiles in it would
@@ -163,7 +90,7 @@
               <%= "hidden" if post.link.blank? %>>
       <%# It spins for the whole wait: the debounce and then the request. ⚠️ It needs a rule for
           `[hidden]`; refer to _social.scss. %>
-      <wa-spinner slot="end" class="social__spinner" data-social-post-target="spinner" hidden></wa-spinner>
+      <wa-spinner slot="end" class="social-post__spinner" data-social-post-target="spinner" hidden></wa-spinner>
 
       <%# ⚠️ This is the one way out of the field, and it calls the same method as the X on the
           card. Without it, a field that the owner opened and left empty would stay open. The Escape
@@ -175,40 +102,69 @@
       </wa-button>
     </wa-input>
 
-    <%# The card of the link. The controller fills it and shows it, and it takes the place of the
-        field above.
+    <%# The card of the link, which takes the place of the field above.
         ⚠️ It shows for EVERY link that this app could read a page for, and not only for a link that
-        Bluesky will draw a card from. A page with no og: tags gets its address in place of a title.
-        ⚠️ `with-media` is not in this markup: the controller sets it with the image. %>
-    <wa-card class="social-card" data-social-post-target="preview" hidden>
-      <img slot="media" class="social-card__image" data-social-post-target="previewImage" alt="" hidden>
-
-      <%# ⚠️ The badge says that Bluesky will render the standard.site card. A card with NO badge is
-          the ordinary card from the og: tags. %>
-      <wa-badge class="social-card__kind" appearance="outlined" variant="success"
-                data-social-post-target="previewKind" hidden></wa-badge>
-      <p class="social-card__host wa-caption-s" data-social-post-target="previewHost"></p>
-      <p class="social-card__title" data-social-post-target="previewTitle"></p>
-      <p class="social-card__description" data-social-post-target="previewDescription"></p>
-
-      <%# The two controls of the card, in its footer: Edit puts the field back with the link still
-          in it, and Remove takes the link off the post.
-
-          ⚠️ They are in the `footer` slot and NOT in `footer-actions`. The card draws a footer only
-          when the `footer` slot holds something, thus `footer-actions` alone renders nothing, with
-          no message. %>
-      <div slot="footer" class="social-card__actions">
-        <wa-button class="social-card__action" appearance="plain" size="small"
-                   data-action="click->social-post#showLink">
-          <%= raw icon_svg("classic", "light", "pen-to-square") %>
-          <span class="wa-visually-hidden"><%= t(".edit_link") %></span>
-        </wa-button>
-        <wa-button class="social-card__action" appearance="plain" size="small"
-                   data-action="click->social-post#removeLink">
-          <%= raw icon_svg("classic", "light", "xmark") %>
-          <span class="wa-visually-hidden"><%= t(".remove_link") %></span>
-        </wa-button>
+        Bluesky will draw a card from. A page with no og: tags gets its address in place of a title. %>
+    <div class="social-link" data-social-post-target="preview" hidden>
+      <img class="social-link__image" data-social-post-target="previewImage" alt="" hidden>
+      <div class="social-link__text">
+        <p class="social-link__title" data-social-post-target="previewTitle"></p>
+        <p class="social-link__host" data-social-post-target="previewHost"></p>
       </div>
-    </wa-card>
+      <wa-button class="social-post__tool social-link__remove" appearance="plain" size="s" data-action="click->social-post#removeLink">
+        <%= raw icon_svg("classic", "light", "xmark") %>
+        <span class="wa-visually-hidden"><%= t(".remove_link") %></span>
+      </wa-button>
+    </div>
+
+    <div class="social-post__toolbar">
+      <%# ⚠️ The icon of each tool is in the DEFAULT slot. With `start` and no label, the button keeps the
+          width of a label that is not there.
+          ⚠️ The link button is DISABLED while the post has a link or a photo, and it is never hidden. Refer to
+          `renderAttachmentState` in social_post_controller.js. %>
+      <wa-button class="social-post__tool" appearance="plain" size="small"
+                 data-social-post-target="linkButton"
+                 data-action="click->social-post#showLink"
+                 <%= "disabled" if post.link.present? || post.photos.any? %>>
+        <%= raw icon_svg("classic", "light", "link") %>
+        <span class="wa-visually-hidden"><%= t(".add_link") %></span>
+      </wa-button>
+
+      <%# The photo button, which opens the picker below the toolbar. ⚠️ A post takes photos OR a
+          link, and not both: Bluesky renders one embed. The server renders both states. %>
+      <wa-button class="social-post__tool" appearance="plain" size="small"
+                 data-social-post-target="photoButton"
+                 data-action="click->social-post#showPhotos"
+                 <%= "disabled" if post.link.present? || post.photos.any? %>>
+        <%= raw icon_svg("classic", "light", "images") %>
+        <span class="wa-visually-hidden"><%= t(".add_photos") %></span>
+      </wa-button>
+
+      <%# ⚠️ The HANDLE carries `draggable`, and never the block. A draggable block takes the pointer
+          away from the fields inside it, thus a person could not select the words of their own post.
+          ⚠️ It is a button, thus the arrow keys move the post with no pointer. It is hidden while
+          there is one post. %>
+      <wa-button class="social-post__tool social-post__handle" appearance="plain" size="s" draggable="true"
+                 data-social-target="handle"
+                 data-action="dragstart->social#dragStart dragend->social#dragEnd
+                              keydown->social#movePostByKey">
+        <%= raw icon_svg("classic", "light", "grip-dots-vertical") %>
+        <span class="wa-visually-hidden"><%= t(".reorder") %></span>
+      </wa-button>
+
+      <wa-button class="social-post__tool social-post__remove" appearance="plain" size="s"
+                 data-social-target="remove" data-action="click->social#removePost">
+        <%= raw icon_svg("classic", "light", "trash") %>
+        <span class="wa-visually-hidden"><%= t(".remove") %></span>
+      </wa-button>
+
+      <%# ⚠️ The number is the length of the text that BLUESKY will get, after the handles go in.
+          SocialPresenter#bluesky_length makes it. The live region is a hidden span of its own, which the
+          controller writes only when the count crosses the warning or the limit. %>
+      <div class="social-post__count" data-social-post-target="count">
+        <span data-social-post-target="countText"><%= t("admin.js.social_post.count", length: count, limit: limit) %></span>
+        <span class="wa-visually-hidden" aria-live="polite" data-social-post-target="countNotice"></span>
+      </div>
+    </div>
   </div>
 </div>

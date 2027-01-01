@@ -182,9 +182,25 @@ RSpec.describe "Admin home", type: :request do
     end
 
     describe "the menu of a scheduled item" do
+      def scheduled(text: "Hi", editable: false)
+        post = instance_double(ScheduledPost, id: "3aaa", at: 1.day.from_now, story?: false, text: text, photo_count: 0, networks: %w[Bluesky], editable?: editable)
+        allow(ScheduledPost).to receive(:all).and_return([ post ])
+      end
+
+      it "opens a post on the Posts page, when its draft is there" do
+        scheduled(editable: true)
+        get "/"
+        expect(response.body).to include('<wa-dropdown-item value="schedule-3aaa-edit">', I18n.t("admin.home.show.menu.post.edit"))
+        expect(response.body).to match(%r{<form id="schedule-3aaa-edit" hidden="hidden" action="/social"[^>]* method="get">\s*<input type="hidden" name="edit" value="3aaa"})
+
+        scheduled
+        get "/"
+        expect(response.body).not_to include("schedule-3aaa-edit")
+      end
+
       it "asks before it posts or cancels a post" do
         text = "<b>Race</b> day"
-        allow(ScheduledPost).to receive(:all).and_return([ instance_double(ScheduledPost, id: "3aaa", at: 1.day.from_now, story?: false, text: text, photo_count: 0, networks: %w[Bluesky]) ])
+        scheduled(text: text)
 
         get "/"
 

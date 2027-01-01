@@ -32,7 +32,7 @@ class SocialPreview
     shown = shown.select { |network| @draft.takes_photos?(network.key) }
 
     shown.map do |network|
-      { key: network.key, name: network.name,
+      { key: network.key, name: network.name, account: network.account,
         posts: @draft.posts.map { |post| post_json(network.key, post) } }
     end
   end

@@ -1,253 +1,211 @@
-// The Social media page: the form, the link card, one post block, one photo tile, the mention
-// rows, and the preview. The form controls come from Web Awesome.
-.social {
-  &__schedule {
-    // ⚠️ `[hidden]` needs this rule. This class sets a display, and an author rule wins over the
-    // `[hidden]` rule of the browser at each specificity. Without it, the fields show while the
-    // switch is off.
-    &[hidden] {
-      display: none;
-    }
+// The Posts page: the form of a post, one post block, one photo tile, the mention rows, and the
+// preview. The form controls come from Web Awesome.
+// ⚠️ A class that sets a display wins over the `[hidden]` rule of the browser, and the host of a Web
+// Awesome component does too. Thus each element here that can hide needs a `[hidden]` rule of its own.
 
+// The page is as tall as the window, thus the action bar is at the bottom of a short form.
+.social-page {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1.75rem;
+
+  &__header {
+    align-items: center;
     display: flex;
     flex-wrap: wrap;
     gap: var(--wa-space-m);
-    // The zone line goes below both fields, and not beside them.
-    align-items: start;
+    justify-content: space-between;
   }
 
-  // The topic field, below the row of its own network inside the "Post to" group.
-  &__topic {
-    // ⚠️ `[hidden]` needs this rule, for the reason that `.social__schedule` above gives.
+  &__form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+
     &[hidden] {
       display: none;
     }
+  }
+}
 
-    // ⚠️ `align-items: start` on the group keeps the clickable label of a checkbox off the full
-    // width. Thus this field must stretch itself, or the input collapses to the width of its label.
-    align-self: stretch;
-    max-width: 24rem;
-    // ⚠️ It aligns with the label of the checkbox above it, and not with the box. The two values
-    // are the ones of <wa-checkbox>: the size of the box, and its `margin-inline-end: 0.5em`.
-    // Thus the field follows the tokens of the theme.
-    margin-inline-start: calc(var(--wa-form-control-toggle-size) + 0.5em);
+.social {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1.75rem;
+
+  &__columns {
+    align-items: start;
+    display: grid;
+    gap: 2.5rem;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+
+    @media (width < 1024px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__draft {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wa-space-l);
+    min-width: 0;
+  }
+
+  &__networks {
+    &::part(form-control-label) {
+      color: var(--admin-color-heading);
+      margin-block-end: 0.625rem;
+    }
+
+    &::part(form-control-input) {
+      align-items: stretch;
+      flex-flow: row wrap;
+      gap: 0.625rem;
+    }
   }
 
   &__posts {
+    counter-reset: post;
+  }
+
+  // It lines up with the box of a post, and not with its number.
+  &__add {
+    margin-inline-start: 2.625rem;
+  }
+
+  &__topic {
+    max-width: 20rem;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+
+// One network of "Post to": a checkbox that looks like a card. Its mark is at the end.
+.social-network {
+  flex: 1 1 11.5rem;
+  min-width: 0;
+
+  &::part(checkbox) {
+    align-items: center;
+    background-color: transparent;
+    block-size: 100%;
+    border: 2px solid var(--admin-nav-border);
+    border-radius: 0.625rem;
+    box-sizing: border-box;
+    flex-direction: row-reverse;
+    gap: var(--wa-space-xs);
+    min-block-size: 3.75rem;
+    padding: var(--wa-space-xs) 0.625rem;
+  }
+
+  &:state(checked)::part(checkbox) {
+    background-color: var(--admin-nav-background);
+    border-color: var(--admin-color-heading);
+  }
+
+  &::part(label) {
+    align-items: center;
+    display: flex;
+    flex: 1 1 auto;
+    gap: var(--wa-space-xs);
+    min-width: 0;
+  }
+
+  // The mark is a check or a plus, with no box.
+  &::part(control) {
+    --checked-icon-color: var(--admin-color-heading);
+    --checked-icon-scale: 1;
+
+    background: none;
+    block-size: 1.125rem;
+    border: 0;
+    inline-size: 1.125rem;
+    margin: 0;
+  }
+
+  &:not(:state(checked), :state(disabled))::part(control) {
+    background:
+      linear-gradient(var(--wa-color-text-quiet) 0 0) center / 0.875rem 1.5px no-repeat,
+      linear-gradient(var(--wa-color-text-quiet) 0 0) center / 1.5px 0.875rem no-repeat;
+  }
+
+  &__icon {
+    color: var(--wa-color-text-quiet);
+    display: flex;
+    flex: none;
+
+    svg {
+      block-size: 1.25rem;
+      inline-size: 1.25rem;
+    }
+  }
+
+  &:state(checked) &__icon {
+    color: var(--admin-color-heading);
+  }
+
+  &__text {
     display: flex;
     flex-direction: column;
-    // ⚠️ No gap. The margins of the divider inside each block are the ONLY space between two
-    // blocks. A gap here would add to the space above each line and not to the space below it.
-    gap: 0;
-    width: 100%;
+    line-height: 1.35;
+    min-width: 0;
   }
 
-  // ⚠️ Web Awesome gives <wa-spinner> a display, and an author rule beats the `[hidden]` rule of
-  // the browser in each layer. Thus the attribute alone hides nothing.
-  &__spinner[hidden] {
-    display: none;
+  &__name {
+    color: var(--admin-color-heading);
+    font-weight: var(--wa-font-weight-bold);
   }
 
-  // The two lines of a "Post to" hint, of which one shows at a time. ⚠️ Web Awesome can give
-  // slotted content a display, thus `[hidden]` needs this rule, as for the spinner above.
-  &__hint-line[hidden] {
-    display: none;
-  }
-
-  // The count below the words of a post, at the end of its line with its ring.
-  //
-  // ⚠️ Use `margin-inline-start: auto`, and not `space-between` on the row above. The link button
-  // is hidden in two of the three states, and `space-between` would then move the count to the
-  // left edge.
-  &__count {
-    display: flex;
-    align-items: center;
-    gap: var(--wa-space-2xs);
-    justify-content: flex-end;
-    color: var(--wa-color-text-quiet);
-    margin: 0 0 0 auto;
-  }
-
-  // ⚠️ The ring is sized in `em`, thus it follows the words beside it. In both counts it comes
-  // last on a line at the end of its row, thus it stays still while the number gains a digit.
-  &__ring {
-    --size: 1.15em;
-    --track-width: 2px;
-
-    flex: 0 0 auto;
-  }
-
-  // The two states of the count line. The controller adds them, and the words in the line say the
-  // same thing, thus the color is not the only signal.
-  &__count--warning {
-    color: var(--wa-color-warning-on-quiet);
-
-    .social__ring {
-      --indicator-color: var(--wa-color-warning-on-quiet);
-    }
-  }
-
-  &__count--over {
-    color: var(--wa-color-danger-on-quiet);
-    font-weight: var(--wa-font-weight-semibold);
-
-    .social__ring {
-      --indicator-color: var(--wa-color-danger-on-quiet);
-    }
-  }
-}
-
-// The preview of the card that each network will render. <wa-card> draws the border, the corner,
-// and the padding, thus this block holds only the shape of the picture and the type of the body.
-.social-card {
-  // ⚠️ It clears the focus ring of the field above. That ring draws outside the border of the
-  // input, thus a smaller gap lets the two touch.
-  margin-block-start: var(--wa-space-s);
-  max-width: 32rem;
-
-  // ⚠️ The footer of the component takes the `--spacing` of its body, which is too much room for
-  // two icon buttons. Only the card of the composer has a footer.
-  &::part(footer) {
-    padding: var(--wa-space-xs) var(--wa-space-s);
-  }
-
-  &[hidden] {
-    display: none;
-  }
-
-  &__image {
-    // The shape that Bluesky and Mastodon both draw a card picture in.
-    aspect-ratio: 1.91;
-    display: block;
-    object-fit: cover;
-    width: 100%;
-
-    &[hidden] {
-      display: none;
-    }
-  }
-
-  &__kind {
-    align-self: start;
-    margin-block-end: var(--wa-space-2xs);
-
-    // ⚠️ It needs a rule of its own: this class sets a display, which wins over the `[hidden]` rule
-    // of the browser, and <wa-badge> gives its own host a display as well.
-    &[hidden] {
-      display: none;
-    }
-  }
-
-  &__host {
-    color: var(--wa-color-text-quiet);
-    margin: 0;
-  }
-
-  &__title {
-    font-weight: var(--wa-font-weight-semibold);
-    margin: 0;
-    // ⚠️ A page with no og: tags gets its ADDRESS here, and an address has no space to break at.
-    overflow-wrap: anywhere;
-  }
-
-  // The two controls of the footer. <wa-card> draws the line above them and the room around them.
-  //
-  // ⚠️ They go in one element, in the `footer` slot. Refer to the ⚠️ in _post.html.erb: the
-  // `footer-actions` slot of the component renders nothing by itself.
-  &__actions {
-    display: flex;
-    gap: var(--wa-space-2xs);
-    justify-content: flex-end;
-  }
-
-  // ⚠️ <wa-button> makes a square icon button only for a <wa-icon> child, and this app never uses
-  // that element. Thus each icon button of this page gets its square from a rule such as this one.
-  &__action::part(button) {
-    aspect-ratio: 1;
-    padding: 0;
-    width: 1.75em;
-  }
-
-  &__description {
+  &__line {
     color: var(--wa-color-text-quiet);
     font-size: var(--wa-font-size-s);
-    margin: 0;
-  }
-}
-
-// One post of a thread. A <wa-divider> separates two of them, thus this block draws no border and
-// keeps no indent of its own.
-.social-post {
-  display: flex;
-  flex-direction: column;
-
-  // ⚠️ The line is on each block, and the first block hides it. Thus a block that the browser
-  // clones from the template needs no markup of its own.
-  &:first-child > .social-post__divider {
-    display: none;
-  }
-
-  // The same space above the line and below it. The body below owns the gap between the fields,
-  // thus nothing else adds to either side.
-  &__divider {
-    margin-block: var(--wa-space-l);
-  }
-
-  // ⚠️ Three columns: a gutter for the handle, the fields, and a gutter for the remove control.
-  // Each control is in the flow and in its own gutter, thus neither can cover a field.
-  &__body {
-    align-items: start;
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    row-gap: var(--wa-space-xs);
-
-    // ⚠️ There is no `column-gap`: the space beside each control is a margin on that control. A
-    // gap stays when a track is empty. With one post both controls are hidden, and two gaps would
-    // still inset the fields.
-
-    // ⚠️ Each field goes in the middle column, and the rule names the two controls that it leaves
-    // out. A plain `> *` has the same weight as their rules, thus the source order would decide.
-    > :not(.social-post__handle):not(.social-post__remove) {
-      grid-column: 2;
-    }
-  }
-
-  &__head {
-    align-items: center;
-    position: relative;
-  }
-
-  &__label {
-    color: var(--wa-color-text-quiet);
-    margin-inline-end: auto;
-  }
-
-  &__handle {
-    // The left gutter, level with the label of the first field. ⚠️ The negative margin keeps this
-    // control from setting the height of its row: it is taller than that label, and it would push
-    // the fields down.
-    grid-column: 1;
-    grid-row: 1;
-    margin-block-start: calc((1lh - var(--wa-form-control-height)) / 2);
-    margin-inline-end: var(--wa-space-2xs);
-
-    cursor: grab;
-
-    &:active {
-      cursor: grabbing;
+    &--account {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     &[hidden] {
-      // ⚠️ The same rule as the spinner: an author rule beats the `[hidden]` of the browser.
       display: none;
     }
   }
+}
 
-  &__handle::part(button) {
-    // ⚠️ The square of an icon button. Refer to `.social-card__action` above.
-    aspect-ratio: 1;
-    padding: 0;
-    width: var(--wa-form-control-height);
+// One post of a thread: its number with a line to the next one, and the box with its words, its
+// link or photos, and its tools.
+.social-post {
+  counter-increment: post;
+  padding: 0 0 1.25rem 2.625rem;
+  position: relative;
+
+  // ⚠️ The stylesheet counts the posts, thus a drag needs no code for the numbers.
+  &::before {
+    background-color: var(--admin-nav-background-on);
+    block-size: 1.75rem;
+    border-radius: 50%;
+    color: var(--admin-color-heading);
+    content: counter(post);
+    font-size: var(--wa-font-size-s);
+    font-weight: var(--wa-font-weight-bold);
+    inline-size: 1.75rem;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    line-height: 1.75rem;
+    position: absolute;
+    text-align: center;
+  }
+
+  &::after {
+    background-color: var(--admin-nav-background-on);
+    content: "";
+    inline-size: 2px;
+    inset-block: 1.75rem 0;
+    inset-inline-start: calc(0.875rem - 1px);
+    position: absolute;
   }
 
   // The block that the pointer holds. It stays in the flow, thus the others move around it.
@@ -255,46 +213,102 @@
     opacity: 0.4;
   }
 
-  &__remove {
-    // The right gutter. ⚠️ It has the offset of the handle above, for the same reason.
-    grid-column: 3;
-    grid-row: 1;
-    margin-block-start: calc((1lh - var(--wa-form-control-height)) / 2);
-    margin-inline-start: var(--wa-space-2xs);
+  &__box {
+    border: 1px solid var(--wa-form-control-border-color);
+    border-radius: 0.625rem;
+
+    // ⚠️ The box takes the focus ring of its words, because the field inside it has no border.
+    &:has(.social-post__text:focus-within) {
+      outline: var(--wa-focus-ring);
+      outline-offset: var(--wa-focus-ring-offset);
+    }
   }
 
-  &__remove::part(button) {
-    aspect-ratio: 1;
-    padding: 0;
-    width: var(--wa-form-control-height);
+  &__text {
+    font-size: 1.0625rem;
+
+    &::part(form-control-label) {
+      block-size: 1px;
+      clip-path: inset(50%);
+      inline-size: 1px;
+      overflow: hidden;
+      position: absolute;
+      white-space: nowrap;
+    }
+
+    &::part(textarea-wrapper) {
+      background: none;
+      border: 0;
+      outline: none;
+    }
+
+    &::part(textarea) {
+      padding: 0.875rem var(--wa-space-m);
+    }
   }
 
-  &__remove[hidden] {
-    // ⚠️ The same rule as the spinner above: an author rule beats the `[hidden]` of the browser.
-    display: none;
-  }
-
-  // The controls below the words, with the count at the end of the same line. ⚠️ It is a row and
-  // not one button: a control for a photo, and each other kind of attachment, goes beside the link
-  // button.
   &__toolbar {
     align-items: center;
+    border-block-start: 1px solid var(--wa-color-surface-border);
     display: flex;
-    gap: var(--wa-space-2xs);
-    margin-block-start: var(--wa-space-2xs);
+    gap: 2px;
+    padding: var(--wa-space-2xs) 0.375rem;
   }
 
-  // ⚠️ The square of an icon button. Refer to `.social-card__action` above.
-  &__tool::part(button) {
+  // ⚠️ <wa-button> makes a square icon button only for a <wa-icon> child, and this app never uses
+  // that element. Thus each icon button of this page gets its square from this rule.
+  &__tool {
+    flex: none;
+
+    &::part(button) {
+      aspect-ratio: 1;
+      padding: 0;
+      width: var(--wa-form-control-height);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__handle {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &__count {
+    color: var(--wa-color-text-quiet);
+    font-size: var(--wa-font-size-s);
+    margin-inline-start: auto;
+    padding-inline-end: 0.625rem;
+
+    &--over {
+      color: var(--wa-color-danger-on-quiet);
+      font-weight: var(--wa-font-weight-bold);
+    }
+  }
+
+  &__link {
+    margin: 0 0.75rem 0.75rem;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__spinner[hidden] {
+    display: none;
+  }
+
+  // The X inside the link field. ⚠️ A control with the height of a form control would fill that field
+  // from edge to edge.
+  &__link-remove::part(button) {
     aspect-ratio: 1;
     padding: 0;
-    width: var(--wa-form-control-height);
-  }
-
-  &__link[hidden] {
-    // ⚠️ The same rule as the spinner above: <wa-input> gives its own host a display, thus the
-    // attribute alone hides nothing.
-    display: none;
+    width: 1.5em;
   }
 
   // The photos of the post: the picker, and the tiles below it.
@@ -302,17 +316,14 @@
     display: flex;
     flex-direction: column;
     gap: var(--wa-space-s);
-    margin-block-start: var(--wa-space-2xs);
+    margin: 0 0.75rem 0.75rem;
 
-    // ⚠️ The same rule as the schedule block: this sets a display, thus `[hidden]` needs a rule
-    // of its own. It is hidden while the picker is closed.
     &[hidden] {
       display: none;
     }
   }
 
-  // The file input and its X, on one row. ⚠️ The X sits at the top and not in the middle: the
-  // dropzone is tall and the hint sits below it.
+  // The file input and its X, on one row. ⚠️ The X is at the top, because the dropzone is tall.
   &__picker {
     align-items: start;
     display: flex;
@@ -324,35 +335,75 @@
     min-width: 0;
   }
 
-  // ⚠️ It takes the size of the remove control of a post and of a photo tile, because it carries
-  // the same circled icon. The X *inside* the link field is sized in `em`, because that one sits
-  // in another control.
-  &__picker-close::part(button) {
-    aspect-ratio: 1;
-    padding: 0;
-    width: var(--wa-form-control-height);
+  &__picker-close {
+    &::part(button) {
+      aspect-ratio: 1;
+      padding: 0;
+      width: var(--wa-form-control-height);
+    }
+
+    &[hidden] {
+      display: none;
+    }
   }
 
-  &__picker-close[hidden] {
-    // ⚠️ The same rule as the spinner: an author rule beats the `[hidden]` of the browser.
-    display: none;
-  }
-
-  // One tile for each photo, in a column.
   &__tiles {
     display: flex;
     flex-direction: column;
     gap: var(--wa-space-m);
   }
+}
 
-  // The X inside the link field, which takes the owner back to the button of the toolbar.
-  //
-  // ⚠️ It is sized in `em` and not with `--wa-form-control-height`, which is the height of the
-  // field that holds it. A control of that height fills the box from edge to edge.
-  &__link-remove::part(button) {
-    aspect-ratio: 1;
-    padding: 0;
-    width: 1.5em;
+// The link of a post, in its box.
+.social-link {
+  align-items: center;
+  border: 1px solid var(--admin-nav-border);
+  border-radius: 0.5rem;
+  display: flex;
+  gap: 0.875rem;
+  margin: 0 0.75rem 0.625rem;
+  overflow: hidden;
+  padding-inline-end: var(--wa-space-2xs);
+
+  &[hidden] {
+    display: none;
+  }
+
+  &__image {
+    block-size: 4.5rem;
+    border-radius: 0;
+    flex: none;
+    inline-size: 5.25rem;
+    object-fit: cover;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-block: var(--wa-space-xs);
+
+    .social-link__image[hidden] + & {
+      padding-inline-start: 0.875rem;
+    }
+  }
+
+  &__title {
+    color: var(--admin-color-heading);
+    font-weight: var(--wa-font-weight-bold);
+    line-height: 1.3;
+    margin: 0;
+    // ⚠️ A page with no og: tags gets its ADDRESS here, and an address has no space to break at.
+    overflow-wrap: anywhere;
+  }
+
+  &__host {
+    color: var(--wa-color-text-quiet);
+    font-size: var(--wa-font-size-s);
+    margin: 0;
   }
 }
 
@@ -379,7 +430,7 @@
     }
   }
 
-  // ⚠️ The square of an icon button. Refer to `.social-card__action` above.
+  // ⚠️ The square of an icon button. Refer to `.social-post__tool` above.
   &__grip::part(button),
   &__remove::part(button) {
     aspect-ratio: 1;
@@ -400,6 +451,10 @@
     display: block;
     object-fit: cover;
     width: 5rem;
+
+    @media (width < 768px) {
+      width: 3.5rem;
+    }
   }
 
   // The upload is out: the picture is the file itself, dimmed, with the spinner over it.
@@ -412,7 +467,7 @@
     inset-inline-start: calc(50% - 0.5em);
     position: absolute;
 
-    // ⚠️ The same rule as `.social__spinner`: Web Awesome gives <wa-spinner> a display.
+    // ⚠️ The same rule as `.social-post__spinner`: Web Awesome gives <wa-spinner> a display.
     &[hidden] {
       display: none;
     }
@@ -447,25 +502,10 @@
   }
 }
 
-// The people that the draft names. It is between the posts and the "Post to" list, and
-// lib/mention_rows.js shows it at the first token.
+// The people that the draft names, from lib/mention_rows.js.
 .social-mentions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wa-space-s);
-
   &[hidden] {
-    // ⚠️ This block sets a display, thus `[hidden]` needs this rule, as for `.social__schedule`.
     display: none;
-  }
-
-  &__title,
-  &__hint {
-    margin: 0;
-  }
-
-  &__hint {
-    color: var(--wa-color-text-quiet);
   }
 
   &__rows {
@@ -477,102 +517,199 @@
 
 // One person, and what they are called at each network.
 .social-mention {
-  // The token goes on its own line above, and the fields share the width below it. They wrap on a
-  // narrow window, thus the row needs no media query of its own.
-  display: grid;
-  gap: var(--wa-space-s);
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  background-color: var(--admin-nav-background);
+  border-radius: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.125rem 1.25rem;
 
-  &__token {
-    font-weight: var(--wa-font-weight-semibold);
-    grid-column: 1 / -1;
+  &__title {
+    font-size: 1.125rem;
     margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__hint {
+    color: var(--wa-color-text-quiet);
+    font-size: var(--wa-font-size-s);
+    margin: 0;
+  }
+
+  &__fields {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(9.375rem, 100%), 1fr));
   }
 }
 
-// The preview dialog: the draft as each network will receive it.
+// The draft as one network will receive it. It stays on the screen beside a long thread.
 .social-preview {
   display: flex;
   flex-direction: column;
-  gap: var(--wa-space-l);
+  gap: 0.875rem;
+  min-width: 0;
 
-  &__spinner[hidden] {
-    // ⚠️ The same rule as `.social__spinner`: an author rule beats the `[hidden]` of the browser.
-    display: none;
+  @media (width >= 1024px) {
+    inset-block-start: 2.5rem;
+    position: sticky;
   }
 
-  // One network, and the posts that go to it.
-  &__group {
+  &__header {
+    align-items: center;
     display: flex;
-    flex-direction: column;
-    gap: var(--wa-space-s);
+    gap: 0.75rem;
+    justify-content: space-between;
+    min-block-size: var(--wa-form-control-height);
   }
 
-  &__name {
+  &__title {
+    font-size: 1.25rem;
     margin: 0;
   }
 
-  &__cards {
-    display: flex;
-    flex-direction: column;
-    gap: var(--wa-space-s);
-  }
-
-  // The count at the foot of a card, with its ring.
-  &__meta {
-    display: flex;
-    align-items: center;
-    gap: var(--wa-space-2xs);
-    justify-content: flex-end;
-    margin: var(--wa-space-s) 0 0;
-    color: var(--wa-color-text-quiet);
-  }
-
-  // ⚠️ The modifier is on the line and not on the number, thus one rule colors the words and the
-  // ring together in each order.
-  &__meta--over {
-    color: var(--wa-color-danger-on-quiet);
-    font-weight: var(--wa-font-weight-semibold);
-
-    .social__ring {
-      --indicator-color: var(--wa-color-danger-on-quiet);
+  // ⚠️ The choices are apart and not joined, because one in the middle can hide.
+  &__switcher {
+    &::part(form-control-input) {
+      gap: var(--wa-space-2xs);
     }
+
+    wa-radio {
+      background-color: transparent;
+      block-size: 2.75rem;
+      border: 0;
+      border-radius: 0.5rem;
+      color: var(--admin-color-heading);
+      inline-size: 2.75rem;
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+
+      &:state(checked) {
+        background-color: var(--admin-nav-background-on);
+      }
+
+      &[hidden] {
+        display: none;
+      }
+    }
+
+    svg {
+      block-size: 1.25rem;
+      display: block;
+      inline-size: 1.25rem;
+    }
+  }
+
+  &__panel {
+    background-color: var(--admin-nav-background);
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+  }
+
+  &__group {
+    background-color: var(--admin-card-background);
+    border-radius: 0.625rem;
+    padding: 1.125rem 1.125rem 0.25rem;
+  }
+
+  &__empty {
+    color: var(--wa-color-text-quiet);
+    margin: 0;
+  }
+
+  &__spinner[hidden],
+  &__group[hidden],
+  &__empty[hidden] {
+    display: none;
+  }
+}
+
+// One post of the preview, in the shape that the three networks share.
+.preview-post {
+  display: flex;
+  gap: 0.75rem;
+  padding-block-end: var(--wa-space-m);
+  position: relative;
+
+  // The line from one post of a thread to the next one.
+  &:not(:last-child)::after {
+    background-color: var(--admin-nav-border);
+    content: "";
+    inline-size: 2px;
+    inset-block: 2.875rem 0.375rem;
+    inset-inline-start: calc(1.25rem - 1px);
+    position: absolute;
+  }
+
+  &__avatar {
+    align-items: center;
+    background-color: var(--color-oxford-blue);
+    block-size: 2.5rem;
+    border-radius: 50%;
+    color: #eef5fc;
+    display: flex;
+    flex: none;
+    inline-size: 2.5rem;
+    justify-content: center;
+
+    svg {
+      block-size: 1.125rem;
+      inline-size: 1.125rem;
+    }
+  }
+
+  &__body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__author {
+    line-height: 1.3;
+    margin: 0;
+    overflow-wrap: anywhere;
+
+    strong {
+      color: var(--admin-color-heading);
+    }
+  }
+
+  &__quiet {
+    color: var(--wa-color-text-quiet);
+    font-size: var(--wa-font-size-s);
+    margin: 0;
   }
 
   // ⚠️ The text keeps its line breaks and it wraps a long word. A post can hold a newline and a
   // link with no space in it.
-  // ⚠️ The <a> of a link in this text needs no rule of its own. Web Awesome already styles a
-  // bare anchor with the brand color and an underline.
   &__text {
-    margin: 0;
+    line-height: 1.45;
+    margin: var(--wa-space-2xs) 0 0;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
 
-  &__empty {
-    margin: 0;
-    color: var(--wa-color-text-quiet);
-  }
-
-  // The topic of a Threads post, above its words.
   &__topic {
-    align-self: start;
-    margin-block-end: var(--wa-space-xs);
+    margin-block-start: var(--wa-space-2xs);
   }
 
-  // The link of a post that keeps it out of the text. It reads as the link of a Mastodon text
-  // does, one line below the words.
   &__link {
-    margin: var(--wa-space-s) 0 0;
+    margin: var(--wa-space-xs) 0 0;
     overflow-wrap: anywhere;
   }
 
-  // The photos of a Bluesky post, as small thumbnails below the words.
+  &__over {
+    color: var(--wa-color-danger-on-quiet);
+    font-size: var(--wa-font-size-s);
+    font-weight: var(--wa-font-weight-bold);
+    margin: var(--wa-space-xs) 0 0;
+  }
+
   &__photos {
     display: flex;
     flex-wrap: wrap;
     gap: var(--wa-space-2xs);
-    margin-block-start: var(--wa-space-s);
+    margin-block-start: var(--wa-space-xs);
 
     img {
       aspect-ratio: 1;
@@ -583,15 +720,40 @@
     }
   }
 
-  // ⚠️ Each of these needs a rule of its own. The `[hidden]` rule of the browser has the
-  // specificity of a class, and our stylesheet comes after it. `&__group` sets a display, and
-  // <wa-badge> gives its own host a display. Without these rules, `PreviewPanel#filter` and
-  // `PreviewPanel#card` mark an element as hidden and the owner still sees it.
-  &__group[hidden],
-  &__empty[hidden],
+  &__card {
+    border: 1px solid var(--admin-nav-border);
+    border-radius: 0.625rem;
+    margin-block-start: 0.625rem;
+    overflow: hidden;
+  }
+
+  &__card-image {
+    aspect-ratio: 1.91;
+    border-radius: 0;
+    display: block;
+    inline-size: 100%;
+    object-fit: cover;
+  }
+
+  &__card-body {
+    padding: 0.625rem 0.75rem;
+  }
+
+  &__card-title {
+    color: var(--admin-color-heading);
+    font-weight: var(--wa-font-weight-bold);
+    line-height: 1.3;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
   &__topic[hidden],
   &__link[hidden],
-  &__photos[hidden] {
+  &__over[hidden],
+  &__photos[hidden],
+  &__card[hidden],
+  &__card-image[hidden],
+  &__card-kind[hidden] {
     display: none;
   }
 }

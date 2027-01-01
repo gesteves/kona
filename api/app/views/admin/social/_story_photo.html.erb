@@ -15,9 +15,10 @@
       <%= raw icon_svg("classic", "light", "grip-dots-vertical") %>
       <span class="wa-visually-hidden"><%= t("admin.social.photo.reorder_photo") %></span>
     </wa-button>
+    <strong class="story-photo__number"></strong>
     <wa-button class="story-photo__tool story-photo__remove" type="button" appearance="plain" size="small"
                data-action="click->social-story#remove">
-      <%= raw icon_svg("classic", "light", "circle-xmark") %>
+      <%= raw icon_svg("classic", "light", "xmark") %>
       <span class="wa-visually-hidden"><%= t("admin.social.photo.remove_photo") %></span>
     </wa-button>
   </div>

@@ -53,20 +53,12 @@ import "@web.awesome.me/webawesome-pro/dist/components/switch/switch.js";
 import "@web.awesome.me/webawesome-pro/dist/components/spinner/spinner.js";
 // The messages of the admin, in the corner. wa-toast imports wa-toast-item.
 import "@web.awesome.me/webawesome-pro/dist/components/toast/toast.js";
-// The ring beside the character count of the Posts page.
-import "@web.awesome.me/webawesome-pro/dist/components/progress-ring/progress-ring.js";
 // The Posts page.
 import "@web.awesome.me/webawesome-pro/dist/components/textarea/textarea.js";
 import "@web.awesome.me/webawesome-pro/dist/components/checkbox/checkbox.js";
 import "@web.awesome.me/webawesome-pro/dist/components/checkbox-group/checkbox-group.js";
 // The Threads topic field of the Posts page.
 import "@web.awesome.me/webawesome-pro/dist/components/combobox/combobox.js";
-// The Write and Preview tabs of the Posts page. ⚠️ All three are necessary: a tab group
-// imports neither its tabs nor its panels, and without them the page renders the words of each
-// panel one after the other, with no tab.
-import "@web.awesome.me/webawesome-pro/dist/components/tab-group/tab-group.js";
-import "@web.awesome.me/webawesome-pro/dist/components/tab/tab.js";
-import "@web.awesome.me/webawesome-pro/dist/components/tab-panel/tab-panel.js";
 // The schedule fields of the Posts page.
 import "@web.awesome.me/webawesome-pro/dist/components/date-input/date-input.js";
 import "@web.awesome.me/webawesome-pro/dist/components/time-input/time-input.js";

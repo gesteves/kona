@@ -1,0 +1,67 @@
+// The bar at the bottom of a form of the Posts page, from admin/social/_action_bar.html.erb. It stays at
+// the bottom of the window, and on a phone it is above the tab bar.
+// ⚠️ The inline margins and the block margin cancel the padding of `.admin-main`. The width below must be
+// the same as the `mobile-breakpoint` attribute in layouts/admin.html.erb.
+.action-bar {
+  align-items: end;
+  background-color: var(--wa-color-surface-default);
+  border-block-start: 1px solid var(--admin-nav-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem var(--wa-space-m);
+  inset-block-end: 0;
+  margin: auto -3rem -3.5rem;
+  padding: var(--wa-space-m) 3rem;
+  position: sticky;
+  z-index: 4;
+
+  &__fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem var(--wa-space-m);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__date {
+    inline-size: 11rem;
+  }
+
+  &__time {
+    inline-size: 9rem;
+  }
+
+  &__send {
+    align-items: center;
+    display: flex;
+    gap: var(--wa-space-m);
+    margin-inline-start: auto;
+  }
+
+  &__summary {
+    color: var(--wa-color-text-quiet);
+    font-size: var(--wa-font-size-s);
+  }
+
+  @media (width < 768px) {
+    align-items: start;
+    flex-direction: column;
+    inset-block-end: 4.0625rem;
+    margin: auto calc(-1 * var(--wa-space-m)) calc(-1 * var(--wa-space-xl));
+    padding: 0.875rem var(--wa-space-m);
+
+    &__send {
+      align-items: start;
+      flex-direction: column;
+      gap: 0.625rem;
+      margin-inline-start: 0;
+    }
+  }
+
+  // A phone on its side has no room for the bar and the form.
+  @media (height < 30rem) {
+    position: static;
+  }
+}

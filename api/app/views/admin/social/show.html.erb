@@ -1,56 +1,79 @@
-<%= render "layouts/page_header", title: t("admin.pages.social"), lead: t(".lead") %>
-
 <%# A story takes no words, link, or alt text, thus it has a form of its own and is not a row of "Post to".
-    Both forms stay on the page, and the one that is hidden keeps its draft. %>
-<div class="wa-stack wa-gap-l" data-controller="social-type">
-<% if @story.available? %>
-  <wa-radio-group label="<%= t("admin.social.stories.type") %>" value="<%= @story.open? ? "story" : "post" %>" orientation="horizontal"
-                  data-action="change->social-type#select">
-    <wa-radio value="post" appearance="button"><%= t("admin.social.stories.types.post") %></wa-radio>
-    <wa-radio value="story" appearance="button"><%= t("admin.social.stories.types.story") %></wa-radio>
-  </wa-radio-group>
-<% end %>
+    Both forms stay on the page, and the one that is hidden keeps its draft. An edit is always a post. %>
+<% choice = @story.available? && !@social.editing? %>
+<div class="social-page" data-controller="social-type">
+<div class="social-page__header">
+  <%= render "layouts/page_header", title: @social.editing? ? t(".edit_title") : t("admin.pages.social"),
+                                    back: (@social.editing? ? [ t(".back"), root_path ] : nil) %>
+  <% if choice %>
+    <wa-radio-group size="s" value="<%= @story.open? ? "story" : "post" %>" orientation="horizontal" with-label
+                    data-action="change->social-type#select">
+      <span slot="label" class="wa-visually-hidden"><%= t("admin.social.stories.type") %></span>
+      <wa-radio value="post" appearance="button"><%= t("admin.social.stories.types.post") %></wa-radio>
+      <wa-radio value="story" appearance="button"><%= t("admin.social.stories.types.story") %></wa-radio>
+    </wa-radio-group>
+  <% end %>
+</div>
 
-<div data-social-type-target="form" data-type="post" <%= "hidden" if @story.open? %>>
+<div class="social-page__form" data-social-type-target="form" data-type="post" <%= "hidden" if choice && @story.open? %>>
 <%# ⚠️ A refused submit renders this page again and does not redirect, thus each field below puts
     its value back.
 
     ⚠️ `input` and `change` are on the FORM, and one action there covers each field of each post and
     each network. A rule on each field would also have to go into the template of a post. %>
 <%= form_with url: social_path, method: :post,
-              class: "social wa-stack wa-gap-l",
+              class: "social",
               data: { controller: "social",
                       action: "submit->social#markBusy turbo:submit-end->social#submitted input->social#validate change->social#validate",
                       admin_i18n: admin_i18n_data("admin.js.social", shared: "admin.js.shared"),
                       social_max_posts_value: @social.max_posts,
                       social_preview_url_value: social_preview_text_path } do %>
+  <% if @social.editing? %><%= hidden_field_tag :replaces, @social.replaces, id: nil %><% end %>
 
-  <%# The draft, and the draft as each network will receive it.
+  <div class="social__columns">
+    <div class="social__draft">
+      <%# Each connected network is ticked on the first load, and a submit that fails keeps the ticks of
+          the owner. SocialPresenter#selected? decides. %>
+      <wa-checkbox-group class="social__networks" label="<%= t(".post_to") %>">
+        <% @social.networks.each do |network| %>
+          <%# ⚠️ The `markdownNetwork` target marks the connected networks that are not Bluesky. A network
+              with no account must not have it, because social#applyBlueskyOnly turns each one back on.
+              `data-max-photos` is the photo limit of the network. %>
+          <% if network.connected? %>
+            <wa-checkbox class="social-network" name="networks[]" value="<%= network.key %>"
+                         <% unless network.markdown? %>data-social-target="markdownNetwork" data-max-photos="<%= network.max_photos %>"<% end %>
+                         <%= "checked" if @social.selected?(network.key) %>>
+              <span class="social-network__icon" data-network-icon><%= raw icon_svg("classic", "brands", network.key) %></span>
+              <span class="social-network__text">
+                <span class="social-network__name"><%= network.name %></span>
+                <%# One of these lines shows at a time. %>
+                <span class="social-network__line social-network__line--account" data-network-account><%= network.account_line %></span>
+                <span class="social-network__line" data-network-markdown hidden><%= t(".markdown_disabled") %></span>
+                <% if network.photo_limited? %>
+                  <span class="social-network__line" data-network-photos hidden><%= t(".photos_disabled.#{network.key}", count: network.max_photos) %></span>
+                <% end %>
+              </span>
+            </wa-checkbox>
+          <% else %>
+            <%# ⚠️ The reason is in the `hint` slot, because it holds a link, and the other text of a
+                checkbox is its label. %>
+            <wa-checkbox class="social-network" name="networks[]" value="<%= network.key %>" disabled>
+              <span class="social-network__icon"><%= raw icon_svg("classic", "brands", network.key) %></span>
+              <span class="social-network__name"><%= network.name %></span>
+              <% connect_link = link_to(t(".connect_link"), connected_apps_path) %>
+              <span slot="hint"><%= network.notice.present? ? t(".connect_hint_html", notice: network.notice, link: connect_link) : t(".not_connected_hint_html", link: connect_link) %></span>
+            </wa-checkbox>
+          <% end %>
+        <% end %>
+      </wa-checkbox-group>
 
-      ⚠️ The thread is the only thing in these panels. Each control below the first divider stays
-      visible in both, because each one changes what a preview shows.
-
-      ⚠️ A panel that is not active is `display: none`, thus its fields are still in the form and a
-      submit sends them. %>
-  <wa-tab-group data-action="wa-tab-show->social#tabShown">
-    <wa-tab panel="write"><%= t(".write") %></wa-tab>
-    <%# ⚠️ It is off while the draft holds nothing to show. `social#canPreview` decides, and that is
-        NOT `canPost`: a draft that is past the limit, or that ticks no network, is exactly the one
-        that the owner wants to look at. %>
-    <wa-tab panel="preview" disabled data-social-target="previewTab"><%= t(".preview") %></wa-tab>
-
-    <wa-tab-panel name="write" active>
-      <%# ⚠️ The stack is a div INSIDE the panel, and it is not a class on the panel itself. Those
-          utilities set `display: flex`, which beats the `:host { display: none }` of a panel that
-          is not active. Thus the two panels would both show. %>
-      <div class="wa-stack wa-gap-l">
-        <%# One block for each post of the thread. The Add control below clones the template. %>
+      <div class="social__thread">
         <%# The drop target of a drag. ⚠️ `dragover` must stop its own default, or the browser
             refuses the drop and the post springs back. %>
         <div class="social__posts" data-social-target="posts"
              data-action="dragover->social#dragOver drop->social#drop">
-          <% @social.posts.each do |post| %>
-            <%= render "post", post: post, limit: @social.body_limit, warn_at: @social.warn_at,
+          <% @social.posts.each.with_index(1) do |post, number| %>
+            <%= render "post", post: post, number: number, limit: @social.body_limit, warn_at: @social.warn_at,
                                count: @social.bluesky_length(post),
                                mentions_json: @social.bluesky_values_json,
                                max_photos: @social.max_photos, alt_limit: @social.alt_limit,
@@ -61,118 +84,47 @@
         <%# ⚠️ The template holds ONE empty block, and the browser never renders its content until
             the controller clones it. Thus its fields are not in the form and they send nothing. %>
         <template data-social-target="template">
-          <%= render "post", post: SocialPresenter::Post.new, limit: @social.body_limit,
+          <%= render "post", post: SocialPresenter::Post.new, number: 1, limit: @social.body_limit,
                              warn_at: @social.warn_at, count: 0,
                              mentions_json: @social.bluesky_values_json,
                              max_photos: @social.max_photos, alt_limit: @social.alt_limit,
-                               alt_text: @social.alt_text? %>
+                             alt_text: @social.alt_text? %>
         </template>
 
-        <div class="wa-cluster wa-gap-s">
-          <wa-button appearance="outlined" data-social-target="add" data-action="click->social#addPost">
-            <%= slotted_icon_svg("classic", "light", "plus") %>
-            <%= t(".add_post") %>
-          </wa-button>
+        <wa-button class="social__add" appearance="outlined" size="s" data-social-target="add" data-action="click->social#addPost">
+          <%= slotted_icon_svg("classic", "light", "plus") %>
+          <%= t(".add_post") %>
+        </wa-button>
+      </div>
+
+      <%# The people that this draft names. The map is thread-level, thus one row covers a token that
+          more than one post holds. It is hidden until the draft names somebody, and
+          lib/mention_rows.js shows it. %>
+      <div class="social-mentions" data-social-target="mentions" <%= "hidden" unless @social.mentions? %>>
+        <div class="social-mentions__rows" data-social-target="mentionRows">
+          <% @social.mentions.each do |mention| %>
+            <%= render "mention", mention: mention, networks: @social.mention_networks,
+                                  placeholders: SocialPresenter.mention_placeholders %>
+          <% end %>
         </div>
       </div>
-    </wa-tab-panel>
 
-    <%# It is read-only and it holds no form control. `social#tabShown` fills it when the owner
-        opens it, and `PreviewPanel#filter` hides the row of a network that they then untick. %>
-    <wa-tab-panel name="preview" data-social-target="previewPanel">
-      <div class="wa-stack wa-gap-l">
-        <wa-spinner class="social-preview__spinner" data-social-target="previewSpinner" hidden></wa-spinner>
-        <div class="social-preview" data-social-target="previewBody"></div>
-        <%# The line for a draft that ticks no network at all. The action sends no words for it, thus
-            the controller writes them from the locale file. %>
-        <p class="social-preview__empty" data-social-target="previewEmpty" hidden></p>
-      </div>
-    </wa-tab-panel>
-  </wa-tab-group>
-
-  <wa-divider></wa-divider>
-
-  <%# The people that this draft names. ⚠️ It belongs to the DRAFT and nothing stores it: the map
-      goes out with the form and it is gone after the post. It is thread-level, thus one row covers
-      a token that more than one post holds.
-
-      ⚠️ It is hidden until the draft names somebody, and lib/mention_rows.js shows it. Refer to
-      _social.scss: this block sets a display, thus `[hidden]` needs a rule of its own. %>
-  <section class="social-mentions" data-social-target="mentions" <%= "hidden" unless @social.mentions? %>>
-    <h2 class="social-mentions__title wa-heading-s"><%= t(".mentions") %></h2>
-    <p class="social-mentions__hint wa-caption-s">
-      <%= t(".mentions_hint_html") %>
-    </p>
-
-    <div class="social-mentions__rows" data-social-target="mentionRows">
-      <% @social.mentions.each do |mention| %>
-        <%= render "mention", mention: mention, networks: @social.mention_networks,
+      <%# ⚠️ One empty row, which the controller clones. %>
+      <template data-social-target="mentionTemplate">
+        <%= render "mention", mention: SocialPresenter::Mention.new(token: ""),
+                              networks: @social.mention_networks,
                               placeholders: SocialPresenter.mention_placeholders %>
-      <% end %>
-    </div>
-  </section>
+      </template>
 
-  <%# ⚠️ One empty row, which the controller clones. The browser never renders the content of a
-      template, thus its fields are not in the form and they send nothing. %>
-  <template data-social-target="mentionTemplate">
-    <%= render "mention", mention: SocialPresenter::Mention.new(token: ""),
-                          networks: @social.mention_networks,
-                          placeholders: SocialPresenter.mention_placeholders %>
-  </template>
-
-  <%# Each connected row is ticked on the first load, and a submit that fails keeps the ticks of
-      the owner. SocialPresenter#selected? decides. %>
-  <wa-checkbox-group label="<%= t(".post_to") %>">
-    <% @social.networks.each do |network| %>
-      <% if network.connected? %>
-        <%# ⚠️ The hint is a SLOT and not the `hint` attribute, because the line for a Markdown link
-            or for too many photos replaces it when the composer disables the row.
-            ⚠️ The `markdownNetwork` target marks the rows that are not Bluesky. A row with no
-            account is in the branch below, and social#applyBlueskyOnly must never turn one of those
-            back on. `data-max-photos` is the photo limit of the row. %>
-        <wa-checkbox name="networks[]" value="<%= network.key %>"
-                     <% unless network.markdown? %>data-social-target="markdownNetwork" data-max-photos="<%= network.max_photos %>"<% end %>
-                     <%= "checked" if @social.selected?(network.key) %>>
-          <%= network.name %>
-          <span slot="hint">
-            <span class="social__hint-line" data-network-account><%= network.account_line %></span>
-            <span class="social__hint-line" data-network-markdown hidden><%= t(".markdown_disabled") %></span>
-            <% if network.photo_limited? %>
-              <span class="social__hint-line" data-network-photos hidden><%= t(".photos_disabled.#{network.key}", count: network.max_photos) %></span>
-            <% end %>
-          </span>
-        </wa-checkbox>
-      <% else %>
-        <%# A network with no account keeps its row and is disabled. The Connected apps page hides
-            such a card, because there the card offers an action that would fail. Here a disabled
-            row says why one of three names is not available. %>
-        <wa-checkbox name="networks[]" value="<%= network.key %>" disabled>
-          <%= network.name %>
-          <% connect_link = link_to(t(".connect_link"), connected_apps_path) %>
-          <span slot="hint"><%= network.notice.present? ? t(".connect_hint_html", notice: network.notice, link: connect_link) : t(".not_connected_hint_html", link: connect_link) %></span>
-        </wa-checkbox>
-      <% end %>
-
-      <%# The topic of a Threads post, below the row that it belongs to.
-
-          ⚠️ It is INSIDE the group and beside its own network, thus a change to the order of
-          `@social.networks` cannot separate the two. The group reads only
-          `:is(wa-checkbox, wa-switch)`, thus this element is not a control of it.
-
-          ⚠️ It is THREAD-LEVEL and not a field of a post: Meta takes one topic for each post.
-
-          ⚠️ It is hidden until the row is ticked AND able to take a post, and `social#applyTopic`
-          does that. It needs a rule for `[hidden]`; refer to _social.scss.
-
+      <%# The topic of a Threads post. ⚠️ It is THREAD-LEVEL and not a field of a post: Meta takes one
+          topic for each post.
           ⚠️ The field stays in the form while it is hidden, thus a topic that the owner wrote stays
-          after an untick. The action reads it only while the row is ticked. %>
-      <% if network.topic? %>
-        <div class="social__topic" data-social-target="topicField"
-             data-network="<%= network.key %>"
-             <%= "hidden" unless @social.topic? %>>
+          after an untick. The action reads it only while the network is ticked. %>
+      <% @social.networks.select(&:topic?).each do |network| %>
+        <div class="social__topic" data-social-target="topicField" data-network="<%= network.key %>" <%= "hidden" unless @social.topic? %>>
           <%# ⚠️ The selected option gives the value, and not a `value` attribute. Refer to
               `SocialPresenter#topic_options`. The action checks the length and the characters. %>
-          <wa-combobox name="topic" label="<%= t('.topic') %>" size="small"
+          <wa-combobox name="topic" label="<%= t(".topic") %>" hint="<%= t(".topic_hint") %>" size="s"
                        allow-custom-value with-clear>
             <% @social.topic_options.each do |option| %>
               <wa-option value="<%= option %>" <%= "selected" if option == @social.topic %>><%= option %></wa-option>
@@ -180,21 +132,34 @@
           </wa-combobox>
         </div>
       <% end %>
-    <% end %>
-  </wa-checkbox-group>
+    </div>
 
-  <wa-divider></wa-divider>
-
-  <%= render "schedule", controller: "social", draft: @social, min_date: @social.min_date %>
-
-  <wa-divider></wa-divider>
-
-  <div class="wa-cluster wa-gap-s">
-    <wa-button type="submit" variant="brand" appearance="accent" data-social-target="submit">
-      <%= slotted_icon_svg("classic", "light", "paper-plane") %>
-      <span data-social-target="label"><%= t(".post_now") %></span>
-    </wa-button>
+    <%# The draft as one network will receive it. It holds no field of the form. %>
+    <aside class="social-preview" aria-labelledby="social-preview-title">
+      <div class="social-preview__header">
+        <h2 class="social-preview__title" id="social-preview-title"><%= t(".preview") %></h2>
+        <%# ⚠️ `:stop` keeps these events from the form, which would read the draft again. %>
+        <wa-radio-group class="social-preview__switcher" size="s" orientation="horizontal" with-label
+                        data-social-target="previewSwitcher"
+                        data-action="input->social#showPreview:stop change->social#showPreview:stop">
+          <span slot="label" class="wa-visually-hidden"><%= t(".preview_on") %></span>
+          <% @social.networks.select(&:connected?).each do |network| %>
+            <wa-radio value="<%= network.key %>" appearance="button">
+              <%= raw icon_svg("classic", "brands", network.key) %>
+              <span class="wa-visually-hidden"><%= network.name %></span>
+            </wa-radio>
+          <% end %>
+        </wa-radio-group>
+      </div>
+      <div class="social-preview__panel">
+        <wa-spinner class="social-preview__spinner" data-social-target="previewSpinner" hidden></wa-spinner>
+        <div data-social-target="previewBody"></div>
+        <p class="social-preview__empty" data-social-target="previewEmpty"><%= t("admin.js.social.preview_empty") %></p>
+      </div>
+    </aside>
   </div>
+
+  <%= render "action_bar", controller: "social", draft: @social, min_date: @social.min_date %>
 
   <%# The confirmation of a remove. ⚠️ There is ONE dialog for the whole thread, and not one for
       each post: a block comes from a <template> that the browser clones, thus a dialog inside it
@@ -217,61 +182,46 @@
     </wa-button>
   </wa-dialog>
 
-  <%# The two shells that the controller clones. They hold no words: the action sends each one,
-      already in the words of the locale file. ⚠️ The browser renders none of a <template>. %>
-  <%# One network, and its posts below it. ⚠️ `PreviewPanel#filter` hides the whole group when the
-      owner unticks that network, thus the group carries the key. %>
+  <%# One network, and its posts below it. `PreviewPanel#filter` shows one of them. %>
   <template data-social-target="previewGroupTemplate">
-    <div class="social-preview__group">
-      <h3 class="social-preview__name wa-heading-s" data-preview-name></h3>
-      <div class="social-preview__cards" data-preview-cards></div>
-    </div>
+    <div class="social-preview__group"></div>
   </template>
 
-  <%# One post of a thread. ⚠️ No `with-header` and no `with-footer`: <wa-card> draws those bands
-      only for those flags, and a card with a flag and an empty slot draws an empty band. %>
+  <%# One post of a thread, as its network will show it. The controller writes each text. %>
   <template data-social-target="previewRowTemplate">
-    <wa-card class="social-preview__card">
-      <%# The topic, above the words, which is where the Threads app shows it. ⚠️ <wa-badge> gives
-          its own host a display, thus `[hidden]` needs a rule of its own in _social.scss. %>
-      <wa-badge class="social-preview__topic" appearance="outlined" data-preview-topic hidden></wa-badge>
+    <div class="preview-post">
+      <span class="preview-post__avatar" data-preview-icon></span>
+      <div class="preview-post__body">
+        <p class="preview-post__author"><strong data-preview-name></strong> <span class="preview-post__quiet" data-preview-account></span></p>
+        <wa-badge class="preview-post__topic" appearance="outlined" data-preview-topic hidden></wa-badge>
+        <p class="preview-post__text" data-preview-text></p>
 
-      <p class="social-preview__text" data-preview-text></p>
+        <%# The link of a post that keeps it OUT of the text. ⚠️ It uses none of the characters of
+            that network, thus the count does not hold it. %>
+        <p class="preview-post__link" data-preview-link hidden></p>
+        <div class="preview-post__photos" data-preview-photos hidden></div>
 
-      <%# The link of a post that keeps it OUT of the text. ⚠️ It uses none of the characters of
-          that network, thus the count beside it does not hold it. %>
-      <p class="social-preview__link" data-preview-link hidden></p>
+        <%# The website card that Bluesky will render for the link. ⚠️ No badge means the ordinary card
+            from the og: tags. %>
+        <div class="preview-post__card" data-preview-card hidden>
+          <img class="preview-post__card-image" data-preview-card-image alt="" hidden>
+          <div class="preview-post__card-body">
+            <wa-badge class="preview-post__card-kind" appearance="outlined" variant="success" data-preview-card-kind hidden></wa-badge>
+            <p class="preview-post__card-title" data-preview-card-title></p>
+            <p class="preview-post__quiet" data-preview-card-host></p>
+          </div>
+        </div>
 
-      <%# The photos of a Bluesky post, as small thumbnails. ⚠️ Only that network carries them. %>
-      <div class="social-preview__photos" data-preview-photos hidden></div>
-
-      <%# The website card that Bluesky will render for the link. ⚠️ `with-media` follows the
-          picture and it is not in the markup: <wa-card> has no `:has-slotted` to read, thus a card
-          with the flag and no picture draws an empty band. It is the rule of the card below the
-          link field. %>
-      <wa-card class="social-card" data-preview-card hidden>
-        <img slot="media" class="social-card__image" data-preview-card-image alt="" hidden>
-        <%# ⚠️ No badge means the ordinary card from the og: tags. There is one badge only. %>
-        <wa-badge class="social-card__kind" appearance="outlined" variant="success"
-                  data-preview-card-kind hidden></wa-badge>
-        <p class="social-card__host wa-caption-s" data-preview-card-host></p>
-        <p class="social-card__title" data-preview-card-title></p>
-        <p class="social-card__description" data-preview-card-description></p>
-      </wa-card>
-
-      <%# ⚠️ The count is LAST, thus it sits at the foot of the card and below the card of a link.
-          The ring is `aria-hidden` for the reason that the count of the Write panel gives. %>
-      <p class="social-preview__meta wa-caption-s">
-        <span class="social-preview__count" data-preview-count></span>
-        <wa-progress-ring class="social__ring" aria-hidden="true" data-preview-ring></wa-progress-ring>
-      </p>
-    </wa-card>
+        <%# The count, for a post that is past the limit of this network. %>
+        <p class="preview-post__over" data-preview-count hidden></p>
+      </div>
+    </div>
   </template>
 <% end %>
 </div>
 
-<% if @story.available? %>
-  <div data-social-type-target="form" data-type="story" <%= "hidden" unless @story.open? %>>
+<% if choice %>
+  <div class="social-page__form" data-social-type-target="form" data-type="story" <%= "hidden" unless @story.open? %>>
     <% if @story.usable? %>
       <%= render "story_form", story: @story, min_date: @social.min_date %>
     <% else %>

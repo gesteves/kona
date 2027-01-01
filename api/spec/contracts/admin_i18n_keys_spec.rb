@@ -16,7 +16,8 @@ RSpec.describe "Admin JavaScript i18n keys" do
     "controllers/social_story_controller.js" => %w[admin.js.social_story],
     "controllers/republish_controller.js" => %w[admin.js.republish],
     "controllers/media_upload_controller.js" => %w[admin.js.media_upload],
-    # The Preview panel gets the table of the social controller.
+    # These two get the table of the social controller.
+    "lib/mention_rows.js" => %w[admin.js.social],
     "lib/preview_panel.js" => %w[admin.js.social admin.js]
   }.freeze
 

@@ -8,7 +8,7 @@ class SocialPresenter
   # Do not write it again in the JavaScript or in a stylesheet.
   BODY_LIMIT = Bluesky::MAX_GRAPHEMES
 
-  # The length at which the count line changes to the warning color.
+  # The length at which a screen reader hears the count.
   WARN_AT = 270
 
   # The options of the topic field: the interests of the owner in the Threads app. ⚠️ Meta gives no
@@ -73,13 +73,7 @@ class SocialPresenter
 
     # The line below the name, for a network that is connected. The view renders its own line, with
     # a link, for a network that is not connected.
-    def account_line
-      if account.present?
-        I18n.t("admin.social.account.named", account: account)
-      else
-        I18n.t("admin.social.account.unnamed")
-      end
-    end
+    def account_line = account.presence || I18n.t("admin.social.account.unnamed")
   end
 
   # @return [Array<Network>] The three networks, in a stable order.
@@ -107,8 +101,10 @@ class SocialPresenter
   #   adds a row when it finds a token.
   # @param alt_text [Boolean] True when Claude can write the alt text of a photo, thus each tile
   #   renders its Generate control. ⚠️ The caller reads the configuration, and this class does not.
-  def initialize(networks:, posts: nil, mentions: nil, selected: nil,
-                 scheduled: false, date: nil, time: nil, topic: nil, alt_text: false)
+  # @param at [Time, nil] The time of the post that the owner edits.
+  # @param replaces [String, nil] The id of the ScheduledPost that the submit replaces.
+  def initialize(networks:, posts: nil, mentions: nil, selected: nil, scheduled: false, date: nil,
+                 time: nil, topic: nil, alt_text: false, at: nil, replaces: nil)
     @networks = networks
     @alt_text = alt_text
     @posts = build_posts(posts)
@@ -118,7 +114,12 @@ class SocialPresenter
     @date = date.to_s
     @time = time.to_s
     @topic = topic.to_s
+    @at = at
+    @replaces = replaces
   end
+
+  # @return [Boolean] True when the draft is one of a scheduled post.
+  def editing? = @replaces.present?
 
   def scheduled? = @scheduled
 
@@ -128,6 +129,8 @@ class SocialPresenter
   attr_reader :date
   attr_reader :time
   attr_reader :topic
+  attr_reader :at
+  attr_reader :replaces
 
   # The first day that the date field offers. ⚠️ It is in the zone of the server, thus a browser
   # that is a day ahead can still pick its own today. The action checks that the moment is in the

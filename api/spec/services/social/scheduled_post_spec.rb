@@ -42,6 +42,27 @@ RSpec.describe ScheduledPost do
     expect(BlueskyPostJob.jobs).to be_empty
   end
 
+  it "gives the networks whose job it removed, for an edit" do
+    entries.push(entry(BlueskyPostJob, thread, delete: 0), entry(ThreadsPostJob, thread))
+
+    expect(described_class.find("3aaa").withdraw).to eq(%w[threads])
+  end
+
+  it "has an edit while its draft is there, and each action removes that draft" do
+    draft = instance_double(SocialDraft, posts: [ { text: "Hi", link: "", photos: [] } ], mention_rows: [], topic: "")
+    entries.push(entry(BlueskyPostJob, thread))
+    post = described_class.find("3aaa")
+    expect(post).not_to be_editable
+
+    %i[cancel post_now withdraw].each do |action|
+      ScheduledDraft.save("3aaa", draft, networks: %w[bluesky], at: 2.hours.from_now)
+      expect(post).to be_editable
+      expect($redis.ttl("#{ScheduledDraft::KEY_PREFIX}3aaa")).to be_within(5).of(2.hours.to_i)
+      post.public_send(action)
+      expect(post).not_to be_editable
+    end
+  end
+
   # ⚠️ Bluesky dates a post from its key, thus the old key would put a date in the future on it.
   it "posts now with new keys, which all the networks share" do
     entries.push(entry(BlueskyPostJob, thread), entry(ThreadsPostJob, thread))

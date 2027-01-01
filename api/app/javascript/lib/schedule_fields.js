@@ -1,7 +1,7 @@
 import { t } from "./i18n";
 
 /**
- * The schedule fields of a form of the Social media page. Refer to admin/social/_schedule.html.erb.
+ * The schedule fields of a form of the Posts page. Refer to admin/social/_action_bar.html.erb.
  */
 export class ScheduleFields {
   /**
@@ -18,9 +18,24 @@ export class ScheduleFields {
     if (zone) controller.timeZoneTarget.value = zone;
   }
 
-  /** @returns {boolean} True while the switch is on. */
+  /**
+   * Writes the moment of a post that the owner edits, in the zone of the browser. ⚠️ It removes the
+   * attribute, thus a snapshot of Turbo keeps a moment that the owner changed.
+   */
+  fill() {
+    const { dateTarget, timeTarget } = this.controller;
+    const at = new Date(dateTarget.dataset.at ?? "");
+    if (Number.isNaN(at.valueOf())) return;
+
+    const two = (number) => String(number).padStart(2, "0");
+    dateTarget.value = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+    timeTarget.value = `${two(at.getHours())}:${two(at.getMinutes())}`;
+    delete dateTarget.dataset.at;
+  }
+
+  /** @returns {boolean} True while the choice is Later. */
   get on() {
-    return this.controller.scheduleTarget.checked;
+    return this.controller.scheduleTarget.value === "1";
   }
 
   /** Shows or hides the date and the time. */
@@ -28,7 +43,7 @@ export class ScheduleFields {
     const { scheduleFieldsTarget, dateTarget, timeTarget } = this.controller;
     scheduleFieldsTarget.hidden = !this.on;
 
-    // ⚠️ `required` follows the switch, and it is not in the markup. A required control inside a
+    // ⚠️ `required` follows the choice, and it is not in the markup. A required control inside a
     // hidden block would refuse "Post now", and the browser cannot show that message on an element
     // that nobody can see.
     dateTarget.required = this.on;
@@ -50,7 +65,7 @@ export class ScheduleFields {
     return Number.isNaN(at.valueOf()) ? null : at;
   }
 
-  /** @returns {boolean} True while the switch is on and the fields name no moment. */
+  /** @returns {boolean} True while the choice is Later and the fields name no moment. */
   get incomplete() {
     return this.on && !this.at;
   }
@@ -71,7 +86,7 @@ export class ScheduleFields {
 
     return t(this.words, "scheduled", {
       at: this.at.toLocaleString(undefined, {
-        month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+        month: "long", day: "numeric", hour: "numeric", minute: "2-digit"
       })
     });
   }

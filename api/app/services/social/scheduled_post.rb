@@ -56,6 +56,14 @@ class ScheduledPost
   # @return [Integer] The photos of the first post, or of the story.
   def photo_count = story? ? items.length : Array(items.first["photos"]).length
 
+  # @return [Boolean] True when the Posts page can open its draft again.
+  def editable? = ScheduledDraft.exists?(id)
+
+  # Removes the jobs of a post that an edit replaces.
+  # @return [Array<String>] The key of each network whose job was still there. Each other network has
+  #   the post already.
+  def withdraw = take.map { |entry| JOBS[entry.klass].key }
+
   # Removes each job from the scheduled set.
   # @return [Boolean] False when each job was already gone.
   def cancel = take.any?
@@ -81,6 +89,10 @@ class ScheduledPost
   # @return [Array<Hash>] The posts of the thread, or the stories.
   def items = @entries.first.args.first
 
+  # Removes the jobs and the draft.
   # @return [Array<Sidekiq::SortedEntry>] The jobs that this call removed.
-  def take = @entries.select { |entry| entry.delete == 1 }
+  def take
+    ScheduledDraft.delete(id)
+    @entries.select { |entry| entry.delete == 1 }
+  end
 end

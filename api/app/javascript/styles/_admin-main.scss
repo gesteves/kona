@@ -7,6 +7,9 @@
 // The page header, from layouts/_page_header.html.erb. It is a `wa-stack`, thus its children have
 // no margin.
 .admin-main {
+  // At least as tall as the window, for the action bar of a short form.
+  box-sizing: border-box;
+  min-block-size: 100%;
   padding: 2.5rem 3rem 3.5rem;
 
   @media (width < 768px) {
@@ -32,5 +35,18 @@
 
   &__lead {
     color: var(--wa-color-text-quiet);
+  }
+}
+
+// Keeps a focused field and a toast clear of the action bar of a form.
+html:has(.action-bar) {
+  scroll-padding-block-end: 7rem;
+
+  #notifications::part(stack) {
+    margin-block-end: 6rem;
+  }
+
+  @media (width < 768px) {
+    scroll-padding-block-end: 17rem;
   }
 }

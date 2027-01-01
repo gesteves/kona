@@ -14,9 +14,18 @@
       <%= raw icon_svg("classic", "light", "ellipsis") %>
       <span class="wa-visually-hidden"><%= t("admin.home.show.menu.label", title: item.title) %></span>
     </wa-button>
+    <% if item.editable %>
+      <wa-dropdown-item value="<%= prefix %>-edit"><%= t("#{words}.edit") %></wa-dropdown-item>
+    <% end %>
     <wa-dropdown-item value="<%= now_id %>"><%= t("#{words}.now") %></wa-dropdown-item>
     <wa-dropdown-item value="<%= cancel_id %>"><%= t("#{words}.cancel") %></wa-dropdown-item>
   </wa-dropdown>
+
+  <% if item.editable %>
+    <%= form_with url: social_path, method: :get, html: { id: "#{prefix}-edit", hidden: true } do %>
+      <%= hidden_field_tag :edit, item.id, id: nil %>
+    <% end %>
+  <% end %>
 
   <% if item.kind == :republish %>
     <%= form_with url: republish_now_path, method: :post, html: { id: now_id, hidden: true } do %><% end %>

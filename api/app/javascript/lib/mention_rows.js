@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { isBlueskyHandle, mentionKey, tokensOf } from "./social_mentions";
 
 // How long the words must be quiet before the rows are reconciled. ⚠️ A token churns while the
@@ -19,14 +20,16 @@ export class MentionRows {
    * @param {function(): HTMLElement[]} options.rows Gives the rows that are in the page now.
    * @param {function(): string[]} options.texts Gives the words of each post of the draft.
    * @param {function(): void} options.changed Runs after a scan changed the rows.
+   * @param {object} options.words The i18n table of the controller.
    */
-  constructor({ section, container, template, rows, texts, changed }) {
+  constructor({ section, container, template, rows, texts, changed, words }) {
     this.section = section;
     this.container = container;
     this.template = template;
     this.rows = rows;
     this.texts = texts;
     this.changed = changed;
+    this.words = words;
 
     // The values of each mention, by key. ⚠️ A value stays here after its row goes away, thus a
     // token that the owner deletes and writes again gets its handles back.
@@ -138,7 +141,7 @@ export class MentionRows {
     row.querySelector("[data-mention-token]").value = token;
     const label = row.querySelector("[data-mention-label]");
     if (label) {
-      label.textContent = token;
+      label.textContent = t(this.words, "mention_title", { token });
       // The same id that the server renders: the row is a group that the token names.
       label.id = `mention-${key}`;
       row.setAttribute("aria-labelledby", label.id);

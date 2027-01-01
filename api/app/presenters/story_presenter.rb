@@ -37,6 +37,9 @@ class StoryPresenter
 
   def scheduled? = @scheduled
 
+  # ⚠️ A story has no edit, and _action_bar.html.erb reads this of each draft.
+  def at = nil
+
   # @return [String] The reason that the account cannot take a story.
   def notice = I18n.t("admin.social.stories.#{@expired ? "expired" : "not_connected"}")
 
