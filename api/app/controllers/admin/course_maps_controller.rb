@@ -10,7 +10,7 @@ module Admin
     DRAFT_WAIT = 8
     UPLOAD_TIMEOUT = 5
 
-    # GET /share-cards/:id/course-map
+    # GET /activities/:id/course-map
     #
     # The first visit starts the job that gets the route, and the page then waits for it. The settings in
     # the query string replace the stored settings, thus the page works with no JavaScript.
@@ -22,7 +22,7 @@ module Admin
       @worker_running = worker_running? if @map.processing?
     end
 
-    # PATCH /share-cards/:id/course-map
+    # PATCH /activities/:id/course-map
     #
     # Saves the settings. The preview controller calls this, and not a form submission.
     def update
@@ -32,12 +32,12 @@ module Admin
       head :no_content
     end
 
-    # GET /share-cards/:id/course-map/status
+    # GET /activities/:id/course-map/status
     def status
       render json: { id => store.activity(id)["status"].to_s }
     end
 
-    # POST /share-cards/:id/course-map/reload
+    # POST /activities/:id/course-map/reload
     #
     # Gets the activity again after a failure. The settings of the owner stay.
     def reload
@@ -45,15 +45,15 @@ module Admin
       redirect_to course_map_path(id), status: :see_other
     end
 
-    # GET /share-cards/:id/course-map/preview/:shape
+    # GET /activities/:id/course-map/preview/:shape
     def preview = send_render("preview")
 
-    # GET /share-cards/:id/course-map/layer/:shape
+    # GET /activities/:id/course-map/layer/:shape
     #
     # The map with more map around it, which the page moves while the owner drags.
     def layer = send_render("layer")
 
-    # POST /share-cards/:id/course-map/download
+    # POST /activities/:id/course-map/download
     #
     # The PNG in its full size. ⚠️ It is a form and not a link, because a failure must show the editor again
     # with a message, and a link with `download` would save that page as a file.
@@ -63,7 +63,7 @@ module Admin
       end
     end
 
-    # POST /share-cards/:id/course-map/draft
+    # POST /activities/:id/course-map/draft
     #
     # Puts the PNG on the Images page, with its title and its alt text. ⚠️ It publishes nothing: an Upload of
     # Contentful that no asset uses goes away after 24 hours.

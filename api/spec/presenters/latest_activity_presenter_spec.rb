@@ -8,7 +8,7 @@ RSpec.describe LatestActivityPresenter do
   end
 
   def present(changes = {})
-    described_class.new(activity.merge(changes), path: "/share-cards/i1", map_path: "/map", unit: :imperial, saved: false, today: today)
+    described_class.new(activity.merge(changes), path: "/activities/i1", map_path: "/map", unit: :imperial, saved: false, today: today)
   end
 
   it "gives the words and the numbers of the newest activity" do

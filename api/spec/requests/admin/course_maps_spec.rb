@@ -12,32 +12,37 @@ RSpec.describe "Admin course maps", type: :request do
   def words(key, **options) = ERB::Util.html_escape(I18n.t("admin.course_maps.show.#{key}", **options))
 
   it "needs the owner" do
-    get "/share-cards/i1/course-map"
+    get "/activities/i1/course-map"
     expect(response).to redirect_to("/signin")
   end
 
   context "with the owner signed in" do
     before { sign_in_as(email: owner_email) }
 
-    it "sends the old index to the Activities page" do
+    it "sends the old addresses to the Activities page" do
       get "/course-maps"
-      expect(response).to redirect_to("/share-cards")
+      expect(response).to redirect_to("/activities")
+
+      { "/share-cards" => "/activities", "/share-cards/i1" => "/activities/i1", "/share-cards/i1/course-map" => "/activities/i1/course-map" }.each do |old, new|
+        get old
+        expect(response).to redirect_to(new)
+      end
     end
 
     describe "the page" do
       it "starts the job one time, and waits for it" do
-        2.times { get "/share-cards/i1/course-map" }
+        2.times { get "/activities/i1/course-map" }
 
         expect(CourseMapJob.jobs.sole["args"]).to eq([ "i1" ])
-        expect(response.body).to include('data-job-status-url-value="/share-cards/i1/course-map/status"')
-        get "/share-cards/i1/course-map/status"
+        expect(response.body).to include('data-job-status-url-value="/activities/i1/course-map/status"')
+        get "/activities/i1/course-map/status"
         expect(response.parsed_body).to eq("i1" => "processing")
       end
 
       it "has the image and the three fields of each shape, and shows one shape" do
         store.ready("i1", data)
         store.save_settings("i1", { "shape" => "square", "square_x" => 12.0, "finish" => "dnf" })
-        get "/share-cards/i1/course-map"
+        get "/activities/i1/course-map"
 
         page = Nokogiri::HTML(response.body)
         expect(page.at_css("h1").text).to eq("Ironman 70.3 Boise – Bike")
@@ -51,29 +56,29 @@ RSpec.describe "Admin course maps", type: :request do
 
       it "says why there is no map" do
         store.ready("i1", data.merge("route" => [], "zwift_without_map" => true))
-        get "/share-cards/i1/course-map"
+        get "/activities/i1/course-map"
         expect(response.body).to include(words("no_world"))
         expect(response.body).not_to include("map-editor")
 
         store.ready("i1", data.merge("route" => []))
-        get "/share-cards/i1/course-map"
+        get "/activities/i1/course-map"
         expect(response.body).to include(words("no_gps"))
       end
 
       it "shows a failure, and gets the activity again" do
         store.failed("i1", "unavailable")
-        get "/share-cards/i1/course-map"
-        expect(response.body).to include(ERB::Util.html_escape(I18n.t("admin.share_cards.errors.unavailable")), 'action="/share-cards/i1/course-map/reload"')
+        get "/activities/i1/course-map"
+        expect(response.body).to include(ERB::Util.html_escape(I18n.t("admin.share_cards.errors.unavailable")), 'action="/activities/i1/course-map/reload"')
 
-        post "/share-cards/i1/course-map/reload"
-        expect(response).to redirect_to("/share-cards/i1/course-map")
+        post "/activities/i1/course-map/reload"
+        expect(response).to redirect_to("/activities/i1/course-map")
         expect(store.activity("i1")).to eq({})
       end
     end
 
     it "saves the changes only, and not in the settings of the card" do
       store.ready("i1", data)
-      patch "/share-cards/i1/course-map", params: { settings: { shape: "square", finish: "flag", square_zoom: "9", other: "x" } }
+      patch "/activities/i1/course-map", params: { settings: { shape: "square", finish: "flag", square_zoom: "9", other: "x" } }
 
       expect(response).to have_http_status(:no_content)
       expect(store.settings("i1")).to eq("shape" => "square", "square_zoom" => 2.0)
@@ -95,7 +100,7 @@ RSpec.describe "Admin course maps", type: :request do
       it "gives the preview, and the map that the page moves" do
         answer_with("jpeg")
         { "preview" => "landscape", "layer" => "square" }.each do |part, shape|
-          get "/share-cards/i1/course-map/#{part}/#{shape}", params: { settings: { finish: "dnf" } }
+          get "/activities/i1/course-map/#{part}/#{shape}", params: { settings: { finish: "dnf" } }
 
           expect(CourseMapRenderJob).to have_received(:perform_async).with("i1", shape, hash_including("finish" => "dnf", "shape" => shape), anything, "#{shape}-#{part}", part)
           expect([ response.body, response.media_type ]).to eq([ "jpeg", "image/jpeg" ])
@@ -104,17 +109,17 @@ RSpec.describe "Admin course maps", type: :request do
 
       it "gives an error status to an <img>" do
         answer_with(nil)
-        get "/share-cards/i1/course-map/preview/square"
+        get "/activities/i1/course-map/preview/square"
         expect(response).to have_http_status(:gateway_timeout)
 
         answer_with("failed")
-        get "/share-cards/i1/course-map/preview/square"
+        get "/activities/i1/course-map/preview/square"
         expect(response).to have_http_status(:bad_gateway)
       end
 
       it "downloads the full size of the current shape" do
         answer_with("png")
-        post "/share-cards/i1/course-map/download", params: { settings: { shape: "square" } }
+        post "/activities/i1/course-map/download", params: { settings: { shape: "square" } }
 
         expect(CourseMapRenderJob).to have_received(:perform_async).with("i1", "square", anything, anything, "square-export", "export")
         expect(response.body).to eq("png")
@@ -123,9 +128,9 @@ RSpec.describe "Admin course maps", type: :request do
 
       it "goes back to the editor with a message when there is no image" do
         answer_with(nil)
-        post "/share-cards/i1/course-map/download"
+        post "/activities/i1/course-map/download"
 
-        expect(response).to redirect_to("/share-cards/i1/course-map")
+        expect(response).to redirect_to("/activities/i1/course-map")
         expect(flash[:alert]).to eq(I18n.t("admin.share_cards.show.render_failed"))
       end
 
@@ -139,7 +144,7 @@ RSpec.describe "Admin course maps", type: :request do
         end
 
         it "fills in a tile on the Images page, and publishes nothing" do
-          post "/share-cards/i1/course-map/draft", params: { settings: { finish: "dnf" } }
+          post "/activities/i1/course-map/draft", params: { settings: { finish: "dnf" } }
 
           id = response.location[/\?file=(\h{32})\z/, 1]
           expect(StagedUpload.new.fetch(id)).to include(upload_id: "up1", content_type: "image/png", title: "Ironman 70.3 Boise – Bike course map", alt: a_string_including("DNF"))
@@ -160,12 +165,12 @@ RSpec.describe "Admin course maps", type: :request do
 
         it "goes back to the editor with a message when Contentful fails or has no configuration" do
           allow(contentful).to receive(:create_upload).and_raise(Net::ReadTimeout)
-          post "/share-cards/i1/course-map/draft"
-          expect(response).to redirect_to("/share-cards/i1/course-map")
+          post "/activities/i1/course-map/draft"
+          expect(response).to redirect_to("/activities/i1/course-map")
           expect(flash[:alert]).to eq(I18n.t("admin.contentful_uploads.files.upload_refused"))
 
           allow(ContentfulManagement).to receive(:configured?).and_return(false)
-          post "/share-cards/i1/course-map/draft"
+          post "/activities/i1/course-map/draft"
           expect(flash[:alert]).to eq(I18n.t("admin.contentful_uploads.flash.unconfigured"))
         end
 

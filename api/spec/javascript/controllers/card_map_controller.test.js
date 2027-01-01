@@ -44,6 +44,16 @@ describe("card-map", () => {
     expect(controller.layerTarget.hidden).toBe(false);
   });
 
+  it("puts a layer with more pixels at the same size on the page", () => {
+    const image = document.createElement("img");
+    Object.defineProperties(image, { naturalWidth: { value: 3240 }, naturalHeight: { value: 2715 } });
+    controller.layer = { image, view: controller.view };
+    controller.draw();
+
+    expect(controller.mapHeight).toBe(810);
+    expect(image.style.width).toBe("1080px");
+  });
+
   it("does nothing for a click with no move", () => {
     controller.grab(pointer(1, 1));
     controller.drop(pointer(1, 1));

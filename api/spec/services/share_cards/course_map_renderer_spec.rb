@@ -17,22 +17,34 @@ RSpec.describe CourseMapRenderer do
 
   def size(bytes) = Vips::Image.new_from_buffer(bytes, "").then { |image| [ image.width, image.height ] }
 
-  it "makes the three images in their sizes, and keeps the base map of the export out of Redis" do
-    expect(size(renderer("landscape").preview)).to eq([ 1080, 810 ])
-    expect(size(renderer("square").layer)).to eq([ 2160, 2080 ])
+  it "makes the three images in their sizes, and keeps no base map in Redis" do
+    expect(size(renderer("landscape").preview)).to eq([ 1920, 1440 ])
+    expect(size(renderer("square").layer)).to eq([ 3240, 3120 ])
     expect(size(renderer("landscape").export)).to eq([ 2560, 1920 ])
     expect(size(renderer("square").export)).to eq([ 2560, 2560 ])
-    expect(frames.map { |_, options| options[:cache] }).to eq([ true, true, false, false ])
+    expect(frames.map { |_, options| options[:cache] }).to all(be(false))
     expect(described_class.export_size("landscape")).to eq([ 2560, 1920 ])
   end
 
-  it "draws the line and the dots at the same share of the map in each size" do
-    small = Vips::Image.new_from_buffer(renderer("square").preview, "")
-    large = Vips::Image.new_from_buffer(renderer("square").export, "")
-    [ [ 300, 400 ], [ 318, 400 ], [ 300, 430 ] ].each do |x, y|
-      factor = 2560 / 1080.0
-      expect(large.getpoint((x * factor).round, (y * factor).round)).to match(small.getpoint(x, y).map { |value| be_within(25).of(value) })
+  # ⚠️ Mapbox puts other labels on a map of another size.
+  it "asks for the same map for the preview, for the center of the layer, and for the export" do
+    %i[preview layer export].each { |part| renderer("square").public_send(part) }
+    preview, center, bleed, export = frames.map(&:first)
+    expect([ preview, center ]).to all(eq(export))
+    expect(bleed).to have_attributes(width: 1080, bleed_x: 540)
+    expect(frames.map { |_, options| options[:labels] }).to eq([ true, true, false, true ])
+  end
+
+  it "draws the line and the dots at the same place in each image" do
+    images = { preview: [ 0, 0, 1920 / 1080.0 ], layer: [ 540, 500, 1.5 ], export: [ 0, 0, 2560 / 1080.0 ] }.transform_values.with_index do |(left, top, factor), index|
+      image = Vips::Image.new_from_buffer(renderer("square").public_send(%i[preview layer export][index]), "")
+      ->(x, y) { image.getpoint(((x + left) * factor).round, ((y + top) * factor).round) }
     end
+    # The center of a dot, its edge, and a point that is not on it.
+    [ [ 300, 400 ], [ 303, 400 ], [ 330, 400 ] ].each do |x, y|
+      expect(images.values.map { |at| at.call(x, y) }).to all(match(images[:export].call(x, y).map { |value| be_within(30).of(value) }))
+    end
+    expect(images[:export].call(330, 400)).to eq([ 0, 0, 0 ])
   end
 
   # ⚠️ A hidden part must not reach the map.

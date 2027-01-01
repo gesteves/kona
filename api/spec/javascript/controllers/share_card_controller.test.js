@@ -14,7 +14,7 @@ const page = `
     <div data-share-card-target="preview" data-state="loading" data-format="story">
       <img src="/story" data-share-card-target="image" data-action="load->share-card#loaded error->share-card#failed">
       <button data-action="share-card#retry"></button>
-      <form action="/share-cards/i1/post/story?old=1" data-share-card-target="compose"></form>
+      <form action="/activities/i1/post/story?old=1" data-share-card-target="compose"></form>
     </div>
     <div data-share-card-target="preview" data-state="loading" data-format="post" hidden>
       <img src="/post" data-share-card-target="image" data-action="load->share-card#loaded error->share-card#failed">
@@ -45,7 +45,7 @@ describe("share-card", () => {
     // A course map has no switch.
     expect(document.querySelectorAll("[data-map-off]").length).toBe(0);
     // ⚠️ Without this, the social post gets the card from before the edit.
-    expect(document.querySelector("form").action).toMatch(/\/share-cards\/i1\/post\/story\?a=1$/);
+    expect(document.querySelector("form").action).toMatch(/\/activities\/i1\/post\/story\?a=1$/);
   });
 
   it("lets the owner share the card only while its image is ready", () => {
