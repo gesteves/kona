@@ -9,7 +9,7 @@
 # ⚠️ The build needs WEBAWESOME_NPM_TOKEN — the admin UI's Web Awesome Pro package comes from a
 # private registry. CI passes it with `flyctl deploy --build-secret`.
 
-ARG RUBY_VERSION=4.0.10
+ARG RUBY_VERSION=4.1.0
 # ⚠️ Keep this the same as .nvmrc. CI and local development read that file.
 ARG NODE_VERSION=26
 
