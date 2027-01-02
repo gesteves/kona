@@ -12,7 +12,7 @@ const PHOTO = "[data-social-story-target='photo']";
  */
 export default class extends Controller {
   static targets = [
-    "fileInput", "photos", "photo", "template", "submit", "label", "summary", "count", "dialog", "dialogText",
+    "fileInput", "photos", "photo", "comment", "template", "submit", "label", "summary", "count", "dialog", "dialogText",
     "schedule", "scheduleFields", "date", "time", "timeZone",
   ];
   static values = { uploadUrl: String, max: Number, account: String };
@@ -38,7 +38,7 @@ export default class extends Controller {
 
     // ⚠️ A Web Awesome control has no `value` and no `checked` before the browser upgrades it.
     Promise.all(
-      ["wa-radio-group", "wa-date-input", "wa-time-input", "wa-file-input"].map((tag) => customElements.whenDefined(tag))
+      ["wa-radio-group", "wa-date-input", "wa-time-input", "wa-file-input", "wa-textarea"].map((tag) => customElements.whenDefined(tag))
     ).then(() => {
       if (!this.element.isConnected) return;
       this.pictures.dropUnfinished();
@@ -62,9 +62,17 @@ export default class extends Controller {
     this.fileInputTarget.disabled = count >= this.maxValue;
     this.fileInputTarget.hidden = count >= this.maxValue;
     this.countTarget.textContent = t(this.words, "count", { count, limit: this.maxValue });
-    this.summaryTarget.textContent = count ? t(this.words, "summary", { count }) : t(this.words, "summary_empty");
+    this.summaryTarget.textContent = this.summary;
     this.labelTarget.textContent = this.fields.label;
     this.submitTarget.disabled = count === 0 || this.pictures.uploading || this.fields.incomplete;
+  }
+
+  /** @returns {string} How many stories and comments go out. ⚠️ Each form is a complete sentence. */
+  get summary() {
+    const count = this.photoTargets.length;
+    const comments = this.commentTargets.filter((field) => field.value?.trim()).length;
+    const key = count === 0 ? "summary_empty" : ["summary", "summary_comment"][comments] ?? "summary_comments";
+    return t(this.words, key, { count, comments });
   }
 
   /** Uploads each file that the owner picked, up to the free places. */

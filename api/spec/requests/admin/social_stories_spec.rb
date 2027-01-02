@@ -98,10 +98,24 @@ RSpec.describe "Admin Instagram stories", type: :request do
         expect(response).to redirect_to("/social?type=story")
         expect(flash[:notice]).to eq(I18n.t("admin.social.stories.sent"))
         expect(InstagramStoriesPostJob.jobs.map { |job| job["args"] }).to eq([ [ [
-          { "key" => "#{key}-0", "photo" => photos[0], "zoom" => 1.5, "x" => 0.1, "y" => -0.2 },
-          { "key" => "#{key}-1", "photo" => photos[1], "zoom" => 1.5, "x" => 0.1, "y" => -0.2 }
+          { "key" => "#{key}-0", "photo" => photos[0], "zoom" => 1.5, "x" => 0.1, "y" => -0.2, "comment" => nil },
+          { "key" => "#{key}-1", "photo" => photos[1], "zoom" => 1.5, "x" => 0.1, "y" => -0.2, "comment" => nil }
         ] ] ])
         expect($redis.ttl("social:photo:#{photos[1]}")).to be > 60.hours.to_i
+      end
+
+      it "sends the comment of each photo as the owner typed it" do
+        submit(stories: [ story(photos[0]).merge(comment: " Up early,\r\n@friend \"hi\" "), story(photos[1]).merge(comment: " ") ])
+
+        expect(InstagramStoriesPostJob.jobs.first["args"][0].pluck("comment")).to eq([ "Up early,\n@friend \"hi\"", nil ])
+      end
+
+      it "refuses a comment that is too long, and keeps it" do
+        comment = "a" * (StoryDraft::MAX_COMMENT + 1)
+        submit(stories: [ story(photos[0]).merge(comment: comment) ])
+
+        expect(response.body).to include(body_words("admin.social.stories.errors.long_comment", count: StoryDraft::MAX_COMMENT), %(name="stories[][comment]" value="#{comment}"))
+        expect(InstagramStoriesPostJob.jobs).to be_empty
       end
 
       it "posts one time for a double submit, and refuses a key with a wrong shape" do

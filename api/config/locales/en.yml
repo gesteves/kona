@@ -710,7 +710,10 @@ en:
         photos: "Photos"
         drop: "Drop photos here"
         choose: "Choose photos"
-        move_hint: "Drag a photo to move it in its frame. Pinch to zoom."
+        move_hint: "Drag a photo to move it in its frame. Pinch to zoom. Comments are visible to everyone."
+        add_comment: "Add a comment"
+        # The accessible name of the comment field of a photo.
+        comment: "Comment on this photo"
         framing: "Framing"
         fit: "Fit"
         fill: "Fill"
@@ -723,6 +726,7 @@ en:
         scheduled: "Scheduled your Instagram story for %{at}."
         errors:
           empty: "Add a photo first."
+          long_comment: "A comment can have up to %{count} characters."
           too_many: "You can post up to %{count} photos at a time."
       # The line of a network whose account gives no name.
       account:
@@ -920,6 +924,11 @@ en:
         summary:
           one: "1 story to Instagram"
           other: "%{count} stories to Instagram"
+        summary_comment:
+          one: "1 story and 1 comment to Instagram"
+          other: "%{count} stories and 1 comment to Instagram"
+        # Two or more comments, thus also two or more stories.
+        summary_comments: "%{count} stories and %{comments} comments to Instagram"
         summary_empty: "Add a photo first."
         submit_unreachable: "Lost the connection, and your story may have gone out. Check Instagram before you try again."
         too_many_photos: "You can add up to %{limit} photos. The rest weren't added."

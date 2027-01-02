@@ -1,5 +1,5 @@
 <%# The Story form: the photos, how each one sits in its 9:16 frame, and the schedule. A story is only an
-    image, thus there are no words, link, or alt text here. %>
+    image, thus there is no link and no alt text here. The comment of a photo goes on its story. %>
 <%= form_with url: social_story_path, method: :post,
               class: "social-story", html: { style: "--story-blur: #{StoryImage::BLUR}" },
               data: { controller: "social-story",

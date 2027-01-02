@@ -11,11 +11,11 @@ RSpec.describe Instagram do
     InstagramCredentials.store_account(access_token: "a-token", expires_in: 60.days.to_i, user_id: "17841", username: "me")
   end
 
-  it "asks for the two permissions that a story needs" do
+  it "asks for the permissions that a story and its comment need" do
     url = service.authorization_url("a-state", redirect_uri: "https://admin.example.test/callback")
 
     expect(url).to start_with("https://www.instagram.com/oauth/authorize?client_id=app-id")
-    expect(url).to include("scope=instagram_business_basic%2Cinstagram_business_content_publish", "state=a-state")
+    expect(url).to include("scope=instagram_business_basic%2Cinstagram_business_content_publish%2Cinstagram_business_manage_comments", "state=a-state")
   end
 
   # ⚠️ Instagram names the id for a post `user_id`, and Threads names it `id`.
@@ -74,10 +74,10 @@ RSpec.describe Instagram do
       expect(HTTParty).to have_received(:post).with(anything, hash_including(headers: { "Authorization" => "Bearer a-token" }, timeout: described_class::REQUEST_TIMEOUT)).twice
     end
 
-    it "posts one story for one key" do
+    it "posts one story for one key, and gives its id each time" do
       stub_meta("FINISHED")
-      2.times { post! }
 
+      expect(Array.new(2) { post! }).to eq(%w[story story])
       expect(paths).to eq(%w[17841/media 17841/media_publish])
     end
 
@@ -95,8 +95,7 @@ RSpec.describe Instagram do
     it "does not publish again a container that Instagram published" do
       stub_meta("FINISHED", "PUBLISHED", publish: http_response("", success: false, code: 504))
       expect { post! }.to raise_error(/504/)
-      post!
-      post!
+      expect(Array.new(2) { post! }).to eq([ nil, nil ])
 
       expect(paths).to eq(%w[17841/media 17841/media_publish])
     end
@@ -125,6 +124,46 @@ RSpec.describe Instagram do
       allow(HTTParty).to receive(:post).and_return(http_response("<html>", success: false, code: 502))
 
       expect { post! }.to raise_error(RuntimeError, /502/)
+    end
+  end
+
+  describe "#post_comment!" do
+    before { connect! }
+
+    def comment! = service.post_comment!(story_id: "story", message: "Hi & bye", idempotency_key: "key")
+
+    def stub_answer(...) = allow(HTTParty).to receive(:post).and_return(http_response(...))
+
+    it "posts one comment for one key" do
+      stub_answer({ id: "comment" })
+      2.times { comment! }
+
+      expect(HTTParty).to have_received(:post).once.with("#{described_class::API_URL}/story/comments", hash_including(body: { message: "Hi & bye" }))
+    end
+
+    it "lets the job try again after a refusal, and gives the error of Meta" do
+      stub_answer({ error: { code: 100, message: "Unsupported" } }, success: false, code: 400)
+      expect { comment! }.to raise_error(described_class::RefusedError, /Unsupported/)
+
+      stub_answer({ id: "comment" })
+      comment!
+      expect(HTTParty).to have_received(:post).twice
+    end
+
+    # ⚠️ Without this, a lost answer gives two public comments.
+    it "does not try again when the comment can be public already" do
+      [ -> { raise Net::ReadTimeout }, -> { http_response("", success: false, code: 504) } ].each_with_index do |answer, index|
+        allow(HTTParty).to receive(:post) { answer.call }
+        expect { service.post_comment!(story_id: "story", message: "Hi", idempotency_key: "k#{index}") }.to raise_error(PermanentError, /public already/)
+      end
+    end
+
+    it "fails for good with no account, and with a token that Instagram refuses" do
+      stub_answer({ error: { code: 190, message: "Invalid token" } }, success: false, code: 400)
+      expect { comment! }.to raise_error(PermanentError, /Invalid token/)
+
+      InstagramCredentials.clear
+      expect { described_class.new.post_comment!(story_id: "story", message: "Hi", idempotency_key: "key") }.to raise_error(PermanentError, /not connected/)
     end
   end
 end

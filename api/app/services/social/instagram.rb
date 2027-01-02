@@ -1,5 +1,5 @@
 # Connects an Instagram account, keeps its token alive (refer to MetaAccount), and posts an image to
-# its story.
+# its story, and a comment on that story.
 #
 # ⚠️ The account must be a Business or a Creator account, and the Meta app must list it. The API has no
 # access to a personal account.
@@ -24,7 +24,7 @@ class Instagram < ApplicationService
 
   # ⚠️ A change here needs a new authorization by the owner, because a token keeps the permissions
   # that made it.
-  SCOPES = "instagram_business_basic,instagram_business_content_publish".freeze
+  SCOPES = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_comments".freeze
 
   # How long the id of a container and the mark of a published story stay in Redis. ⚠️ It is longer
   # than the retry window of InstagramStoriesPostJob. A shorter TTL lets a late retry post the story again.
@@ -37,24 +37,26 @@ class Instagram < ApplicationService
   # The code of Meta for a token that it refuses.
   AUTH_ERROR = 190
 
+  # A call that Meta refused with a 4xx, thus it changed nothing.
+  class RefusedError < RuntimeError; end
+
   # Publishes one image to the story, in the two steps that Meta needs: it makes a media container,
   # then it publishes that container.
   #
   # ⚠️ `idempotency_key` is what makes a retry safe, because Meta gives no header for that. Redis keeps
   # the id of the container below it, thus a retry publishes the same container.
   #
-  # A story of the API takes no alt text and no caption.
+  # A story of the API takes no alt text and no caption. Refer to #post_comment! for its comment.
   # @param image_url [String] A JPEG of 9:16. Meta GETs it, thus it must be public.
   # @param idempotency_key [String] A value that is the same for each attempt.
-  # @return [void]
+  # @return [String, nil] The id of the story, or nil when the answer to the publish did not arrive.
   # @raise [PermanentError] When no usable account is connected, or when Meta refuses the token.
   # @raise [RuntimeError] At each other failure, thus the job does the work again.
   def post_story!(image_url:, idempotency_key:)
-    raise PermanentError, "Instagram is not connected" unless connected?
-    raise PermanentError, "The Instagram token expired; connect the account again" if expired?
+    check_account!
 
     published = "instagram:published:#{idempotency_key}"
-    return if $redis.exists?(published)
+    return $redis.get(published).presence if $redis.exists?(published)
 
     stored = "instagram:container:#{idempotency_key}"
     container = $redis.get(stored).presence
@@ -65,13 +67,50 @@ class Instagram < ApplicationService
 
     # ⚠️ A container that is already PUBLISHED is a success: the answer to the attempt that published
     # it did not arrive. A second publish would fail or post again.
-    publish(container) unless wait_for(container, stored) == "PUBLISHED"
-    $redis.set(published, "1", ex: STATE_TTL)
+    story_id = publish(container) unless wait_for(container, stored) == "PUBLISHED"
+    $redis.set(published, story_id.to_s, ex: STATE_TTL)
     $redis.del(stored)
+    story_id
+  end
+
+  # Posts a public comment on a story of the account.
+  #
+  # ⚠️ Meta gives no idempotency key and no method to find a comment of a story. Thus the mark goes in
+  # Redis BEFORE the call, and only a clear refusal removes it. After a lost answer, a second attempt
+  # could post the comment two times.
+  # ⚠️ The documents of Meta do not say if a story takes a comment.
+  # @param story_id [String] The id from #post_story!.
+  # @param message [String]
+  # @param idempotency_key [String] A value that is the same for each attempt.
+  # @return [void]
+  # @raise [PermanentError] When no usable account is connected, when Meta refuses the token, and when
+  #   the comment can be public already.
+  # @raise [RefusedError] When Meta refuses the comment, thus the job can try again.
+  def post_comment!(story_id:, message:, idempotency_key:)
+    check_account!
+
+    mark = "instagram:comment:#{idempotency_key}"
+    return unless $redis.set(mark, "1", nx: true, ex: STATE_TTL)
+
+    begin
+      call(:post, "#{story_id}/comments", body: { message: message })
+    rescue RefusedError, PermanentError
+      $redis.del(mark)
+      raise
+    rescue StandardError => e
+      raise PermanentError, "The comment on the Instagram story #{story_id} can be public already: #{e.message}"
+    end
     nil
   end
 
   private
+
+  # @return [void]
+  # @raise [PermanentError] When no account can take a post.
+  def check_account!
+    raise PermanentError, "Instagram is not connected" unless connected?
+    raise PermanentError, "The Instagram token expired; connect the account again" if expired?
+  end
 
   # @return [String] The id of the new container.
   def create_story(image_url)
@@ -101,9 +140,9 @@ class Instagram < ApplicationService
     raise "The Instagram container #{container} is still not ready"
   end
 
-  # @return [void]
+  # @return [String, nil] The id of the story.
   def publish(container)
-    call(:post, "#{@credentials.user_id}/media_publish", body: { creation_id: container })
+    call(:post, "#{@credentials.user_id}/media_publish", body: { creation_id: container })[:id].presence
   end
 
   # Calls the API with the token of the account.
@@ -112,6 +151,7 @@ class Instagram < ApplicationService
   # @param options [Hash] The options that go to HTTParty.
   # @return [Hash] The parsed body.
   # @raise [PermanentError] When Meta refuses the token.
+  # @raise [RefusedError] At each other 4xx.
   # @raise [RuntimeError] At each other error.
   def call(method, path, **options)
     response = HTTParty.public_send(method, "#{API_URL}/#{path}",
@@ -121,6 +161,7 @@ class Instagram < ApplicationService
 
     error = "Instagram refused #{method.upcase} #{path}: #{error_message(response)}"
     raise PermanentError, error if auth_error?(response)
+    raise RefusedError, error if response.code.between?(400, 499)
 
     raise error
   end

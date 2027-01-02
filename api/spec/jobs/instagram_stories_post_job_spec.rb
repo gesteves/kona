@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe InstagramStoriesPostJob do
-  let(:instagram) { instance_double(Instagram, post_story!: nil) }
+  let(:instagram) { instance_double(Instagram, post_story!: "story-id") }
   let(:photos) { Array.new(2) { SocialPhotos.new.store(image: "photo", width: 4, height: 3) } }
   let(:stories) do
     photos.each_with_index.map { |id, index| { "key" => "k-#{index}", "photo" => id, "zoom" => 1.5, "x" => 0.1, "y" => nil } }
@@ -9,6 +9,7 @@ RSpec.describe InstagramStoriesPostJob do
 
   before do
     described_class.jobs.clear
+    InstagramCommentJob.jobs.clear
     allow(Instagram).to receive(:new).and_return(instagram)
     allow(StoryImage).to receive(:render).and_return("story jpeg")
     stub_env("API_HOST" => "api.example.test")
@@ -31,6 +32,21 @@ RSpec.describe InstagramStoriesPostJob do
     expect { described_class.new.perform(stories) }.to raise_error("down")
 
     expect(described_class.jobs).to be_empty
+  end
+
+  it "adds the job of the comment of a story that has one" do
+    described_class.new.perform([ stories[0].merge("comment" => "Hi"), stories[1].merge("comment" => nil) ])
+    described_class.new.perform(stories, 1)
+
+    expect(InstagramCommentJob.jobs.map { |job| job["args"] }).to eq([ [ "story-id", "Hi", "k-0" ] ])
+  end
+
+  it "goes to the next story with no comment when Meta gave no id" do
+    allow(instagram).to receive(:post_story!).and_return(nil)
+    described_class.new.perform([ stories[0].merge("comment" => "Hi"), stories[1] ])
+
+    expect(InstagramCommentJob.jobs).to be_empty
+    expect(described_class.jobs.size).to eq(1)
   end
 
   it "fails for good when the photo is gone" do
