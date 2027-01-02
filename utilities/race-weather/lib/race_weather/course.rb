@@ -1,15 +1,15 @@
 module RaceWeather
   # Reads a GPX course, and gives the time of each part of it at an even speed. It also sorts each
-  # leg by its wind, with the rule of the headwind in the api activity description. This file uses
+  # leg by its wind, with the rule of the headwind in the backend activity description. This file uses
   # the standard library only, thus spec/race_weather_check.rb can run it with no bundle.
   module Course
     extend self
 
     EARTH_RADIUS_METERS = 6_371_000.0
-    # The length of one leg of the wind measurement, as in the api.
+    # The length of one leg of the wind measurement, as in the backend.
     LEG_METERS = 50
     # The least wind component, in km/h, for a leg with a headwind, a tailwind, or a crosswind. The
-    # api uses this value for the headwind.
+    # backend uses this value for the headwind.
     WIND_MIN_KPH = 8
     WIND_KINDS = %i[headwind crosswind tailwind light].freeze
 
@@ -56,7 +56,7 @@ module RaceWeather
     # @param bearing [Float] The direction of travel.
     # @return [Symbol] :headwind, :tailwind, or :crosswind when that component is WIND_MIN_KPH or
     #   more, otherwise :light. A headwind or a tailwind wins against a crosswind, thus the headwind
-    #   share is the same as in the api.
+    #   share is the same as in the backend.
     def wind_kind(kph, from_degrees, bearing)
       radians = (from_degrees - bearing) * Math::PI / 180
       ahead = kph * Math.cos(radians)

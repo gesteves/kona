@@ -333,7 +333,7 @@ RSpec.describe Contentful do
 
     before { stub_image_host('images.example.com') }
 
-    # Only the host changes. The Contentful path IS the R2 key that the api writes at, thus a
+    # Only the host changes. The Contentful path IS the R2 key that the backend writes at, thus a
     # change to the path here would make each image on the site 404.
     it 'swaps the host and keeps the path verbatim' do
       item = transform(:rewrite_image_urls, { url: 'https://images.ctfassets.net/space/asset-1/token/a.jpg' })
@@ -363,7 +363,7 @@ RSpec.describe Contentful do
     # ⚠️ Contentful serves some *image* assets from downloads.ctfassets.net. The two hosts are not
     # images and files. If the code matches only images.ctfassets.net, those assets go to
     # Contentful for all time, with no message, and the mirror exists to stop that. The
-    # AssetMirror of the api uses the same path as its key, and that path is the same on both
+    # AssetMirror of the backend uses the same path as its key, and that path is the same on both
     # hosts.
     it 'rewrites every ctfassets host' do
       %w[images downloads assets].each do |sub|

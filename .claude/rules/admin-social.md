@@ -1,18 +1,18 @@
 ---
 paths:
-  - "api/app/**/*social*"
-  - "api/app/**/*scheduled_post*"
-  - "api/app/**/*mention*"
-  - "api/app/**/*story*"
-  - "api/app/**/*stories*"
-  - "api/app/javascript/lib/{pointer_grip,schedule_fields}.js"
-  - "api/app/views/admin/social/**"
-  - "api/app/services/social/{bluesky,mastodon,threads,open_graph}.rb"
-  - "api/app/jobs/*_post_job.rb"
-  - "api/spec/**/*social*"
-  - "api/spec/**/*scheduled_post*"
-  - "api/spec/**/*mention*"
-  - "api/spec/jobs/*_post_job_spec.rb"
+  - "backend/app/**/*social*"
+  - "backend/app/**/*scheduled_post*"
+  - "backend/app/**/*mention*"
+  - "backend/app/**/*story*"
+  - "backend/app/**/*stories*"
+  - "backend/app/javascript/lib/{pointer_grip,schedule_fields}.js"
+  - "backend/app/views/admin/social/**"
+  - "backend/app/services/social/{bluesky,mastodon,threads,open_graph}.rb"
+  - "backend/app/jobs/*_post_job.rb"
+  - "backend/spec/**/*social*"
+  - "backend/spec/**/*scheduled_post*"
+  - "backend/spec/**/*mention*"
+  - "backend/spec/jobs/*_post_job_spec.rb"
 ---
 <!-- Last audited: 2026-12-12 -->
 

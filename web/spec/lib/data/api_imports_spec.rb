@@ -3,7 +3,7 @@ require 'tmpdir'
 require File.expand_path('../../../lib/data/api_imports', __dir__)
 
 # The icon import stops the build on purpose: each page needs the icons. These examples test the
-# retries, which cover a cold start of the api, and the raise after them.
+# retries, which cover a cold start of the backend, and the raise after them.
 RSpec.describe ApiImports do
   around do |example|
     Dir.mktmpdir do |dir|
@@ -41,7 +41,7 @@ RSpec.describe ApiImports do
       expect(written.dig('classic', 'light').map { |icon| icon['id'] }).to eq(%w[eye bars])
     end
 
-    # ⚠️ The api machines stop by themselves, thus the first request of a build can fail while the
+    # ⚠️ The backend machines stop by themselves, thus the first request of a build can fail while the
     # origin starts.
     it 'tries a failed group again after a wait' do
       allow(HTTParty).to receive(:post).and_return(response({}, code: 503), response(icons_body('eye', 'bars')))
@@ -60,14 +60,14 @@ RSpec.describe ApiImports do
       expect(File).not_to exist('data/icons.json')
     end
 
-    it 'raises when the api gives no icons, and writes no file' do
+    it 'raises when the backend gives no icons, and writes no file' do
       allow(HTTParty).to receive(:post).and_return(response({}))
 
       expect { described_class.icons }.to raise_error(/returned no icons/)
       expect(File).not_to exist('data/icons.json')
     end
 
-    it 'raises with no api URL, and makes no request' do
+    it 'raises with no backend URL, and makes no request' do
       stub_env('KONA_API_URL' => nil)
       allow(HTTParty).to receive(:post)
 

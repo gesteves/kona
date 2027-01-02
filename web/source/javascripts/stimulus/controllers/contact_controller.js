@@ -15,7 +15,7 @@ const RATE_LIMIT_MESSAGE =
  * instead of a navigation.
  *
  * With a sitekey in the configuration, it also renders a Cloudflare Turnstile widget and sends its
- * token. The API checks that token on the server, on the JavaScript path. connect and disconnect
+ * token. The backend checks that token on the server, on the JavaScript path. connect and disconnect
  * control the life of the widget, and lib/turnstile.js loads its script.
  */
 export default class extends Controller {
@@ -80,7 +80,7 @@ export default class extends Controller {
     this.abortController = new AbortController();
     this.setSubmitting(true);
 
-    // This uses the same encoding as the native POST with no JavaScript, thus the API reads both
+    // This uses the same encoding as the native POST with no JavaScript, thus the backend reads both
     // in the same way. With the explicit render, the Turnstile token is not in a hidden field.
     // Thus the code adds it here.
     const body = new URLSearchParams(new FormData(form));
@@ -95,7 +95,7 @@ export default class extends Controller {
         body,
         signal: this.abortController.signal,
       });
-      // A 422 means that the API refuses the input, and it is not a failure. The general message
+      // A 422 means that the backend refuses the input, and it is not a failure. The general message
       // would be incorrect, because the same input fails in the same way. The form keeps its
       // content, thus the visitor can correct the field.
       if (response.status === 422) {
@@ -103,7 +103,7 @@ export default class extends Controller {
         sendNotification(await this.errorMessage(response), 'error');
         return;
       }
-      // The API permits a few messages each hour from one visitor. "Try again" is the one thing
+      // The backend permits a few messages each hour from one visitor. "Try again" is the one thing
       // that does not help here, thus the message says what to do.
       if (response.status === 429) {
         this.resetTurnstile();
@@ -127,7 +127,7 @@ export default class extends Controller {
   }
 
   /**
-   * The validation message from the API. If the body does not have the JSON shape that this code
+   * The validation message from the backend. If the body does not have the JSON shape that this code
    * needs, it gives the general message.
    * @param {Response} response A 422 response.
    * @returns {Promise<string>}

@@ -5,7 +5,7 @@
 // ⚠️ A new entry also needs an exclusion in the Cache Rule of the zone. Refer to
 // docs/cloudflare.md.
 
-/** The widget fragments of the api. The path after the prefix goes to the origin with no change. */
+/** The widget fragments of the backend. The path after the prefix goes to the origin with no change. */
 export const WIDGETS_PREFIX = '/widgets/';
 
 /**

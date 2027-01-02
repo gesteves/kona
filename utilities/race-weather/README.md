@@ -6,13 +6,13 @@ a race on Sunday, August 15, 2027, it gives August 15 in each of the 5 years bef
 With `--match weekday`, it gives the closest date with the weekday of the race. For the same race,
 these are the Sundays Aug 16 2026, Aug 17 2025, Aug 18 2024, Aug 13 2023, and Aug 14 2022.
 
-It runs on your own machine only. Nothing in `web/` or `api/` depends on it.
+It runs on your own machine only. Nothing in `web/` or `backend/` depends on it.
 
 ## Running it
 
 ```bash
 cd utilities/race-weather
-cp .env.example .env   # then fill in the keys; api/.env has the same ones
+cp .env.example .env   # then fill in the keys; backend/.env has the same ones
 bundle install
 bundle exec bin/race-weather "Great Falls, Montana" "August 15, 2027"
 bundle exec bin/race-weather "Great Falls, Montana" 2027-08-15 --units metric --years 3
@@ -54,7 +54,7 @@ The start is a local time at the course. The tool gets one WeatherKit call each 
 course. A loop or an out-and-back gets fewer calls, because two points in the same cell of about
 1 km share one call.
 
-The wind of each leg of 50 m uses the rule of the headwind in the api activity description. The
+The wind of each leg of 50 m uses the rule of the headwind in the backend activity description. The
 head component is the wind speed × the cosine of the angle between the wind and the direction of
 travel. A leg has a headwind at 8 km/h (5 mph) or more, and a tailwind at −8 km/h or less. Each
 other leg has a crosswind when its side component is 8 km/h or more, and a light wind when it is
@@ -82,7 +82,7 @@ A cell with no data says `No data`. A date with no WeatherKit hours is left out 
 - **The AQI comes from one sensor.** The tool looks for sensors in a box of 15 km around the place,
   nearest first. It uses the first sensor that existed on the date and has 18 or more hourly
   readings that day. It applies the EPA humidity correction to each hour, and it changes the mean
-  into an AQI value. An hour whose correction is below zero is ignored, as in the api.
+  into an AQI value. An hour whose correction is below zero is ignored, as in the backend.
 - **The EPA math is in `utilities/aqi-map/lib/epa_aqi.rb`**, and this tool loads that file. Thus
   `utilities/` has one copy, and CI checks it. Do not copy it here.
 - **The sensor positions and the confidence values are those of today.** The PurpleAir history has

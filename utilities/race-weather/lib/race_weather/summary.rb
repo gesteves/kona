@@ -57,7 +57,7 @@ module RaceWeather
       message = client.messages.create(
         model: model,
         max_tokens: MAX_TOKENS,
-        # The low effort keeps the thinking short. The api makes its calls in the same way.
+        # The low effort keeps the thinking short. The backend makes its calls in the same way.
         output_config: { effort: :low },
         system_: PROMPT,
         messages: [{ role: 'user', content: hour_lines(hours) }],

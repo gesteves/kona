@@ -18,8 +18,8 @@
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Permissions-Policy: accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
   # ⚠️ Set this here and NOT in the dashboard (SSL/TLS -> Edge Certificates -> HSTS). With both,
-  # Cloudflare joins the two values into one header with a comma. The api host gets its own HSTS
-  # from the Rails `force_ssl` (api/config/environments/production.rb), thus www is the only host
+  # Cloudflare joins the two values into one header with a comma. The API host gets its own HSTS
+  # from the Rails `force_ssl` (backend/config/environments/production.rb), thus www is the only host
   # that needs this. Do not add `preload`: you cannot remove a host from the preload list.
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   # This is Report-Only, on purpose. Each violation appears in the browser console. Change this

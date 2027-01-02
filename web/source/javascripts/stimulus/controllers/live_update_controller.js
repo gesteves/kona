@@ -13,14 +13,14 @@ const MIN_REFETCH_MS = 60_000;
 const lastFetchAtByUrl = new Map();
 
 /**
- * Gets an HTML fragment that the api renders, and puts it in the page.
+ * Gets an HTML fragment that the backend renders, and puts it in the page.
  *
  * Three types of element run this controller, and two values show the type:
  * - `placeholder`: the skeleton on the web side. It has no real content, thus it always fetches,
  *   and it goes away on a failure.
  * - `static`: an element that the build renders with real content. It always fetches on connect,
  *   because the build content is older than any fragment. It keeps its content on a failure.
- * - Neither value: the api fragment. It fetches again only when its content is old, and it keeps
+ * - Neither value: the backend fragment. It fetches again only when its content is old, and it keeps
  *   its content on a failure.
  *
  * Refer to the HTML contract between the two apps in the root CLAUDE.md.
@@ -97,7 +97,7 @@ export default class extends Controller {
       if (markup.length > 0) {
         replaceElement(markup, this.element);
       } else {
-        // An empty body is the "no data" answer from the API. Thus the widget goes away for a
+        // An empty body is the "no data" answer from the backend. Thus the widget goes away for a
         // placeholder and for a fragment.
         this.element.remove();
       }

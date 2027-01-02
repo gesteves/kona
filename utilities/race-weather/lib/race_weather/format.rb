@@ -134,7 +134,7 @@ module RaceWeather
     end
 
     # @param aqi [Integer]
-    # @return [String] The EPA category. The words are the same as in the api.
+    # @return [String] The EPA category. The words are the same as in the backend.
     def aqi_category(aqi)
       case aqi
       when 0..50 then 'Good'

@@ -25,7 +25,7 @@ and it gives no message. Ask the owner before you run one.
   for the old URL. Never write a redirect in the code.
 - After a write to the taxonomy, run `rake redis:clear` in `web/`. The build caches the taxonomy for
   approximately one hour, and the next import otherwise gives the old data.
-- After a new assignment, run `rake standard_site:backfill` in `api/`, thus its records get the new
+- After a new assignment, run `rake standard_site:backfill` in `backend/`, thus its records get the new
   concept names.
 - ⚠️ A change to the structure has no fallback. Both apps need the taxonomy at build time and at
   request time. Thus do it as one cutover with the builds off. [`README.md`](README.md) has the

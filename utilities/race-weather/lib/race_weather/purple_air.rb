@@ -13,7 +13,7 @@ module RaceWeather
     PURPLE_AIR_API_URL = 'https://api.purpleair.com/v1'.freeze
     # The half width of the search box.
     SEARCH_KM = 15
-    # The same limit as the api and aqi-map. The history has no confidence, thus this is the value
+    # The same limit as the backend and aqi-map. The history has no confidence, thus this is the value
     # of today.
     MIN_CONFIDENCE = 50
     # The most sensors to try for one day, nearest first.
@@ -54,7 +54,7 @@ module RaceWeather
 
     # The 24-hour AQI from the nearest sensor that covers the day. The EPA correction applies to
     # each hour, and the AQI comes from the mean of the corrected values. An hour whose correction
-    # is below zero is ignored, as in the api.
+    # is below zero is ignored, as in the backend.
     # @param sensors [Array<Hash>] From #sensors.
     # @param from [Time] The start of the day.
     # @param to [Time] The end of the day.

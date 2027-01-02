@@ -5,11 +5,11 @@ paths:
   - "web/source/404.html.erb"
   - "web/lib/helpers/{article,markup,site}_helpers.rb"
   - "web/spec/lib/helpers/{markup,site}_helpers_spec.rb"
-  - "api/app/views/widgets/articles/**"
-  - "api/app/helpers/{articles,plausible}_helper.rb"
-  - "api/spec/contracts/article_click_contract_spec.rb"
-  - "api/spec/helpers/plausible_helper_spec.rb"
-  - "api/spec/requests/widgets/articles_trending_spec.rb"
+  - "backend/app/views/widgets/articles/**"
+  - "backend/app/helpers/{articles,plausible}_helper.rb"
+  - "backend/spec/contracts/article_click_contract_spec.rb"
+  - "backend/spec/helpers/plausible_helper_spec.rb"
+  - "backend/spec/requests/widgets/articles_trending_spec.rb"
 ---
 <!-- Last audited: 2026-12-12 -->
 

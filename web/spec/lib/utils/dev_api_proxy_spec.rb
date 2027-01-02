@@ -77,7 +77,7 @@ RSpec.describe DevApiProxy do
       expect(status).to eq(401)
     end
 
-    it 'answers an unreachable api with an empty 502' do
+    it 'answers an unreachable backend with an empty 502' do
       allow(HTTParty).to receive(:get).and_raise(Errno::ECONNREFUSED)
 
       status, _headers, body = proxy.call(env_for('/widgets/whoop'))
@@ -98,7 +98,7 @@ RSpec.describe DevApiProxy do
   end
 
   describe 'the contact form' do
-    it 'forwards the body and the visitor signal the api scores spam on' do
+    it 'forwards the body and the visitor signal the backend scores spam on' do
       expect(HTTParty).to receive(:post).with(
         'http://localhost:3000/api/contact',
         hash_including(

@@ -2,7 +2,7 @@ require "sanitize"
 
 module SiteHelpers
   # The public Cloudflare Turnstile sitekey for the contact form. It is blank if no one sets it.
-  # The site then does not render the widget and the api does not do the check.
+  # The site then does not render the widget and the backend does not do the check.
   # @return [String, nil]
   def turnstile_site_key
     ENV["TURNSTILE_SITE_KEY"]
@@ -87,13 +87,13 @@ module SiteHelpers
   end
 
   # The attributes for the outer tag of a live-update element. Put them in its opening tag. The
-  # api fragment that replaces the element has all of these but the placeholder flag. Refer to
-  # the web↔api contract in the root CLAUDE.md.
+  # backend fragment that replaces the element has all of these but the placeholder flag. Refer to
+  # the web↔backend contract in the root CLAUDE.md.
   # @param url [String] The same-origin widget endpoint.
   # @param placeholder [Boolean] True if this element is an empty skeleton with no real content.
   def live_update_attrs(url, placeholder: true)
     # The app always makes url as a same-origin path. It is never user input, thus it needs no
-    # escape. aria-busy shows that the skeleton still loads. The api fragment that replaces it
+    # escape. aria-busy shows that the skeleton still loads. The backend fragment that replaces it
     # does not have aria-busy, as it does not have the placeholder flag. Thus a screen reader
     # reads the change as "finished", and not as one nameless area in place of another.
     #
@@ -407,7 +407,7 @@ module SiteHelpers
 
   # The name of the Plausible goal for a click on a link into an article. ⚠️ The goal in the
   # dashboard must have this exact text. Plausible drops an event that no goal matches, and it does
-  # not fill in the data from before. The api has a copy in helpers/plausible_helper.rb.
+  # not fill in the data from before. The backend has a copy in helpers/plausible_helper.rb.
   ARTICLE_CLICK_EVENT = "Article Click"
 
   # Makes the Plausible tagged-event classes for a link into an article. The tracking script reads

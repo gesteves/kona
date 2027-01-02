@@ -4,36 +4,40 @@
 This file gives the contract between the two apps, and the changes in the repo that need a change
 in the Cloudflare zone.
 
-Run the commands of each app from its own directory (`api/` or `web/`).
+Run the commands of each app from its own directory (`backend/` or `web/`).
+
+`backend/` is the Rails app: the widgets, the webhooks, the jobs, and the admin. Its app on fly has the
+name `kona-api`. In this repo, "API" means only its public host and its `/api/*` endpoints, which
+`API_HOST`, `API_TOKEN`, and `KONA_API_URL` name.
 
 `redis/` holds the `fly.toml` of `kona-redis`. That Redis is the cache and the Sidekiq queues of the
-api. ⚠️ It is also the only copy of some records, and `api/CLAUDE.md` lists them.
+backend. ⚠️ It is also the only copy of some records, and `backend/CLAUDE.md` lists them.
 
 ⚠️ A `.env` on your own machine must never hold a production value, and this includes each
 `REDIS_URL`. Both `.env.example` files give the reason. Use the local Redis that `overmind start`
 runs.
 
-Nothing in `utilities/` goes to production. Do not make `web/` or `api/` depend on a file there, at
+Nothing in `utilities/` goes to production. Do not make `web/` or `backend/` depend on a file there, at
 build time or at request time. `.github/workflows/utilities.yml` gives the reason.
 
 ## Local development
 
-`overmind start` runs the full stack against the local api. `cd web && bundle exec middleman` runs
-the site alone, against the deployed api. `Procfile.dev` and `.overmind.env` give the details.
+`overmind start` runs the full stack against the local backend. `cd web && bundle exec middleman` runs
+the site alone, against the deployed backend. `Procfile.dev` and `.overmind.env` give the details.
 
-The api writes its log to `api/log/development.log`, and not to its overmind pane.
+The backend writes its log to `backend/log/development.log`, and not to its overmind pane.
 
-A group of `ActionController::RoutingError` messages at the first page load of the api in
+A group of `ActionController::RoutingError` messages at the first page load of the backend in
 development is a reload race of Rails. It is not a bug. Ignore it.
 
 ## Duplicated across the two apps
 
-The logic in this table is in both `api/` and `web/`, because it renders markup that goes onto the
+The logic in this table is in both `backend/` and `web/`, because it renders markup that goes onto the
 same page. A difference between the two changes the typography, or the behavior of a link, in the
 middle of a page. Most of these files do not name their copy, thus read this table before you
 change one:
 
-| Logic | api | web |
+| Logic | backend | web |
 |---|---|---|
 | `markdown_to_html` + `smartypants` + `heading_text` | `helpers/markdown_helper.rb` | `lib/helpers/markdown_helpers.rb` |
 | `clock_icon_svg` | `helpers/icons_helper.rb` | `lib/helpers/icon_helpers.rb` |
@@ -49,7 +53,7 @@ change one:
 | `live_update_attrs` | `helpers/live_update_helper.rb` | `lib/helpers/site_helpers.rb` |
 
 ⚠️ The cover image of a card is in two places, and no check compares its `<img>` attributes. The
-api renders the card of the trending widget, the build renders each other card, and the two go on
+backend renders the card of the trending widget, the build renders each other card, and the two go on
 the same page. The `sizes` list, the widths, and the attributes must be the same.
 `srcsets_contract_spec` compares the `sizes` and the widths, and `widget_markup_contract_spec`
 compares the outer element of the collection only.
@@ -84,10 +88,10 @@ example, a test, or the CI configuration. This applies to the public site host, 
 host, the admin host, and the fly.io origin host. Each one comes from the configuration:
 
 - The API origin: `KONA_API_URL`. The web build, the `/widgets/*` proxy, and the Slack link of the
-  CI of the api use it.
-- The public API host: `API_HOST`, in the api. The route constraint uses it to keep each route for
+  CI of the backend use it.
+- The public API host: `API_HOST`, in the backend. The route constraint uses it to keep each route for
   the owner off that host. Give the host name only, with no scheme.
-- The site URL: `URL` in web, and `SITE_URL` in the api.
+- The site URL: `URL` in web, and `SITE_URL` in the backend.
 - The Whoop redirect: `WHOOP_REDIRECT_URI`. It must name the admin host, because the callback route
   does not exist on the public API host.
 
@@ -119,16 +123,16 @@ each host, thus fly cannot renew a certificate without two more DNS records.
 give the rules of that proxy.
 
 - ⚠️ `API_TOKEN` must be in the secrets of the Worker in the dashboard, and it must be the same as
-  the token of the API. If it is not, each widget gets a 401 on the full site.
+  the token of the backend. If it is not, each widget gets a 401 on the full site.
 - The path alone is the key of the edge cache: no query parameter, and no value for each user. Put
   each input of a widget in the path.
 
 ## The cross-app HTML contract (most important)
 
-The API gives HTML fragments that replace a placeholder element in the static site. Thus the markup
+The backend gives HTML fragments that replace a placeholder element in the static site. Thus the markup
 must have the same structure in the two apps.
 
-- ⚠️ The outermost element of the API fragment must have `data-controller="live-update"` and
+- ⚠️ The outermost element of the backend fragment must have `data-controller="live-update"` and
   `data-live-update-url-value`. Without them, it gets no new content after the first swap.
 - ⚠️ The fragment must not have the placeholder flag (`data-live-update-placeholder-value`) or the
   `static` flag. With the placeholder flag, a short fetch failure deletes content that the page
@@ -141,15 +145,15 @@ must have the same structure in the two apps.
   content. Today that is the upcoming-races section only. It gets the `static` flag, and never the
   placeholder flag. `web/lib/helpers/site_helpers.rb` gives the reason.
 
-`api/spec/contracts/widget_markup_contract_spec.rb` compares the outer element of each pair.
+`backend/spec/contracts/widget_markup_contract_spec.rb` compares the outer element of each pair.
 
-⚠️ Each api spec that reads a `web/` file needs that path in the `paths:` of
-`.github/workflows/api.yml`. Without it, no check runs on the edits that break the contract most
+⚠️ Each backend spec that reads a `web/` file needs that path in the `paths:` of
+`.github/workflows/backend.yml`. Without it, no check runs on the edits that break the contract most
 often.
 
-The shared CSS is in `web/source/stylesheets/components/`. The api fragments use the classes of
+The shared CSS is in `web/source/stylesheets/components/`. The backend fragments use the classes of
 `_collection.scss`, `_entry.scss`, `_event.scss`, `_stats.scss`, `_weather.scss`, and also
 `sr-only`. The two apps own those five files together.
 
 ⚠️ When you change the markup, the class names, or the DOM shape of a widget, edit the web
-placeholder and the api view together.
+placeholder and the backend view together.

@@ -4,17 +4,17 @@
 ## alongside Middleman would sit a silently-stale second URL next to the live one. It stays its
 ## own loop — `rake build:fast` then `npx wrangler dev` — for Worker code and OG cards.
 ## ⚠️ PORT is pinned because overmind injects a Heroku-style one per process (5000, then +100
-## each), and api/config/puma.rb reads ENV["PORT"] — so without this the api silently comes up on
+## each), and backend/config/puma.rb reads ENV["PORT"] — so without this the backend silently comes up on
 ## 5100 and every widget 502s against the KONA_API_URL below.
-## `js` builds the api's admin bundle. It runs esbuild through api/esbuild.config.mjs, whose
+## `js` builds the backend's admin bundle. It runs esbuild through backend/esbuild.config.mjs, whose
 ## context.watch() holds the event loop open by itself — web/'s external pipeline still needs
 ## esbuild's `--watch=forever` flag, because plain `--watch` exits when stdin closes and overmind
 ## spawns processes without one.
 ## ⚠️ Redis is a process here, and not a service of brew and not a container. `overmind start` must
-## give the full stack, and this machine had no Redis of its own: the api and the site used the
+## give the full stack, and this machine had no Redis of its own: the backend and the site used the
 ## container of a different project, which is up only when that project is up, and whose keyspace
 ## they also shared. This process owns `tmp/redis/`, thus the data of kona is separate.
-## ⚠️ It is FIRST, because overmind starts each process in the order of this file and the api and
+## ⚠️ It is FIRST, because overmind starts each process in the order of this file and the backend and
 ## the worker connect at their boot.
 ## ⚠️ Stop a Redis that already holds 6379 first, or this process cannot take the port. That failure
 ## stops overmind, and it is loud on purpose: `redis` is absent from OVERMIND_CAN_DIE.
@@ -22,6 +22,6 @@
 ## config error when that directory is absent. Git ignores `tmp/redis/`, thus a new clone has none.
 redis:  mkdir -p tmp/redis && redis-server --port 6379 --dir tmp/redis --save '' --appendonly yes --appendfsync everysec
 web:    cd web && bundle exec middleman
-api:    cd api && PORT=3000 bin/dev
-js:     cd api && npm run watch
-worker: cd api && bundle exec sidekiq -C config/sidekiq.yml
+backend: cd backend && PORT=3000 bin/dev
+js:     cd backend && npm run watch
+worker: cd backend && bundle exec sidekiq -C config/sidekiq.yml

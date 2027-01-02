@@ -17,7 +17,7 @@ export default class extends Controller {
 
   removePlaceholder() {
     // ⚠️ The plural form, on purpose: it gives an empty list for an image with no such attribute,
-    // and the singular form raises. An api fragment from the edge cache can be an hour old.
+    // and the singular form raises. A backend fragment from the edge cache can be an hour old.
     this.element.classList.remove(...this.placeholderClasses);
   }
 }

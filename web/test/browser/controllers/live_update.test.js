@@ -6,7 +6,7 @@ import { flushDom, mount } from '../helpers';
 //
 //   placeholder — the skeleton on the web side. It has no real content, thus it always fetches on
 //                 connect and it removes itself if the fetch fails.
-//   fragment    — the api view that replaces the skeleton. It has real content, thus it fetches
+//   fragment    — the backend view that replaces the skeleton. It has real content, thus it fetches
 //                 only when that content is old, and it KEEPS its content if a fetch fails.
 //
 // Almost each test below tests that difference, and also the clock at the module level that makes a
@@ -178,7 +178,7 @@ describe('on an empty response', () => {
   });
 
   it('removes a rendered fragment too', async () => {
-    // An empty body is the "no data" answer from the api, and not a failure. An Upcoming Races
+    // An empty body is the "no data" answer from the backend, and not a failure. An Upcoming Races
     // widget whose last race is in the past must go away. Thus this removal has no condition, and
     // each other failure path below is different.
     fetchMock.mockResolvedValue(respondWith('   \n  '));
@@ -265,7 +265,7 @@ describe('when the fetch fails', () => {
 
 describe('request lifecycle', () => {
   it('aborts an in-flight request when the element leaves the DOM', async () => {
-    // This is how it occurs: Turbo replaces the <body> while a widget still waits for the api.
+    // This is how it occurs: Turbo replaces the <body> while a widget still waits for the backend.
     // Without the abort, the late response would call replaceElement on a node that is not in the
     // document. That does nothing at the best, and it renders old content at the worst.
     let capturedSignal;

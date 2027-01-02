@@ -3,30 +3,30 @@ require "httparty"
 require "json"
 require "yaml"
 
-# The data that the build gets from the api app: the icons, the related articles, and the
+# The data that the build gets from the backend app: the icons, the related articles, and the
 # standard.site verification data. Each method writes one file in data/.
 module ApiImports
-  # The number of icons in one /api/icons call. The api gets each icon that is not in the cache
+  # The number of icons in one /api/icons call. The backend gets each icon that is not in the cache
   # from Font Awesome, and it has a maximum request time. Thus the full list in one request goes
   # past that time when the cache is empty.
   ICON_BATCH_SIZE = 25
 
   # The number of attempts after a failed icon group, and the time to wait before each attempt.
   #
-  # ⚠️ The api runs on fly machines that stop by themselves, thus the first request of a build can
+  # ⚠️ The backend runs on fly machines that stop by themselves, thus the first request of a build can
   # fail while the origin starts. A failed icon import stops the build, on purpose. A cold start
   # takes some seconds, thus these waits cover it and do not hide an origin that is truly broken.
   ICON_MAX_RETRIES = 3
   ICON_RETRY_DELAYS = [ 2, 5, 10 ].freeze
 
   class << self
-    # Posts the list in data/font_awesome.yml to the api, in groups, and writes data/icons.json.
+    # Posts the list in data/font_awesome.yml to the backend, in groups, and writes data/icons.json.
     # That file is the family → style → [{id, svg}] tree that the icon_svg helper reads. Each page
     # needs the icons, thus a failure raises and stops the build, and the build does not go to
     # production with an icon that is absent.
     def icons
       base = base_url
-      raise "KONA_API_URL is not set; cannot fetch icons from the api" if base.blank?
+      raise "KONA_API_URL is not set; cannot fetch icons from the backend" if base.blank?
 
       allowlist = YAML.load_file("data/font_awesome.yml")["icons"] || {}
       # uniq removes each id that is the same, thus the limit of a group cannot write one id two
@@ -48,14 +48,14 @@ module ApiImports
         end
       end
 
-      raise "Icon import returned no icons from the api" if icons.blank?
+      raise "Icon import returned no icons from the backend" if icons.blank?
 
       File.write("data/icons.json", icons.to_json)
     end
 
-    # Gets the standard.site DID and the publication URI from the api and writes them to
+    # Gets the standard.site DID and the publication URI from the backend and writes them to
     # data/standard_site.json, for the .well-known endpoint and for the verification link tags.
-    # With no api URL, and on a non-2xx answer, it writes nothing and gives no message, and the
+    # With no backend URL, and on a non-2xx answer, it writes nothing and gives no message, and the
     # templates then omit the markup.
     def standard_site
       base = base_url
@@ -70,11 +70,11 @@ module ApiImports
       File.write("data/standard_site.json", { did: data["did"], publication_uri: data["publication_uri"] }.to_json)
     end
 
-    # Gets the related-article ids of each entry from the api and writes them to data/related.json.
+    # Gets the related-article ids of each entry from the backend and writes them to data/related.json.
     # RecirculationHelpers#related_articles renders that data as the "You May Also Like" section of
     # each article.
     #
-    # With no api URL, and on a non-2xx answer, it writes nothing and gives no message, as
+    # With no backend URL, and on a non-2xx answer, it writes nothing and gives no message, as
     # .standard_site does, and the section is then absent.
     def related
       base = base_url
@@ -91,12 +91,12 @@ module ApiImports
 
     private
 
-    # @return [String] The origin of the api, with no slash at the end, or "" when it has no value.
+    # @return [String] The origin of the backend, with no slash at the end, or "" when it has no value.
     def base_url
       ENV["KONA_API_URL"].to_s.chomp("/")
     end
 
-    # Posts one { family => { style => [ids] } } group to the api. On a failure it waits, then
+    # Posts one { family => { style => [ids] } } group to the backend. On a failure it waits, then
     # tries again.
     # @return [Hash] { family => { style => [{ "id", "svg" }] } }. It raises after the last attempt.
     def fetch_icons_batch(base, tree)

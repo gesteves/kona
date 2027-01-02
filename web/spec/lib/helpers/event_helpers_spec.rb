@@ -43,7 +43,7 @@ RSpec.describe EventHelpers do
       expect(upcoming_races.map { |e| e.sys.id }).to eq(%w[a b c])
     end
 
-    # `going` is the flag that says that the owner races this event. The api uses it to select the
+    # `going` is the flag that says that the owner races this event. The backend uses it to select the
     # events, thus the build must also use it. If it does not, the two lists are different when the
     # widget replaces the section.
     it 'drops events the owner is not going to' do
@@ -62,7 +62,7 @@ RSpec.describe EventHelpers do
       expect(upcoming_races.map { |e| e.sys.id }).to eq([ 'today' ])
     end
 
-    it 'caps the list at the api\'s unfeatured take' do
+    it 'caps the list at the backend\'s unfeatured take' do
       @events = (7..12).map { |m| event(id: "e#{m}", date: format('2026-%02d-01T07:00:00-06:00', m)) }
       expect(upcoming_races.size).to eq(described_class::UPCOMING_RACES_COUNT)
     end
@@ -85,9 +85,9 @@ RSpec.describe EventHelpers do
   end
 
   describe '#event_collection_variant' do
-    # This is the same as the event_collection_variant of the api when there is no featured event. A
+    # This is the same as the event_collection_variant of the backend when there is no featured event. A
     # difference changes the layout of the section when the widget replaces it.
-    it 'matches the api layout variant for each count' do
+    it 'matches the backend layout variant for each count' do
       expect(event_collection_variant(1)).to eq('single')
       expect(event_collection_variant(2)).to eq('halves')
       expect(event_collection_variant(3)).to eq('thirds')

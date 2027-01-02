@@ -61,7 +61,7 @@ level (`###` → `##`, `####` → `###`) in `article` `intro`/`body` and `page` 
 the document outline stays intact. Skips fenced code blocks; single-pass, so headings
 are never double-shifted.
 
-⚠️ Deploy the `web/`/`api/` template + CSS changes **before** running this, then:
+⚠️ Deploy the `web/`/`backend/` template + CSS changes **before** running this, then:
 
 ```bash
 DRY_RUN=true npm run migrate:headings   # review the diffs first
@@ -130,7 +130,7 @@ Run order (DRY_RUN each first; consider **pausing deploys** during 2–8, above)
 | 6 | `taxonomy:assign` | Set each article's `metadata.concepts` to its full concept path (expands the map's most-specific concepts up their `broader` chains). |
 | 7 | `taxonomy:describe` | Write each concept's `definition` + `altLabels` from the concept list. |
 | 8 | `taxonomy:redirects` | Upsert Contentful `redirect` entries for moved `/tagged/*` URLs. **Run before re-importing web data** (old paths come from `web/data/tags.json`). |
-| — | *(deploy web + api, resume builds, backfill)* | |
+| — | *(deploy web + backend, resume builds, backfill)* | |
 
 Inverses: `taxonomy:validate-article:revert` (clear validations); `taxonomy:unassign` +
 `taxonomy:delete` are themselves the teardown.
@@ -140,7 +140,7 @@ Every script supports `DRY_RUN` / `ENTRY_ID` / `CONTENTFUL_ENVIRONMENT` as above
 ### Preflight (Phase 0)
 
 Before step 1, confirm the two things the apps depend on and take a backup. The two
-verification curls use the **delivery/preview** tokens from the `web/` and `api/` apps (CPA
+verification curls use the **delivery/preview** tokens from the `web/` and `backend/` apps (CPA
 for `preview.contentful.com`, CDA for `cdn.contentful.com`) — those live in those apps'
 `.env` files, not `utilities/contentful/.env`, so set them inline; the backup runs as an npm script.
 
@@ -152,7 +152,7 @@ curl -s "https://graphql.contentful.com/content/v1/spaces/$CONTENTFUL_SPACE" \
 # → the fields list must include "concepts".
 
 # 2. The delivery taxonomy REST endpoint works on BOTH hosts the apps use.
-#    web hits preview.contentful.com (its CONTENTFUL_TOKEN is a CPA token); api hits cdn.contentful.com.
+#    web hits preview.contentful.com (its CONTENTFUL_TOKEN is a CPA token); backend hits cdn.contentful.com.
 #    Path is /taxonomy/concepts (singular). After step 1 it returns items with prefLabel + broader.
 for host in cdn preview; do
   curl -s "https://$host.contentful.com/spaces/$CONTENTFUL_SPACE/environments/master/taxonomy/concepts?limit=1" \

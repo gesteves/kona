@@ -61,9 +61,9 @@ A deploy does **not** invalidate the edge by itself. Thus the invalidation is a 
 rule gives each response the tag `Cache-Tag: site`, and `.github/workflows/web.yml` purges that tag
 at each deploy.
 
-The rule tags the full static build on the site host. On the api host, it tags the widget fragments
+The rule tags the full static build on the site host. On the API host, it tags the widget fragments
 below `/widgets/articles/` and `/widgets/events/`: articles and events are Contentful content types,
-and a Contentful publish starts a deploy. ⚠️ The cache holds a proxied widget under the **api** host
+and a Contentful publish starts a deploy. ⚠️ The cache holds a proxied widget under the **API** host
 name, thus the rule must name that host.
 
 ⚠️ **Never change this into a match on the path only or on the host only, and never widen the second
@@ -78,7 +78,7 @@ is what keeps them out of this rule.
 immutable and the content gives its address, thus a purge can correct nothing. And with the tag,
 each content publish would remove the full image cache.
 
-A **second** rule gives each widget on the api host the tag `widgets`. It exists only to make a
+A **second** rule gives each widget on the API host the tag `widgets`. It exists only to make a
 manual `POST /zones/<id>/purge_cache` with `{"tags":["widgets"]}` one call and not approximately 60.
 
 The two rules **stack**: a widget below `/widgets/articles/` or `/widgets/events/` gets both tags.
@@ -121,7 +121,7 @@ being the limit. The reason for each exclusion:
   time, and a cached `/pa/*` would give incorrect analytics. **A new `run_worker_first` entry needs
   a matching exclusion here**, and no file in the repo gives you that message.
 
-⚠️ **Never add a cache rule on the api host.** The `CDN-Cache-Control` of the origin gives the TTL of
+⚠️ **Never add a cache rule on the API host.** The `CDN-Cache-Control` of the origin gives the TTL of
 each widget, and a cache rule would replace each of those values.
 
 ⚠️ **The deploy purge is the only thing between a TTL of one year and a page in the cache for one
@@ -132,7 +132,7 @@ page.
 ## Zone security rules
 
 The zone is on Cloudflare **Pro**, thus the WAF **Managed Rules** and **Super Bot Fight Mode** apply
-to the full zone, and this **includes the api host**. Almost all the traffic there is between two
+to the full zone, and this **includes the API host**. Almost all the traffic there is between two
 machines, and it looks exactly like the traffic that SBFM stops.
 
 ⚠️ **The SBFM skip rule must exist *before* you set SBFM on.** Without it, each widget gives a 403
@@ -155,7 +155,7 @@ the raw path in both conditions. Thus you cannot know which form the rule saw. E
 :directory_indexes` puts each page at `/<slug>/`. Thus this rule would block a top-level page with
 the slug `config`, `home`, `analytics`, or `deploy`, through its own prefix clause. Read
 `data/pages.json` before you add a prefix, and read this note again if a new page ever gives a 403.
-Each clause must also be false for each path that the api host serves, and for the shape of an R2
+Each clause must also be false for each path that the API host serves, and for the shape of an R2
 key (`{space}/{asset id}/{token}/{filename}`).
 
 ⚠️ **The admin UI is at the root of the admin host**, thus its pages use top-level paths. They have
@@ -176,10 +176,10 @@ site host takes each width. Thus `/cdn-cgi/image/width=7728/<source>` gives a re
 resolution. Only a **smaller stored original** would limit the resolution that a person can get:
 the mirror would hold `?w=2560` and not the original file.
 
-**The skip rule** skips SBFM only, on the site host, on the public api host, and on the path `/up`
-of each host. The managed rules run on each host. The rule names the api host and not a list of its
-paths, because **the api app does that itself**: `API_HOST` in `api/config/routes.rb` draws each
-route for the owner off the admin host only. Thus the public api host answers only `/up` and the
+**The skip rule** skips SBFM only, on the site host, on the public API host, and on the path `/up`
+of each host. The managed rules run on each host. The rule names the API host and not a list of its
+paths, because **the backend app does that itself**: `API_HOST` in `backend/config/routes.rb` draws each
+route for the owner off the admin host only. Thus the public API host answers only `/up` and the
 three machine namespaces.
 
 ⚠️ **The rule is a list of hosts, thus SBFM applies to each new host name by default.** A new host
@@ -195,7 +195,7 @@ The reason for the skip rule, for each host:
   `POST /api/contact` takes true text from a user. The honeypot, Turnstile, Akismet, the length
   limits, and the `contact/ip` throttle protect that endpoint. Do not use this skip rule as a reason
   to remove one of those.
-- **The public api host** — `web/src/api-proxy.ts` sends an `authorization` header only, on purpose,
+- **The public API host** — `web/src/api-proxy.ts` sends an `authorization` header only, on purpose,
   because the cache entry must have the same bytes for each viewer. That gives a "this is a machine"
   fingerprint. `/api/` also covers the callers at build time. Strava POSTs its events to
   `/webhooks/` with no signature and no browser. ⚠️ **Meta also GETs each photo of a Threads post
@@ -207,8 +207,8 @@ The reason for the skip rule, for each host:
   uptime check at `/up`. The checks of fly reach the app on its internal host and never go through
   the zone.
 
-⚠️ **A skip rule takes the signed `POST /webhooks/contentful` on the api host out of the managed
-rules.** Contentful rich text can match a managed injection rule, and the HMAC check of the api
+⚠️ **A skip rule takes the signed `POST /webhooks/contentful` on the API host out of the managed
+rules.** Contentful rich text can match a managed injection rule, and the HMAC check of the backend
 authenticates that request. Without the skip, a block stops the PDS sync and the site builds, and it
 gives **no message**. Each other path below `/webhooks/` still goes through the managed rules. When a
 webhook stops, read Security Events before you read the code.
@@ -240,7 +240,7 @@ referral traffic or the analytics look incorrect, read the custom rules before y
 
 ## The image mirror
 
-The api copies each Contentful image asset into an **R2 bucket**, which its own custom domain in the
+The backend copies each Contentful image asset into an **R2 bucket**, which its own custom domain in the
 zone serves, and that host name is the source of each transformation. `AssetMirror` and
 `Contentful#rewrite_image_urls` give the contract: the key of each object is the Contentful path,
 with no change.
@@ -249,6 +249,6 @@ with no change.
 Such a difference is the wrong bucket, the wrong custom domain, a key shape that a person "improved",
 or an `IMAGE_HOST` with a value before the backfill was complete. The order of the steps: the
 bucket, the custom domain, and the mirror host in the Transformations list; then
-a deploy of the api with the `R2_*` secrets; then `rake assets:backfill` to its end; and *only then*
+a deploy of the backend with the `R2_*` secrets; then `rake assets:backfill` to its end; and *only then*
 a value for `IMAGE_HOST` in the build environment of web. The images are broken between the last two
 steps, thus keep that time short. And never correct it with ctfassets in the list.

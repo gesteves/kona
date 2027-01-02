@@ -65,7 +65,7 @@
     }
   }
 
-  // The honeypot field that the api reads (`comment`). Keep it hidden from a true visitor.
+  // The honeypot field that the backend reads (`comment`). Keep it hidden from a true visitor.
   label.hp {
     display: none;
   }

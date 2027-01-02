@@ -1,7 +1,7 @@
 <%# locals: (title:, items:, variant:, scope_entry_ids: false, tracking_section: nil, **) %>
 <%# ⚠️ Use aria-labelledby, thus a section with a title becomes a `region` landmark with a name.
-    The trending section from the api already has it (placeholders/_article_collection.html.erb,
-    and widgets/articles/_collection of the api). Without it here, "Trending Articles" is a
+    The trending section from the backend already has it (placeholders/_article_collection.html.erb,
+    and widgets/articles/_collection of the backend). Without it here, "Trending Articles" is a
     landmark of the page and "Recent Articles" is not. %>
 <% section_id = title.present? ? title.parameterize : nil %>
 <section class="collection <%= "collection--#{variant}" %>" <% if section_id %>id="<%= section_id %>" aria-labelledby="hed-<%= section_id %>"<% end %>>

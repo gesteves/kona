@@ -11,7 +11,7 @@ class Contentful
     MESSAGE = <<~MSG.freeze
       IMAGE_HOST is unset, so asset URLs would still point at Contentful.
 
-      It's the bare hostname of the R2 bucket the api mirrors Contentful's image assets into,
+      It's the bare hostname of the R2 bucket the backend mirrors Contentful's image assets into,
       and the only host allowlisted as a Cloudflare Images transformation source — so leaving
       it unset doesn't fall back to Contentful, it 403s every image on the site. Set it in .env
       locally and in the build env for deploys.
@@ -193,13 +193,13 @@ class Contentful
     end
   end
 
-  # Sets the URL of an asset to IMAGE_HOST, the R2 bucket that the api copies published assets
+  # Sets the URL of an asset to IMAGE_HOST, the R2 bucket that the backend copies published assets
   # into. Thus Cloudflare Images gets the source with no transformation from inside our own zone.
   #
   # This is a contract between the two apps: only the host changes, thus the Contentful path is
-  # the R2 key. The api writes each object at this same path. Neither side checks the other, and
+  # the R2 key. The backend writes each object at this same path. Neither side checks the other, and
   # a difference makes each image on the site 404 with no message. A value in IMAGE_HOST also
-  # says that the mirror is complete. Run the `rake assets:backfill` of the api first. Refer to
+  # says that the mirror is complete. Run the `rake assets:backfill` of the backend first. Refer to
   # docs/cloudflare.md.
   # @raise [ImageHostMissing] If IMAGE_HOST has no value.
   def rewrite_image_urls(item)
@@ -209,7 +209,7 @@ class Contentful
     # Match each ctfassets host, not only images.ctfassets.net. Contentful serves some image
     # assets from downloads.ctfassets.net. If you match only the images host, those assets go to
     # Contentful for all time. The paths are the same on both hosts, thus one key is sufficient
-    # for both. The AssetMirror#object_key of the api must match the same set.
+    # for both. The AssetMirror#object_key of the backend must match the same set.
     if uri.host.to_s.end_with?(".ctfassets.net")
       uri.host = ENV["IMAGE_HOST"]
       item[:url] = uri.to_s

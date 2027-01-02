@@ -11,7 +11,7 @@ class DevApiProxy
   WIDGET_PREFIX = "/widgets/"
   CONTACT_PATH = "/api/contact"
 
-  # This is long, because the api can be a fly machine that starts from zero, or a local Rails that
+  # This is long, because the backend can be a fly machine that starts from zero, or a local Rails that
   # did not complete its start. The Worker has its own, shorter limits for the same reason.
   TIMEOUT = 30
 
@@ -64,9 +64,9 @@ class DevApiProxy
     token.empty? ? {} : { "authorization" => "Bearer #{token}" }
   end
 
-  # In production, Cloudflare is in front of the api and the api cannot see the visitor. Thus the
+  # In production, Cloudflare is in front of the backend and the backend cannot see the visitor. Thus the
   # Worker sends the true data in the X-Kona-Client-* headers. Akismet, the notification email, and
-  # the rack-attack throttle of the api read them. Thus you cannot test the contact form locally
+  # the rack-attack throttle of the backend read them. Thus you cannot test the contact form locally
   # without them.
   def contact_headers(env)
     headers = auth_headers
@@ -77,7 +77,7 @@ class DevApiProxy
     headers
   end
 
-  # The status goes through with no change: an empty 200 is the "no data" answer of the api and must
+  # The status goes through with no change: an empty 200 is the "no data" answer of the backend and must
   # remove the widget, and a non-2xx must not change content that the page already shows.
   # `no-store` is different from the production `max-age=0, stale-while-revalidate=N`, on purpose.
   # Thus a new page load always shows the render that you just changed.
@@ -90,8 +90,8 @@ class DevApiProxy
     [ response.code, headers, [ response.body.to_s ] ]
   end
 
-  # This is the same as the empty 502 of the Worker. The message is the only record of an api with
-  # an incorrect configuration, or an api that the code cannot reach. The widget goes away and gives
+  # This is the same as the empty 502 of the Worker. The message is the only record of a backend with
+  # an incorrect configuration, or a backend that the code cannot reach. The widget goes away and gives
   # no message.
   def bad_gateway(message)
     warn "== DevApiProxy: #{message}"

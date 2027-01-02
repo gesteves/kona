@@ -1,12 +1,12 @@
 name: "Utilities"
 
 # The checks for the local-only tools in utilities/. Nothing here goes to production, and that is
-# the purpose of the directory: `web.yml` and `api.yml` have a path filter on `web/**` and `api/**`.
+# the purpose of the directory: `web.yml` and `backend.yml` have a path filter on `web/**` and `backend/**`.
 # Thus a change to a tool never builds the site, never deploys a Worker, and never purges the edge
 # cache.
 #
 # utilities/aqi-map/ has no test framework and needs none, but its copy of the EPA AQI math is a
-# copy of the code in the api that a person keeps correct. Thus a plain Ruby check compares it with
+# copy of the code in the backend that a person keeps correct. Thus a plain Ruby check compares it with
 # the published equation. utilities/race-weather/ has a plain Ruby check of its dates and its cells.
 # utilities/contentful/ is a set of Node scripts that a person runs one time each against
 # Contentful, and there is nothing to check there.

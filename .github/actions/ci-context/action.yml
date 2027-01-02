@@ -59,7 +59,7 @@ runs:
         # event describe a change. For the two deploy triggers that do not, the usual
         # "<sha> - <message>" gives only a hash and a hyphen. Give those a label that names the
         # cause of the deploy:
-        #   repository_dispatch -> the SiteBuildJob of the api. The commit is the current state of
+        #   repository_dispatch -> the SiteBuildJob of the backend. The commit is the current state of
         #     main, thus the sha has no meaning. Remove it. DISPATCH_TYPE, which is the `event_type`
         #     of the event and which github.event.action gives, says which caller sent it:
         #     contentful-publish is a Contentful publish or unpublish, api-build is a POST to

@@ -22,10 +22,10 @@
 # alias by default. Thus each reader that calls YAML.load_file on this file must pass
 # `aliases: true`. The Middleman build needs no change: Middleman::Util::Data already passes it.
 #
-# ⚠️ api/config/srcsets.yml is a COPY of this file, word for word. The api renders the trending
-# card, and its Docker image holds `api/` only, thus it cannot read this file. It uses the `card`
+# ⚠️ backend/config/srcsets.yml is a COPY of this file, word for word. The backend renders the trending
+# card, and its Docker image holds `backend/` only, thus it cannot read this file. It uses the `card`
 # variant alone, and the other variants stay only to let a person copy the file and compare the
-# two. `api/spec/contracts/srcsets_contract_spec.rb` fails when the two are different.
+# two. `backend/spec/contracts/srcsets_contract_spec.rb` fails when the two are different.
 #
 # ⚠️ The anchor below is the centered text column, which is 8 of the 12 columns. `card_large` is
 # the same element, thus it merges this variant and adds a shape only.

@@ -241,13 +241,13 @@ RSpec.describe SiteHelpers do
   end
 
   describe '#live_update_attrs' do
-    it 'pins the exact attribute cluster the web↔api live-update contract requires' do
+    it 'pins the exact attribute cluster the web↔backend live-update contract requires' do
       attrs = live_update_attrs('/widgets/weather/current')
       expect(attrs).to eq('data-controller="live-update" data-live-update-url-value="/widgets/weather/current" data-live-update-placeholder-value="true" aria-busy="true" data-action="visibilitychange@document->live-update#handleVisibilityChange"')
       expect(attrs).to be_html_safe
     end
 
-    # The placeholder flag tells the controller that this element is a skeleton. The api fragment
+    # The placeholder flag tells the controller that this element is a skeleton. The backend fragment
     # that replaces it must NOT have the flag, because a temporary failure would then delete content
     # on the page. Thus only the placeholder side writes it.
     it 'marks the element a placeholder, since only the placeholder side of the contract does' do

@@ -76,7 +76,7 @@ RSpec.describe RecirculationHelpers do
 
     before { stub_corpus(corpus) }
 
-    it 'resolves the imported ids to entries, in the order the api ranked them' do
+    it 'resolves the imported ids to entries, in the order the backend ranked them' do
       @related = { 'id-a' => %w[id-c id-b] }
       expect(related_articles(corpus.first).map(&:slug)).to eq(%w[c b])
     end
@@ -130,7 +130,7 @@ RSpec.describe RecirculationHelpers do
       expect(related_section(short).map(&:slug)).to eq([ 'other' ])
     end
 
-    it 'keeps the order of the api' do
+    it 'keeps the order of the backend' do
       @related = { 'id-a' => %w[id-o id-older] }
       expect(related_section(short, count: 1).map(&:slug)).to eq([ 'other' ])
     end
@@ -211,7 +211,7 @@ RSpec.describe RecirculationHelpers do
       expect(sections[:related].map(&:slug)).to eq([ 'other' ])
     end
 
-    # ⚠️ The api sends more neighbors than one section shows (RelatedController::COUNT), because
+    # ⚠️ The backend sends more neighbors than one section shows (RelatedController::COUNT), because
     # the dedup above removes some of them. Without that headroom the second section is short.
     it 'still fills the related section when the reports also appear in the related list' do
       a = entry('cda-2026', 'id-a', concepts: [ race_reports, cda ], published_at: '2026-06-01T00:00:00Z')
@@ -220,7 +220,7 @@ RSpec.describe RecirculationHelpers do
       end
       near = (1..4).map { |i| entry("near-#{i}", "id-n#{i}") }
       stub_corpus([ a, *sibs, *near ])
-      # The api ranks the two reports first, because their meaning is nearest.
+      # The backend ranks the two reports first, because their meaning is nearest.
       @related = { 'id-a' => %w[id-sib0 id-sib1 id-n1 id-n2 id-n3 id-n4] }
 
       sections = recirculation_sections(a)

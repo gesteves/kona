@@ -2,7 +2,7 @@ name: "Notify Slack"
 description: "Post a CI/deploy status message to Slack with the standard commit attachment and workflow footer."
 
 # Each workflow sends its messages through this action. Thus the rules below are what keep the
-# channel easy to read. api.yml and web.yml became different one time. Obey these rules when you add
+# channel easy to read. backend.yml and web.yml became different one time. Obey these rules when you add
 # a message.
 #
 #   The messages that exist. The checks send one result for each run: a pass or a failure. A deploy
@@ -26,7 +26,7 @@ description: "Post a CI/deploy status message to Slack with the standard commit 
 #   of the notification preview, the attachment already has the link, and a url there makes the
 #   preview difficult to read.
 #
-#   The name. "<App> <thing> <outcome>", for example "Web checks passed", "API deploy failed", and
+#   The name. "<App> <thing> <outcome>", for example "Web checks passed", "Backend deploy failed", and
 #   "Web cache purge successful". The name of the app is what makes a message clear in a channel
 #   with both apps, and the fixed shape is what makes the full set easy to read. Do not give the
 #   cause of the result in the text: the color and the link to the run give it.
