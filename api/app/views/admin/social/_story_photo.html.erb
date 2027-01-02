@@ -1,9 +1,8 @@
-<%# One photo of the story: its frame, and the fields that hold the framing.
+<%# One photo of the story: its frame, the fields that hold the framing, and the comment on its story.
 
     ⚠️ Each tile must render the same fields in the same order: Rails starts a new hash when a key repeats.
     ⚠️ The grip carries `draggable`, and never the tile: a drag in the frame moves the photo. %>
-<div class="story-photo" data-social-story-target="photo" data-controller="story-frame"
-     data-action="change->story-frame#fitOrFill">
+<div class="story-photo" data-social-story-target="photo" data-controller="story-frame">
   <input type="hidden" name="stories[][photo]" value="<%= photo.photo %>" data-photo-id>
   <% %w[zoom x y].each do |name| %>
     <input type="hidden" name="stories[][<%= name %>]" value="<%= photo.public_send(name) %>" data-story-frame-target="<%= name %>">
@@ -35,10 +34,18 @@
     <wa-spinner class="story-photo__spinner" data-photo-spinner hidden></wa-spinner>
   </div>
 
-  <%# ⚠️ It has no name, because the zoom is what the form sends. %>
-  <wa-radio-group class="story-photo__framing" size="small" orientation="horizontal" data-story-frame-target="framing">
+  <%# ⚠️ It has no name, because the zoom is what the form sends.
+      ⚠️ The action is here and not on the tile, because the comment also sends a `change` event. %>
+  <wa-radio-group class="story-photo__framing" size="small" orientation="horizontal" data-story-frame-target="framing"
+                  data-action="change->story-frame#fitOrFill">
     <span slot="label" class="wa-visually-hidden"><%= t("admin.social.stories.framing") %></span>
     <wa-radio value="fit" appearance="button"><%= t("admin.social.stories.fit") %></wa-radio>
     <wa-radio value="fill" appearance="button"><%= t("admin.social.stories.fill") %></wa-radio>
   </wa-radio-group>
+
+  <wa-textarea class="story-photo__comment" name="stories[][comment]" value="<%= photo.comment %>" size="small" rows="1" resize="auto"
+               maxlength="<%= StoryDraft::MAX_COMMENT %>" placeholder="<%= t("admin.social.stories.add_comment") %>" with-label
+               data-social-story-target="comment" data-action="input->social-story#validate">
+    <span slot="label" class="wa-visually-hidden"><%= t("admin.social.stories.comment") %></span>
+  </wa-textarea>
 </div>

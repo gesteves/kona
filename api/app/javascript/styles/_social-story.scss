@@ -218,4 +218,12 @@
   &__framing {
     align-self: center;
   }
+
+  // ⚠️ The label is for a screen reader, and it must take no height.
+  &__comment::part(form-control-label) {
+    block-size: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    position: absolute;
+  }
 }

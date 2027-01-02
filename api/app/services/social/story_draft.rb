@@ -6,9 +6,13 @@ class StoryDraft
   # The most photos of one draft. Meta has no carousel for stories, thus each photo is a story.
   MAX_STORIES = 20
 
-  # One photo: its id in SocialPhotos, and its framing. Refer to StoryImage::Frame.
-  Story = Data.define(:photo, :zoom, :x, :y) do
-    def initialize(photo: "", zoom: nil, x: nil, y: nil) = super
+  # The most characters of a comment in the Instagram app. The API documents no limit.
+  MAX_COMMENT = 2_200
+
+  # One photo: its id in SocialPhotos, its framing (refer to StoryImage::Frame), and the comment that
+  # goes on its story.
+  Story = Data.define(:photo, :zoom, :x, :y, :comment) do
+    def initialize(photo: "", zoom: nil, x: nil, y: nil, comment: nil) = super
   end
 
   # @param params [ActionController::Parameters] The parameters of the request.
@@ -26,7 +30,7 @@ class StoryDraft
       next unless story.is_a?(ActionController::Parameters) || story.is_a?(Hash)
       next unless SocialPhotos.id?(story[:photo])
 
-      Story.new(photo: story[:photo], **%i[zoom x y].index_with { |name| Float(story[name].to_s, exception: false) })
+      Story.new(photo: story[:photo], comment: comment_of(story), **%i[zoom x y].index_with { |name| Float(story[name].to_s, exception: false) })
     end
   end
 
@@ -37,6 +41,7 @@ class StoryDraft
   def error
     return t("stories.errors.empty") if stories.empty?
     return t("stories.errors.too_many", count: MAX_STORIES) if stories.length > MAX_STORIES
+    return t("stories.errors.long_comment", count: MAX_COMMENT) if stories.any? { |story| story.comment.to_s.length > MAX_COMMENT }
     return t("errors.photo_missing.single") unless photo_ids.all? { |id| SocialPhotos.new.exists?(id) }
 
     t("errors.no_moment") if scheduled? && picked_moment.nil?
@@ -49,6 +54,10 @@ class StoryDraft
   end
 
   private
+
+  # ⚠️ A form sends each line break as two characters.
+  # @return [String, nil] The comment as the owner typed it, or nil for none.
+  def comment_of(story) = story[:comment].to_s.scrub.gsub("\r\n", "\n").strip.presence
 
   def t(key, **options) = I18n.t("admin.social.#{key}", **options)
 end

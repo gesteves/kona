@@ -9,6 +9,7 @@ vi.mock("../../../app/javascript/lib/toast", () => ({ toast: vi.fn() }));
 const words = {
   post_now: "now", incomplete: "incomplete", scheduled: "later", too_many_photos: "max %{limit}",
   count: "%{count}/%{limit}", summary: { one: "one story", other: "%{count} stories" }, summary_empty: "add one",
+  summary_comment: { one: "one and one", other: "%{count} and one" }, summary_comments: "%{count} and %{comments}",
   confirm_title: { one: "one", other: "%{count} photos" }, confirm_text: { one: "to %{account}", other: "all to %{account}" },
 };
 const photo = (id = "") => `
@@ -16,6 +17,7 @@ const photo = (id = "") => `
     <input type="hidden" value="${id}" data-photo-id>
     <a href="#" class="story-photo__grip"></a><a href="#" class="story-photo__remove"></a>
     <img data-photo-image><i data-photo-spinner hidden></i>
+    <textarea data-social-story-target="comment" data-action="input->social-story#validate"></textarea>
   </div>`;
 const target = (name, tag = "div") => `<${tag} data-social-story-target="${name}"></${tag}>`;
 const page = `
@@ -31,7 +33,7 @@ describe("social-story", () => {
   let controller, element;
 
   beforeEach(async () => {
-    for (const tag of ["wa-radio-group", "wa-date-input", "wa-time-input", "wa-file-input"]) {
+    for (const tag of ["wa-radio-group", "wa-date-input", "wa-time-input", "wa-file-input", "wa-textarea"]) {
       if (!customElements.get(tag)) customElements.define(tag, class extends HTMLElement {});
     }
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: vi.fn() }));
@@ -78,6 +80,22 @@ describe("social-story", () => {
     }
     expect(controller.submitTarget.disabled).toBe(true);
     expect(controller.summaryTarget.textContent).toBe("add one");
+  });
+
+  it("counts the comments in the summary", () => {
+    const write = (index, value) => {
+      controller.commentTargets[index].value = value;
+      controller.commentTargets[index].dispatchEvent(new Event("input"));
+    };
+    write(0, "hi");
+    write(1, " ");
+    expect(controller.summaryTarget.textContent).toBe("2 and one");
+
+    write(1, "bye");
+    expect(controller.summaryTarget.textContent).toBe("2 and 2");
+
+    controller.remove({ target: controller.photoTargets[0].querySelector(".story-photo__remove") });
+    expect(controller.summaryTarget.textContent).toBe("one and one");
   });
 
   it("asks before it posts now, and posts after the confirmation", () => {

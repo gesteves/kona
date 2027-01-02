@@ -33,10 +33,13 @@ or at a date and a time. The Story form of the page posts photos to the Instagra
 - The preview is beside the form, and it shows one network at a time. The server makes its text at each
   pause of the owner. Do not make that text in the browser.
 - The two forms share `_action_bar.html.erb`. ⚠️ Its time fields are in the zone of the browser.
-- A story is not a row of "Post to": the API of Meta takes only an image for one, with no words, no link,
+- A story is not a row of "Post to": the API of Meta takes only an image for one, with no caption, no link,
   and no alt text. Thus it has its own form, its own controller, and its own job.
 - Each photo is one story, because Meta has no carousel for stories. The job of one story adds the job of
   the next one, thus they go out in order, and a story that fails stops the ones after it.
+- The comment of a photo goes on its story after the story is public, in `InstagramCommentJob`. It goes out
+  as the owner typed it, and a failure stops no story. ⚠️ Meta has no idempotency for a comment, thus an
+  attempt with no clear answer does not try again.
 - The frame of a photo is its only preview, and the browser draws it. ⚠️ `StoryImage` and
   `lib/story_frame.js` have the same math. `story_frame_contract_spec.rb` compares them.
 - The owner refused a zoom slider and buttons on top of a picture for the share cards. The frame follows
