@@ -78,7 +78,8 @@ class Instagram < ApplicationService
   # ⚠️ Meta gives no idempotency key and no method to find a comment of a story. Thus the mark goes in
   # Redis BEFORE the call, and only a clear refusal removes it. After a lost answer, a second attempt
   # could post the comment two times.
-  # ⚠️ The documents of Meta do not say if a story takes a comment.
+  # ⚠️ A story takes a comment, but the documents of Meta do not say so. Thus Meta can stop this with no
+  # notice.
   # @param story_id [String] The id from #post_story!.
   # @param message [String]
   # @param idempotency_key [String] A value that is the same for each attempt.
