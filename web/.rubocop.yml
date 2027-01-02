@@ -1,4 +1,4 @@
-# The ruleset of Rails, with no change. Refer to api/.rubocop.yml for what it does and for the reason
+# The ruleset of Rails, with no change. Refer to backend/.rubocop.yml for what it does and for the reason
 # that there is no rule override. This app is not Rails, but the ruleset is general Ruby style, and
 # one configuration for both apps is the purpose.
 #

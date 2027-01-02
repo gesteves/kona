@@ -33,6 +33,6 @@ group :development, :test do
   gem "rubocop-rails-omakase", require: false
   # Scans the bundle for gems with known CVEs; run by the security job in web.yml. This app's
   # build-time dependencies parse untrusted content (nokogiri, redcarpet, sanitize), so it wants
-  # the same CVE gate the api has had.
+  # the same CVE gate the backend has had.
   gem "bundler-audit", require: false
 end

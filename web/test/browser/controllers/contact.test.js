@@ -4,10 +4,10 @@ import { flushDom, mount } from '../helpers';
 
 // The contact form has an enhancement layer. The markup is a true POST to /api/contact that works
 // with no JavaScript: a native submit, then a 303 to the Thank-You page. This controller takes the
-// submit and posts the same fields with `Accept: application/json`. The api then answers with a 204
+// submit and posts the same fields with `Accept: application/json`. The backend then answers with a 204
 // or a 422, and a toast shows the result instead of a navigation.
 //
-// The encoding is the contract: both paths must send the same body, or the api would need two code
+// The encoding is the contract: both paths must send the same body, or the backend would need two code
 // paths for one form.
 
 const SITE_KEY = '0x000000000000000000';
@@ -79,12 +79,12 @@ describe('submitting', () => {
 
     const [url, options] = fetchMock.mock.calls[0];
     // `form.action` resolves against the document, and that is what makes this URL same-origin.
-    // Thus the request goes through the Worker proxy, and not directly to the api origin.
+    // Thus the request goes through the Worker proxy, and not directly to the backend origin.
     expect(url).toBe('http://localhost:3000/api/contact');
     expect(options.method).toBe('POST');
     expect(options.headers).toEqual({ Accept: 'application/json' });
     // This uses the same encoding as the native POST with no JavaScript. It includes the empty
-    // `comment` honeypot field, which the api needs to decide that a person sent the message.
+    // `comment` honeypot field, which the backend needs to decide that a person sent the message.
     expect(Object.fromEntries(options.body)).toEqual({
       name: 'Ada',
       email: 'ada@example.com',
@@ -117,7 +117,7 @@ describe('submitting', () => {
 
   it('reports a rejected submission without clearing what was typed', async () => {
     // A 422 means that the message did not go out. An empty form would remove text that the
-    // visitor would type again. The code also shows the message from the API: "something went
+    // visitor would type again. The code also shows the message from the backend: "something went
     // wrong, please try again" would be incorrect, because nothing went wrong, and the visitor
     // could do nothing with it, because the same input fails in the same way.
     const apiMessage =
@@ -137,7 +137,7 @@ describe('submitting', () => {
     );
   });
 
-  it('says to wait when the API limits the rate, and keeps what was typed', async () => {
+  it('says to wait when the backend limits the rate, and keeps what was typed', async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 429 });
     await mountForm();
 
@@ -297,7 +297,7 @@ describe('submitting', () => {
 
 describe('Turnstile', () => {
   it('loads nothing when no sitekey is configured', async () => {
-    // The sitekey (TURNSTILE_SITE_KEY) is optional. With no sitekey, the check of the api permits
+    // The sitekey (TURNSTILE_SITE_KEY) is optional. With no sitekey, the check of the backend permits
     // the message, and the other protections do the work: the honeypot, Akismet, the length
     // limits, and the rate limit.
     await mountForm();

@@ -1,13 +1,13 @@
 # The selection and the markup of the upcoming-races section, at build time.
 #
-# ⚠️ This is a copy of `EventsHelper` and `UpcomingRacesPresenter` in the api, which render the
+# ⚠️ This is a copy of `EventsHelper` and `UpcomingRacesPresenter` in the backend, which render the
 # same section at request time and put it in place of this one. The two must agree on the races
 # and on their order, or the section changes when the fragment arrives. This copy is smaller, on
 # purpose: the build cannot know the race-day weather or the race of today. Refer to the root
 # CLAUDE.md.
 module EventHelpers
   # The number of races in the section when there is no featured race. It is the same number that
-  # the api uses in that condition.
+  # the backend uses in that condition.
   UPCOMING_RACES_COUNT = 3
 
   # The races for the list: the confirmed events of today or later, the soonest first.
@@ -28,7 +28,7 @@ module EventHelpers
   end
 
   # @param count [Integer] The number of races in the section.
-  # @return [String] The layout, the same as the `event_collection_variant` of the api when there
+  # @return [String] The layout, the same as the `event_collection_variant` of the backend when there
   #   is no featured race.
   def event_collection_variant(count)
     case count
@@ -39,7 +39,7 @@ module EventHelpers
   end
 
   # @return [String] The icon and the <time> span for an upcoming race, the same as the
-  #   `event_timestamp_tag` of the api. Only a confirmed event comes here, thus the icon is always
+  #   `event_timestamp_tag` of the backend. Only a confirmed event comes here, thus the icon is always
   #   a calendar check.
   def event_timestamp_tag(event)
     date = parse_event_date(event)

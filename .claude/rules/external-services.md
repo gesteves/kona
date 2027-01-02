@@ -1,14 +1,14 @@
 ---
 paths:
-  - "api/app/controllers/webhooks/**"
-  - "api/app/controllers/admin/{connected_apps,strava,whoop,threads,instagram,bluesky,mastodon,trainer_road}_controller.rb"
-  - "api/app/views/admin/connected_apps/**"
-  - "api/app/services/activity/{strava,whoop,trainer_road}*.rb"
-  - "api/app/services/social/{bluesky,mastodon,threads,instagram}*.rb"
-  - "api/app/services/concerns/meta_*.rb"
-  - "api/app/jobs/{strava,whoop,threads,instagram,meta}_*.rb"
-  - "api/lib/tasks/strava.rake"
-  - "api/spec/requests/webhooks/**"
+  - "backend/app/controllers/webhooks/**"
+  - "backend/app/controllers/admin/{connected_apps,strava,whoop,threads,instagram,bluesky,mastodon,trainer_road}_controller.rb"
+  - "backend/app/views/admin/connected_apps/**"
+  - "backend/app/services/activity/{strava,whoop,trainer_road}*.rb"
+  - "backend/app/services/social/{bluesky,mastodon,threads,instagram}*.rb"
+  - "backend/app/services/concerns/meta_*.rb"
+  - "backend/app/jobs/{strava,whoop,threads,instagram,meta}_*.rb"
+  - "backend/lib/tasks/strava.rake"
+  - "backend/spec/requests/webhooks/**"
 ---
 <!-- Last audited: 2026-12-12 -->
 
@@ -35,7 +35,7 @@ These settings are outside this repo, in the dashboard of each service.
   endpoint to revoke a token, thus `disconnect!` is a local removal only. To end the access at Meta,
   the owner must also remove the app at Threads → Settings → Website permissions.
 - Instagram has the same rules, with its own callback URL, `Instagram::SCOPES`, and its own app id. ⚠️ The
-  account must be a Business or Creator account, and the Meta app must list it. `api/.env.example` gives
+  account must be a Business or Creator account, and the Meta app must list it. `backend/.env.example` gives
   the steps.
 - ⚠️ Bluesky, Mastodon, and TrainerRoad have no environment variable. The owner connects each one on
   the Connected apps page, and Redis holds the only copy. A flush of Redis costs a new connection.

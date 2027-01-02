@@ -5,7 +5,7 @@
     form stays in Contentful, where a person can edit it.
 
     Keep the field names (name, email, message, and the honeypot `comment`) the same as in the
-    Api::ContactController of the api. This form also works with no JavaScript: the method and the
+    Api::ContactController of the backend. This form also works with no JavaScript: the method and the
     action do a native POST, then a 303 to /contact/success. With JavaScript, the `contact`
     Stimulus controller takes the submit, does a fetch, and shows a toast. %>
 <form method="POST" action="/api/contact" class="form"
@@ -17,7 +17,7 @@
   <wa-textarea label="What's on your mind?" name="message" rows="6" resize="auto" with-count required></wa-textarea>
   <%# The `contact` controller renders Cloudflare Turnstile here, and that render works with
       Turbo. With no sitekey in the configuration, the div stays empty and the Turnstile check of
-      the api permits the message. It protects the JavaScript path only, because the POST with no
+      the backend permits the message. It protects the JavaScript path only, because the POST with no
       JavaScript cannot run the widget. %>
   <div class="contact__turnstile" data-contact-target="turnstile"></div>
   <wa-button type="submit" variant="brand" appearance="accent" data-contact-target="submit">

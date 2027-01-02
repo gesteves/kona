@@ -4,7 +4,7 @@ require "reverse_markdown"
 require "sanitize"
 
 module MarkdownHelpers
-  # ⚠️ This must stay the same as MarkdownHelper::EXTENSIONS of the api. Both render the same
+  # ⚠️ This must stay the same as MarkdownHelper::EXTENSIONS of the backend. Both render the same
   # article summary onto the same page: the static card, and the trending or related fragment
   # that replaces it.
   EXTENSIONS = {
@@ -45,7 +45,7 @@ module MarkdownHelpers
 
   # The text of a heading, with the typography and with no markup. ⚠️ SmartyPants is a typography
   # pass and not an escape: a `<` or a `&` in a title goes through as it is. Sanitize removes each
-  # element and escapes the text, thus the result is safe in an element. The api has a copy.
+  # element and escapes the text, thus the result is safe in an element. The backend has a copy.
   # @return [String, nil] The text, or nil for a blank input.
   def heading_text(text)
     return if text.blank?

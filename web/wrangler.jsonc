@@ -6,8 +6,8 @@
 // in the dashboard (Workers & Pages → this Worker → Settings → Domains & Routes). Each value of
 // an environment is a var or a secret in the dashboard:
 //
-//   Secrets: API_TOKEN (the same as the API_TOKEN of api/, or each widget gets a 401)
-//   Vars:    KONA_API_URL (the fly.io origin of the api), PLAUSIBLE_SCRIPT_URL
+//   Secrets: API_TOKEN (the same as the API_TOKEN of backend/, or each widget gets a 401)
+//   Vars:    KONA_API_URL (the fly.io origin of the backend), PLAUSIBLE_SCRIPT_URL
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kona-web",

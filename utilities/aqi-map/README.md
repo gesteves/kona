@@ -5,7 +5,7 @@ past timestamp — PurpleAir's own map, but for a moment in the past. Pan/zoom t
 want, hide the HUD, screenshot.
 
 It's a **local screenshot tool**, not a service: it runs on `127.0.0.1`, isn't deployed, has no
-tests and no CI, and nothing in `web/`, `api/`, or `utilities/maps/` depends on it. It was built
+tests and no CI, and nothing in `web/`, `backend/`, or `utilities/maps/` depends on it. It was built
 for one post's cover image and kept around for the next one — so treat the code as sketch
 quality, and expect to touch it rather than configure it if the next map isn't an AQI map.
 
@@ -84,8 +84,8 @@ URL returns to the same moment.
 - **A PurpleAir 200 isn't proof of success** — `DataInitializingError` and truncated history
   responses both return 200 with a top-level `error` field, so the body is checked, not just the
   status.
-- **The AQI math is copied from `api/app/services/weather/purple_air.rb`** (the EPA humidity correction
-  and the PM2.5→AQI conversion). `utilities/` must not depend on `api/`, so it's duplicated
+- **The AQI math is copied from `backend/app/services/weather/purple_air.rb`** (the EPA humidity correction
+  and the PM2.5→AQI conversion). `utilities/` must not depend on `backend/`, so it's duplicated
   deliberately — ⚠️ which means a fix to the EPA correction upstream will **not** reach this
   copy, and nothing will flag the drift. If a map here disagrees with the site's own AQI widget,
   suspect that first.

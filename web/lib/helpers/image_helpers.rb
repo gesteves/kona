@@ -138,7 +138,7 @@ module ImageHelpers
 
   # The shape of a cover image on a card: the height divided by the width. It comes from the
   # `ratio` of a card variant of data/srcsets.yml, which is the one place in web/ that holds the
-  # shape. api/config/srcsets.yml is a copy, and a person keeps the two the same.
+  # shape. backend/config/srcsets.yml is a copy, and a person keeps the two the same.
   # @param variant [Symbol] The name of the card variant.
   # @return [Rational]
   def card_ratio(variant = :card)

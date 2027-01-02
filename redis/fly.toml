@@ -11,7 +11,7 @@ primary_region = 'iad'
 #
 # ⚠️ Dropping it is a cleanup, not a fix for the RedisClient::ReadTimeoutError alerts — those forks
 # were cheap (latest_fork_usec 3921, i.e. ~4ms, on a ~3MB dataset) and were never the stall. See
-# api/config/initializers/sidekiq.rb for what actually addresses the timeouts.
+# backend/config/initializers/sidekiq.rb for what actually addresses the timeouts.
 #
 # `--no-appendfsync-on-rewrite yes` stops the main thread blocking on fsync while a rewrite child
 # is competing for the same volume — the one persistence path here that CAN stall the event loop.
@@ -19,7 +19,7 @@ primary_region = 'iad'
 # ⚠️ This instance holds DURABLE records that no code can make again, and nothing else holds a
 # copy: `contact:spam`, each `*:credentials` hash, the Whoop refresh token,
 # `location:current`, `standard_site:did`, and `standard_site:fingerprints`. **None of them has a
-# TTL.** Each cache key and each lock key does. Refer to api/CLAUDE.md.
+# TTL.** Each cache key and each lock key does. Refer to backend/CLAUDE.md.
 #
 # ⚠️ **The policy is `volatile-lru`, and NOT `noeviction`.** At the cap, `noeviction` refuses EACH
 # write, and that includes the credential write that a reconnect needs to correct the problem.

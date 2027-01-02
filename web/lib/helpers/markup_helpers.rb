@@ -302,7 +302,7 @@ module MarkupHelpers
   #   the default "metric | imperial", for a number whose unit is in another element.
   #
   # ⚠️ The code escapes the text, because the content_tag of Middleman does not escape a block. The
-  # api copy escapes it through Rails, and both copies go on the same page.
+  # backend copy escapes it through Rails, and both copies go on the same page.
   def units_tag(metric, imperial, tag = :span, **attrs)
     title = attrs.delete(:title) || "#{metric} | #{imperial}"
     content_tag tag.to_sym, 'data-controller': "units", 'data-units-imperial-value': imperial, 'data-units-metric-value': metric, title: title, **attrs do

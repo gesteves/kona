@@ -4,20 +4,20 @@ name: "Web"
 #
 # Triggers:
 #   - A push to main, or a PR that touches web/** -> item 1: build again only when the web app
-#     changes. A change to api/ only, or to utilities/ only, does not run this workflow.
+#     changes. A change to backend/ only, or to utilities/ only, does not run this workflow.
 #     ⚠️ `push` applies to main only, on purpose. With ["*"], each push to a branch with an open
 #     PR ran `checks` two times: one time for the push (refs/heads/<branch>) and one time for the
 #     PR (refs/pull/N/merge). These are different `github.ref` values, thus the concurrency group
 #     below cannot make them one. The pull_request trigger covers the work on a branch, and this
 #     trigger covers main.
 #   - repository_dispatch: contentful-publish -> item 2: kona-api sends this when a user
-#     publishes or unpublishes content in Contentful (refer to api/app/jobs/site_build_job.rb).
+#     publishes or unpublishes content in Contentful (refer to backend/app/jobs/site_build_job.rb).
 #   - repository_dispatch: api-build -> the same job. A POST to the /api/build endpoint of the
-#     api sends it, and that endpoint needs a bearer token. It is a "build now" command for a
+#     backend sends it, and that endpoint needs a bearer token. It is a "build now" command for a
 #     script or for automation.
 #   - repository_dispatch: admin-republish -> the same job. The Republish form of the admin UI
 #     sends it, now or at a time that the owner picks (refer to
-#     api/app/controllers/admin/republish_controller.rb).
+#     backend/app/controllers/admin/republish_controller.rb).
 #     The three types run in the same way here. They are different only to let the Slack
 #     notification say which one started the deploy (refer to
 #     .github/actions/ci-context/action.yml).
@@ -169,7 +169,7 @@ jobs:
 
       # This is one of the slower steps, but its time changes with the apt mirror. Different runs
       # of `deploy` measured 13s and 48s, against approximately 16s for the site build. That ratio
-      # is why the blurhash generation stays here: a move into the api would remove this install
+      # is why the blurhash generation stays here: a move into the backend would remove this install
       # but would not save much time.
       # ⚠️ BOTH `checks` and `deploy` need this. web/lib/helpers/blurhash_helpers.rb requires 'vips'
       # at the top level. Thus rspec cannot load the helper without it, and the specs that stub
@@ -256,7 +256,7 @@ jobs:
           bundler-cache: true
 
       # This app parses content that it does not control at build time (nokogiri, redcarpet,
-      # sanitize), and its Worker has a public POST. Thus it needs the same CVE check as the api.
+      # sanitize), and its Worker has a public POST. Thus it needs the same CVE check as the backend.
       - name: bundler-audit (Ruby dependency CVEs)
         run: bundle exec bundle-audit check --update
 
@@ -414,7 +414,7 @@ jobs:
         env:
           WEBAWESOME_NPM_TOKEN: ${{ secrets.WEBAWESOME_NPM_TOKEN }}
 
-      # (There is no "deploy starting" message here, on purpose, and api.yml is different. A
+      # (There is no "deploy starting" message here, on purpose, and backend.yml is different. A
       # Contentful publish starts this workflow, thus deploys are frequent. Each deploy already
       # sends a message at the activation and again after the purge of the edge cache. A third
       # message for each publish was too much. Nothing depends on it, and a failure at any point
@@ -437,7 +437,7 @@ jobs:
           KONA_API_URL: ${{ secrets.KONA_API_URL }}
           URL: ${{ secrets.URL }}
           IMAGES_URL: ${{ secrets.IMAGES_URL }}
-          # ⚠️ This is NECESSARY. A value here says that the R2 image mirror of the api is
+          # ⚠️ This is NECESSARY. A value here says that the R2 image mirror of the backend is
           # complete. The build changes the host of each asset URL to it, and each URL 404s until
           # the objects exist. An empty secret is NOT a way to go back: the zone permits only the
           # mirror as a Transformations source, and it does not permit *.ctfassets.net, on
@@ -500,9 +500,9 @@ jobs:
           color: "good"
           fallback: "Web deploy successful"
 
-      # Tells the api that the site is live, and the nav of the admin then shows the time.
+      # Tells the backend that the site is live, and the nav of the admin then shows the time.
       # ⚠️ A failure here must never fail the deploy, because the site is live already.
-      - name: Record the deploy in the api
+      - name: Record the deploy in the backend
         if: success()
         continue-on-error: true
         run: |
@@ -519,7 +519,7 @@ jobs:
       # each asset-layer response the tag `Cache-Tag: site` (refer to docs/cloudflare.md). A purge
       # of that tag alone removes the pages and the feeds of the site, and it keeps the image
       # transformations (/cdn-cgi/image/*, which have no tag). The second part of the same rule
-      # gives the tag to the Contentful widget fragments on the api host, thus this purge also
+      # gives the tag to the Contentful widget fragments on the API host, thus this purge also
       # removes those. That is correct, because a Contentful publish starts this workflow and
       # those fragments would show content from before the edit. The live-data widgets have no
       # `site` tag and stay in the cache.
@@ -541,8 +541,8 @@ jobs:
       # errors that --fail-with-body makes into a non-zero exit, and those are most of what we
       # want to try again. It does not hide a bad token, on purpose. A 403 tries three times,
       # still fails the step, and still sends the "purge failed" message below. A move of this
-      # step into the api as a Sidekiq job with retries gives the same protection from a temporary
-      # problem, but it needs a zone Cloudflare token on the api, and it gives a Bugsnag report 24
+      # step into the backend as a Sidekiq job with retries gives the same protection from a temporary
+      # problem, but it needs a zone Cloudflare token on the backend, and it gives a Bugsnag report 24
       # hours later in place of an immediate CI failure.
       #
       # ⚠️ There are TWO purges, and the FIRST one has no wait, on purpose. `wrangler deploy` returns

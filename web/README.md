@@ -1,6 +1,6 @@
 # kona-web
 
-The blog itself: a [Middleman](https://middlemanapp.com/) static site powered by [Contentful](https://www.contentful.com/) and served by a [Cloudflare Worker](https://developers.cloudflare.com/workers/static-assets/). Live home-page widgets (weather, activity stats, Whoop, pageviews) are served at runtime by the [`api/`](../api/README.md) app.
+The blog itself: a [Middleman](https://middlemanapp.com/) static site powered by [Contentful](https://www.contentful.com/) and served by a [Cloudflare Worker](https://developers.cloudflare.com/workers/static-assets/). Live home-page widgets (weather, activity stats, Whoop, pageviews) are served at runtime by the [`backend/`](../backend/README.md) app.
 
 Kona uses Middleman [data files](https://middlemanapp.com/advanced/data-files/): it calls various services at build time, manipulates the responses, and writes them as JSON to `data/`, where they're available to templates and helpers.
 
@@ -16,11 +16,11 @@ Copy `.env.example` to `.env` and fill in the credentials below (deploys read th
 
   <img width="1616" height="3182" alt="Contentful content model" src="https://github.com/user-attachments/assets/689d3caf-8b71-47a4-95e5-4630bf9c8281" />
 
-- **Font Awesome** — icons. This app holds no Font Awesome token: `rake import:icons` sends the list in `data/font_awesome.yml` to the [`api/`](../api/README.md) app (`POST /api/icons`), which holds the token and returns the SVG data. Thus the import needs `KONA_API_URL` and `API_TOKEN`, and a new icon needs a line in that list.
+- **Font Awesome** — icons. This app holds no Font Awesome token: `rake import:icons` sends the list in `data/font_awesome.yml` to the [`backend/`](../backend/README.md) app (`POST /api/icons`), which holds the token and returns the SVG data. Thus the import needs `KONA_API_URL` and `API_TOKEN`, and a new icon needs a line in that list.
 - **Web Awesome Pro** — the web component library the UI is built on. Needs a Pro subscription; the private registry is configured in `.npmrc`, and `npm install` reads `WEBAWESOME_NPM_TOKEN` from the environment to authenticate. Set it locally (your shell) and in the build environment.
 - **Redis** — the cache of the build. It holds the blurhash placeholder of each image, thus a build does not decode each one again, and the state of IndexNow (the sitemap of the last submission). Set `REDIS_URL`.
-- **Kona API** — set `KONA_API_URL` to the deployed [`api/`](../api/README.md) app. The home-page weather/stats/Whoop widgets load from it at runtime.
-- **Cloudflare R2** — a bucket mirroring Contentful's image assets, so Cloudflare Images fetches its source from a hostname inside the zone rather than from Contentful. A source outside the zone can't use Tiered Cache or Cache Reserve, so every Cloudflare PoP otherwise pulls the full-size original from Contentful and re-pulls it on eviction — which is what this is for. Attach a custom domain to the bucket and set `IMAGE_HOST` to that hostname, then allowlist **that host and only that host** as a Transformations source. ⚠️ Don't allowlist `*.ctfassets.net`: with the mirror host as the only allowed source, a missing or wrong `IMAGE_HOST` 403s loudly instead of silently falling back to Contentful and billing its metered bandwidth. That's also why `IMAGE_HOST` is required rather than optional. ⚠️ The **api** app populates the bucket, webhook-driven; run its `rake assets:backfill` before setting `IMAGE_HOST`, or every image 404s.
+- **Kona backend** — set `KONA_API_URL` to the deployed [`backend/`](../backend/README.md) app. The home-page weather/stats/Whoop widgets load from it at runtime.
+- **Cloudflare R2** — a bucket mirroring Contentful's image assets, so Cloudflare Images fetches its source from a hostname inside the zone rather than from Contentful. A source outside the zone can't use Tiered Cache or Cache Reserve, so every Cloudflare PoP otherwise pulls the full-size original from Contentful and re-pulls it on eviction — which is what this is for. Attach a custom domain to the bucket and set `IMAGE_HOST` to that hostname, then allowlist **that host and only that host** as a Transformations source. ⚠️ Don't allowlist `*.ctfassets.net`: with the mirror host as the only allowed source, a missing or wrong `IMAGE_HOST` 403s loudly instead of silently falling back to Contentful and billing its metered bandwidth. That's also why `IMAGE_HOST` is required rather than optional. ⚠️ The **backend** app populates the bucket, webhook-driven; run its `rake assets:backfill` before setting `IMAGE_HOST`, or every image 404s.
 - **Known Agents** _(optional)_ — the [AI agent catalogue](https://knownagents.com/) that was Dark Visitors. `rake import` posts the "AI Data Scraper" and "Undocumented AI Agent" agent types (`KnownAgents::AGENT_TYPES`) to its API and the build writes the `Disallow` rules it returns into `/robots.txt`, so the blocklist tracks the agent landscape without an edit here. Make an account to get an access token and set `KNOWN_AGENTS_ACCESS_TOKEN`, locally and in the build environment. Unset, the import writes nothing and `/robots.txt` keeps its catch-all rule only.
 
 ## Running locally
@@ -35,7 +35,7 @@ Requirements: Ruby and Node.
 
 `/widgets/*` and `POST /api/contact` are Worker routes with no page behind them, so `lib/utils/dev_api_proxy.rb` — a dev-only Rack middleware — forwards them to `KONA_API_URL` with the bearer injected. Without it every widget would collapse. It runs only under `middleman server`, never in a build.
 
-To run the site against a local [`api/`](../api/README.md) instead of the deployed one, use `overmind start` from the repo root; see the root [`CLAUDE.md`](../CLAUDE.md).
+To run the site against a local [`backend/`](../backend/README.md) instead of the deployed one, use `overmind start` from the repo root; see the root [`CLAUDE.md`](../CLAUDE.md).
 
 The remaining Worker routes — `/pa/*` and the on-demand Open Graph cards — still need the real Worker:
 
@@ -44,7 +44,7 @@ bundle exec rake build:fast   # rebuild build/ from the data already imported
 npx wrangler dev              # http://localhost:8787
 ```
 
-`wrangler dev` serves the `build/` directory rather than `source/`, so re-run `build:fast` after each change. It reads `.env` for `KONA_API_URL` and `API_TOKEN`, so the widgets hit whichever API that file names — point it at a local [`api/`](../api/README.md) to run both apps together.
+`wrangler dev` serves the `build/` directory rather than `source/`, so re-run `build:fast` after each change. It reads `.env` for `KONA_API_URL` and `API_TOKEN`, so the widgets hit whichever backend that file names — point it at a local [`backend/`](../backend/README.md) to run both apps together.
 
 ## Common commands
 
@@ -53,8 +53,8 @@ npx wrangler dev              # http://localhost:8787
 | `bundle exec rake import` | Import all build-time data |
 | `bundle exec rake import:content` | Import Contentful content only |
 | `bundle exec rake import:icons` | Import Font Awesome icons only |
-| `bundle exec rake import:standard_site` | Fetch standard.site verification data from the API |
-| `bundle exec rake import:related` | Fetch the related-articles ranking from the API |
+| `bundle exec rake import:standard_site` | Fetch standard.site verification data from the backend |
+| `bundle exec rake import:related` | Fetch the related-articles ranking from the backend |
 | `bundle exec rake import:known_agents` | Fetch the AI-scraper robots.txt rules from Known Agents |
 | `bundle exec rake import:schema` | Write the Contentful GraphQL schema to `lib/data/graphql/contentful_schema.json` |
 | `bundle exec rake test` | Run the Ruby specs |
@@ -76,9 +76,9 @@ npx wrangler dev              # http://localhost:8787
    | Importer | Source | Writes | When it fails |
    | --- | --- | --- | --- |
    | `import:content` | Contentful | `articles`, `assets`, `blog`, `events`, `pages`, `redirects`, `site`, `tags` (`.json`) | The build stops |
-   | `import:icons` | `api/` | `icons.json` | The build stops |
-   | `import:related` | `api/` | `related.json` | A warning. No article has "You May Also Like" |
-   | `import:standard_site` | `api/` | `standard_site.json` | A warning for an error that raises, and no message for a non-2xx answer. No page has the verification tags |
+   | `import:icons` | `backend/` | `icons.json` | The build stops |
+   | `import:related` | `backend/` | `related.json` | A warning. No article has "You May Also Like" |
+   | `import:standard_site` | `backend/` | `standard_site.json` | A warning for an error that raises, and no message for a non-2xx answer. No page has the verification tags |
    | `import:known_agents` | Known Agents | `known_agents.json` | A warning for an error that raises, and no message for a non-2xx answer or no token. `robots.txt` keeps its catch-all rule only |
    | `import:schema` | Contentful | The schema file of step 1, for the next run | A warning |
 
@@ -90,7 +90,7 @@ npx wrangler dev              # http://localhost:8787
    - `/.well-known/about.md`.
 5. **Before the first page**, `config.rb` reads each blurhash placeholder from Redis one time, and Middleman runs `npm run build`: esbuild puts the Stimulus and Turbo JavaScript into `tmp/dist`, which Middleman reads as a part of `source/`. Middleman gives each asset a fingerprint, and a production build also minifies the CSS and the HTML.
 6. **After Middleman**, `lib/tasks/build.rake` renames `build/redirects` and `build/headers` to `_redirects` and `_headers`, which Cloudflare reads, and `npm run pagefind` makes the search index from `build/`.
-7. **In CI** (`.github/workflows/web.yml`), the deploy job then checks `build-id.txt`, runs `wrangler deploy`, tells the api that the site is live (`POST /api/build/published`), purges the `site` cache tag, and submits the changed URLs to IndexNow.
+7. **In CI** (`.github/workflows/web.yml`), the deploy job then checks `build-id.txt`, runs `wrangler deploy`, tells the backend that the site is live (`POST /api/build/published`), purges the `site` cache tag, and submits the changed URLs to IndexNow.
 
 `rake build:fast` starts at step 4, with the `data/` that is on the disk.
 

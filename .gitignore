@@ -10,7 +10,7 @@
 .overmind.sock
 
 # Redis snapshots. Unanchored: `redis-server` writes this into whatever directory it was launched
-# from, so it lands wherever you happened to be — the repo root, api/, web/.
+# from, so it lands wherever you happened to be — the repo root, backend/, web/.
 dump.rdb
 
 # ⚠️ Env files, ignored repo-wide rather than per app. Each app has its own .gitignore covering

@@ -7,7 +7,7 @@ CLOBBER.include %w[ data/*.json ]
 
 # Each import: the line that the output shows, and the code. `optional: true` is for an import
 # that must not stop the build: an improvement, or the data of a third party. A content deploy
-# must not wait for an api or a third party that is unavailable for a short time. An import with
+# must not wait for a backend or a third party that is unavailable for a short time. An import with
 # no flag stops the build when it fails, because each page needs its data.
 IMPORTS = {
   content: { description: "Importing site content", run: -> { Contentful.new.save_data } },
@@ -40,7 +40,7 @@ namespace :import do
     run_import(:content)
   end
 
-  desc "Fetches standard.site verification data (DID + publication URI) from the api"
+  desc "Fetches standard.site verification data (DID + publication URI) from the backend"
   task standard_site: [ :dotenv, :importers ] do
     setup_data_directory
     run_import(:standard_site)
@@ -51,7 +51,7 @@ namespace :import do
     run_import(:schema)
   end
 
-  desc "Fetches the related-articles ranking from the api"
+  desc "Fetches the related-articles ranking from the backend"
   task related: [ :dotenv, :importers ] do
     setup_data_directory
     run_import(:related)
@@ -114,19 +114,19 @@ def report_related_coverage
     return
   end
 
-  # ⚠️ A key says "the api ranked this entry", and an empty list says "the api found no candidate
-  # at all". Those two are different. The api makes its index from the same content that it reads
+  # ⚠️ A key says "the backend ranked this entry", and an empty list says "the backend found no candidate
+  # at all". Those two are different. The backend makes its index from the same content that it reads
   # for the list, thus each published entry gets a key and no list is short.
   covered = related.size
   empty = related.count { |_id, ids| Array(ids).empty? }
 
   if empty.positive?
-    puts "⚠️  #{empty} of #{covered} entries got an empty list. Run `rake related:audit` in the api."
+    puts "⚠️  #{empty} of #{covered} entries got an empty list. Run `rake related:audit` in the backend."
   end
 
   return if covered >= expected * RELATED_COVERAGE_FLOOR
 
-  puts "⚠️  The api ranked #{covered} of #{expected} entries. Run `rake related:audit` in the api."
+  puts "⚠️  The backend ranked #{covered} of #{expected} entries. Run `rake related:audit` in the backend."
 end
 
 # Runs one import of IMPORTS and prints its result.

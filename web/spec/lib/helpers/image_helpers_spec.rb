@@ -11,7 +11,7 @@ RSpec.describe ImageHelpers do
   # ⚠️ Each expected card size below comes from data/srcsets.yml. Thus a change to the shape or to
   # the widths needs an edit in that ONE file, and no edit here. These read the file directly, and
   # they do not call the helper under test: a helper that parses `ratio` incorrectly must fail.
-  # srcsets_contract_spec.rb of the api pins the width:height syntax.
+  # srcsets_contract_spec.rb of the backend pins the width:height syntax.
   def card_config = YAML.load_file('data/srcsets.yml', aliases: true).fetch('card')
 
   # ⚠️ Not `card_widths`: ImageHelpers has a method with that name, and this group includes it.

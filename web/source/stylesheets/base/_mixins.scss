@@ -64,7 +64,7 @@
 // Gives a new color to an SVG.
 // ⚠️ An icon from the sprite is a <use>, and its paths are in a shadow tree that no selector can
 // reach. Those paths keep fill="currentColor", thus the `color` of the svg host is their fill.
-// The `path` rule is for the inline SVGs: the api fragments render theirs inline.
+// The `path` rule is for the inline SVGs: the backend fragments render theirs inline.
 @mixin svg-fill($fill) {
   path {
     fill: $fill;

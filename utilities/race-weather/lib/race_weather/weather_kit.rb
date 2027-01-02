@@ -5,7 +5,7 @@ require 'openssl'
 
 module RaceWeather
   # Gets the hourly history of one location from the Apple WeatherKit REST API. This follows
-  # `WeatherKit#hourly` and `#generate_token` in the api, with no Redis.
+  # `WeatherKit#hourly` and `#generate_token` in the backend, with no Redis.
   # @see https://developer.apple.com/documentation/weatherkitrestapi
   module WeatherKit
     extend self

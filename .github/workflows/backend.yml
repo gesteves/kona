@@ -1,0 +1,279 @@
+name: "Backend"
+
+# ⚠️ `push` applies to main only, on purpose. With ["*"], each push to a branch with an open PR ran
+# the checks two times: one time for the push (refs/heads/<branch>) and one time for the PR
+# (refs/pull/N/merge). These are different `github.ref` values, thus the concurrency group below
+# cannot make them one. The pull_request trigger covers the work on a branch.
+# `paths` includes the composite actions, because the notify job below uses them. Without the
+# entry, a change to one of them would run no CI at all.
+#
+# ⚠️ The `web/source/partials/...` entries are correct and must stay. They are not files of this
+# app: they are the placeholders that backend/spec/contracts/widget_markup_contract_spec.rb reads
+# across the monorepo, with Rails.root.join("../web"), to check that each widget fragment still
+# agrees with the element that it replaces. With a filter on 'backend/**' alone, that spec ran only
+# when the backend half changed. Thus a change to a placeholder, which is the more probable change,
+# did not do the one check that compares the two. Keep this list the same as WIDGET_MARKUP_PAIRS
+# in that spec.
+# ⚠️ `web/data/srcsets.yml` is there for the same reason:
+# backend/spec/contracts/srcsets_contract_spec.rb reads it and compares it with backend/config/srcsets.yml,
+# which is a copy of it. The two `web/lib/helpers/` files are there because more contract specs
+# read them.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend.yml'
+      - '.github/actions/**'
+      - 'web/source/partials/placeholders/**'
+      - 'web/source/partials/_upcoming_races.html.erb'
+      - 'web/source/partials/article/_full.html.erb'
+      - 'web/data/srcsets.yml'
+      - 'web/source/stylesheets/base/_props.scss'
+      - 'web/lib/helpers/site_helpers.rb'
+      - 'web/lib/helpers/article_helpers.rb'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend.yml'
+      - '.github/actions/**'
+      - 'web/source/partials/placeholders/**'
+      - 'web/source/partials/_upcoming_races.html.erb'
+      - 'web/source/partials/article/_full.html.erb'
+      - 'web/data/srcsets.yml'
+      - 'web/source/stylesheets/base/_props.scss'
+      - 'web/lib/helpers/site_helpers.rb'
+      - 'web/lib/helpers/article_helpers.rb'
+
+# No job writes to the repository. The deploy uses FLY_API_TOKEN for fly, and not GITHUB_TOKEN.
+# Set GITHUB_TOKEN to read-only here. Do not use the default value of the repository.
+permissions:
+  contents: read
+
+# ⚠️ cancel-in-progress is OFF for main, on purpose, because this group includes the deploy job. A
+# stop of `flyctl deploy` during a run can leave the app machine and the worker machine on
+# different versions. fly changes the machines one at a time, thus there is no equivalent of the
+# wrangler behavior, where the new version goes live only at the end (refer to the note in
+# web.yml). On a branch or a PR the group covers only the tests, where a stop of an old run costs
+# nothing.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  ruby-tests:
+    name: Ruby tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      RAILS_ENV: test
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          working-directory: backend
+          bundler-cache: true
+
+      # ⚠️ This is necessary, and only this job needs it. `Bundler.require` in
+      # config/application.rb loads ruby-vips, which opens the shared library at that moment. Thus
+      # rspec cannot boot Rails without it, and a stub of Vips::Image does not help. The `security`
+      # job needs nothing: RuboCop and Brakeman parse the source, and bundler-audit reads the
+      # lockfile. The `deploy` job needs nothing: `flyctl deploy --remote-only` makes the image on
+      # the builder of fly, and the Dockerfile installs libvips there.
+      - name: Install libvips
+        uses: ./.github/actions/install-libvips
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: backend/.nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # ⚠️ This is necessary. spec/requests/sessions_spec.rb renders /signin through layouts/auth,
+      # which calls stylesheet_link_tag "admin". Propshaft raises MissingAssetError when the
+      # esbuild output is absent, and it gives no smaller result.
+      - name: Install JavaScript dependencies
+        run: npm ci
+        env:
+          WEBAWESOME_NPM_TOKEN: ${{ secrets.WEBAWESOME_NPM_TOKEN }}
+
+      - name: Build assets
+        run: npm run build
+
+      - name: Run JavaScript tests
+        run: npm test
+
+      - name: Run tests
+        run: bundle exec rspec
+
+  security:
+    name: Security scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          working-directory: backend
+          bundler-cache: true
+
+      # The omakase ruleset of Rails, with no change. Refer to backend/.rubocop.yml.
+      - name: RuboCop (style)
+        run: bundle exec rubocop --no-color
+
+      - name: Brakeman (static analysis)
+        run: bundle exec brakeman -q --no-pager
+
+      - name: bundler-audit (dependency CVEs)
+        run: bundle exec bundle-audit check --update
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: backend/.nvmrc
+
+      # Turbo, Stimulus, and Web Awesome go into the admin bundle, which the browser of the owner
+      # runs. The audit reads the lockfile only, thus it needs no install and no registry token.
+      # ⚠️ This step stops the workflow on a failure, as bundler-audit above does, and as the same
+      # step in web.yml does.
+      - name: npm audit (JS dependency CVEs)
+        run: npm audit --omit=dev --audit-level=high
+
+  notify-checks:
+    name: Notify checks result
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [ruby-tests, security]
+    if: always()
+
+    steps:
+      # This job only sends a message to Slack. The checkout is here only to make the local
+      # composite actions below available. Get .github only, and not the full tree.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: .github
+
+      - name: CI context
+        uses: ./.github/actions/ci-context
+
+      - name: Notify Slack (success)
+        if: ${{ needs.ruby-tests.result == 'success' && needs.security.result == 'success' }}
+        continue-on-error: true
+        uses: ./.github/actions/notify-slack
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          text: "Backend checks passed on <${{ env.BRANCH_URL }}|`${{ env.BRANCH_NAME }}`>"
+          color: "good"
+          fallback: "Backend checks passed on ${{ env.BRANCH_NAME }}"
+
+      - name: Notify Slack (failure)
+        if: ${{ needs.ruby-tests.result == 'failure' || needs.security.result == 'failure' }}
+        continue-on-error: true
+        uses: ./.github/actions/notify-slack
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          text: "Backend checks <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|failed> on <${{ env.BRANCH_URL }}|`${{ env.BRANCH_NAME }}`>"
+          color: "danger"
+          fallback: "Backend checks failed on ${{ env.BRANCH_NAME }}"
+
+  deploy:
+    name: Deploy backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [ruby-tests, security]
+    concurrency: deploy-kona-api
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip deploy]') && !contains(github.event.head_commit.message, '[no deploy]')
+
+    steps:
+      # The full history, thus the step below can compare with the commit before this push.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: CI context
+        uses: ./.github/actions/ci-context
+
+      # The `paths:` above also runs this workflow for the web files that the contract specs read.
+      # A push that changes only those files needs the checks and not a deploy, which restarts the
+      # worker. The specs and the Markdown files are not part of the running app, thus they need no
+      # deploy. A diff that cannot run (for example, no commit before the push) gives "true", thus
+      # an error deploys and never skips.
+      - name: Check for a change to the backend
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- backend/ .github/workflows/backend.yml ':(exclude)backend/spec' ':(exclude,glob)backend/**/*.md'; then
+            echo "backend=false" >> "$GITHUB_OUTPUT"
+            echo "This push changes nothing that the backend runs. The deploy does not run."
+          else
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # (There is no "deploy starting" message, and web.yml is the same. A deploy already sends a
+      # message on a success or on a failure, and a third message for each deploy was too much.
+      # Nothing depends on it. This also removed the one link to the fly monitoring dashboard. Put
+      # that link on the failure message below if you need it, and do not add a full message.)
+      #
+      # ⚠️ This points at a commit SHA, and NOT at @master and NOT at the `1.6` tag. This runs in
+      # the job that holds FLY_API_TOKEN. Thus with a ref that a person can *move*, the code that
+      # the other repository later puts at that ref runs here with the deploy credential. A tag can
+      # move, as a branch can. A SHA is a hash of the content, thus the code cannot change. The
+      # comment at the end gives the version for a person to read. The github-actions updater of
+      # Dependabot changes both.
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+        if: steps.changes.outputs.backend == 'true'
+
+      # ⚠️ --remote-only builds on the builder of fly, and not on this runner. Thus the token for
+      # the private registry must go with the build. --build-secret is what puts it on the BuildKit
+      # secret mount that the Dockerfile reads. Without it, `npm ci` gets a 401 and each deploy
+      # fails.
+      - name: Deploy to Fly.io
+        id: fly_deploy
+        if: steps.changes.outputs.backend == 'true'
+        working-directory: backend
+        run: flyctl deploy --remote-only --build-secret WEBAWESOME_NPM_TOKEN="$WEBAWESOME_NPM_TOKEN"
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          WEBAWESOME_NPM_TOKEN: ${{ secrets.WEBAWESOME_NPM_TOKEN }}
+
+      - name: Notify Slack (deploy successful)
+        if: success() && steps.changes.outputs.backend == 'true'
+        continue-on-error: true
+        uses: ./.github/actions/notify-slack
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          text: "Backend deploy <${{ secrets.KONA_API_URL }}|successful> :rocket:"
+          color: "good"
+          fallback: "Backend deploy successful"
+
+      - name: Notify Slack (deploy failed)
+        if: failure()
+        continue-on-error: true
+        uses: ./.github/actions/notify-slack
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          text: "Backend deploy <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|failed> :warning:"
+          color: "danger"
+          fallback: "Backend deploy failed"

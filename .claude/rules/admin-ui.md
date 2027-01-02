@@ -1,19 +1,19 @@
 ---
 paths:
-  - "api/app/views/admin/**"
-  - "api/app/views/layouts/**"
-  - "api/app/controllers/admin/**"
-  - "api/app/presenters/{admin_nav_presenter,connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,latest_activity_presenter,location_presenter,course_map_presenter,share_card_activity_presenter,share_card_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
-  - "api/app/helpers/{admin,icons}_helper.rb"
-  - "api/app/javascript/**"
-  - "api/config/locales/**"
-  - "api/spec/requests/admin/**"
-  - "api/spec/presenters/{admin_nav,connected_app,contentful_upload,home,latest_activity,location,social,spam_message}_presenter_spec.rb"
-  - "api/spec/support/translation_helpers.rb"
+  - "backend/app/views/admin/**"
+  - "backend/app/views/layouts/**"
+  - "backend/app/controllers/admin/**"
+  - "backend/app/presenters/{admin_nav_presenter,connected_app_list,connected_app_presenter,contentful_upload_presenter,home_presenter,latest_activity_presenter,location_presenter,course_map_presenter,share_card_activity_presenter,share_card_presenter,social_presenter,spam_message_presenter,story_presenter}.rb"
+  - "backend/app/helpers/{admin,icons}_helper.rb"
+  - "backend/app/javascript/**"
+  - "backend/config/locales/**"
+  - "backend/spec/requests/admin/**"
+  - "backend/spec/presenters/{admin_nav,connected_app,contentful_upload,home,latest_activity,location,social,spam_message}_presenter_spec.rb"
+  - "backend/spec/support/translation_helpers.rb"
 ---
 <!-- Last audited: 2026-12-12 -->
 
-# The admin UI of `api/`
+# The admin UI of `backend/`
 
 Each user-facing word of the admin is in `config/locales/en.yml`, below `en.admin.*`.
 A view uses the lazy key of its own path (`t(".title")` in `admin/spam/index.html.erb` reads
@@ -44,7 +44,7 @@ method, or in a JS file.
 
 The stack: Turbo, Stimulus, and Web Awesome, and the server renders each page. There is no SPA
 framework and no separate front-end app, on purpose. One set of components across `web/` and
-`api/` keeps the design system as one. When one screen truly needs state in the browser, add it as
+`backend/` keeps the design system as one. When one screen truly needs state in the browser, add it as
 an island: install the npm package, import it in `app/javascript/admin.js`, and start it from the
 `connect()` of a Stimulus controller. The pipeline accepts that with no change.
 

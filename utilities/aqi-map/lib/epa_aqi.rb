@@ -1,13 +1,13 @@
 # The PurpleAir correction of the EPA, and the conversion of PM2.5 into an AQI value.
 #
-# ⚠️ This code comes from api/app/services/weather/purple_air.rb, without ActiveSupport. `utilities/` must
-# not depend on `api/`, thus this copy is correct, on purpose. It also means that a correction in
+# ⚠️ This code comes from backend/app/services/weather/purple_air.rb, without ActiveSupport. `utilities/` must
+# not depend on `backend/`, thus this copy is correct, on purpose. It also means that a correction in
 # the other file does not reach this copy by itself. It is in its own file, and not in app.rb, thus
 # you can compare the two files directly and spec/epa_aqi_check.rb can run it with no Sinatra. Run
 # that check after you change one of the two copies. CI also runs it.
 #
 # If a map here does not agree with the AQI widget of the site, compare this file with the version
-# in the api first.
+# in the backend first.
 module EpaAqi
   extend self
 
@@ -46,7 +46,7 @@ module EpaAqi
     end
   end
 
-  # Changes a PM2.5 value into an AQI value. The version in the api also gives a category and a
+  # Changes a PM2.5 value into an AQI value. The version in the backend also gives a category and a
   # description. The map needs only the number, because the color comes from a Mapbox expression.
   # @see https://www.epa.gov/system/files/documents/2024-02/pm-naaqs-air-quality-index-fact-sheet.pdf
   def format_aqi(pm25)

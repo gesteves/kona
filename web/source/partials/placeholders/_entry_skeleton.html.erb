@@ -1,12 +1,12 @@
 <%# The loading skeleton of an entry card, for placeholders/_article_collection.html.erb. It has
     the shape of the summary card that replaces it: a cover image, an eyebrow, a heading, and two
     lines of body text. Thus the section does not jump at the swap. %>
-<%# The container tags are the same as in the _summary card of the api, which replaces this. Thus a
+<%# The container tags are the same as in the _summary card of the backend, which replaces this. Thus a
     selector such as `article.entry` or `header.entry__header` in _entry.scss reaches both.
     ⚠️ The heading stays a span, on purpose: a screen reader announces an empty h3 as a heading
     with no name. %>
 <article class="entry entry--summary">
-  <%# --card-ratio holds the box of the skeleton, thus the section does not jump when the api
+  <%# --card-ratio holds the box of the skeleton, thus the section does not jump when the backend
       fragment replaces it. It comes from data/srcsets.yml, as the cover image does. %>
   <span class="entry__cover"><wa-skeleton class="entry-skeleton-cover" effect="sheen" style="--card-ratio:<%= card_aspect_ratio %>;"></wa-skeleton></span>
   <header class="entry__header">

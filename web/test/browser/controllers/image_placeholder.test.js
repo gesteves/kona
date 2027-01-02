@@ -66,7 +66,7 @@ describe('image-placeholder controller', () => {
     expect(element.className).toBe('cover');
   });
 
-  // ⚠️ A fragment of the api can come from the edge cache with the markup of an earlier deploy.
+  // ⚠️ A fragment of the backend can come from the edge cache with the markup of an earlier deploy.
   it('does not raise for an image that does not name the class', async () => {
     const { element } = await mount(
       'image-placeholder',

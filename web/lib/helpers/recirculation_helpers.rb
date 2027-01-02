@@ -23,7 +23,7 @@ module RecirculationHelpers
   # `seen`.
   #
   # ⚠️ An entry with a near meaning is frequently also the adjacent entry in time. Without this
-  # removal the same card renders two times on the page. The api sends more neighbors than the
+  # removal the same card renders two times on the page. The backend sends more neighbors than the
   # section shows (RelatedController::COUNT), thus the removal does not make the section short.
   # @param seen [Set<String>] The ids of the entries that another section already shows.
   # @return [Array<Object>]
@@ -38,12 +38,12 @@ module RecirculationHelpers
   end
 
   # The entries with the nearest meaning to this one, for the static "You May Also Like" section.
-  # The order comes from data/related.json, which `rake import:related` gets from the api. The api
+  # The order comes from data/related.json, which `rake import:related` gets from the backend. The backend
   # makes it from a BM25 index of the article text, from the links between the entries, and from
   # the concepts. It is the one part of the section that this build cannot make from its own data.
   #
   # ⚠️ An empty result removes the section. This is correct for the three causes of an empty
-  # result: the import did not run (no api, or no token), the api could not read Contentful, or
+  # result: the import did not run (no backend, or no token), the backend could not read Contentful, or
   # each neighbor that it names is now unpublished.
   # @return [Array<Object>] The related entries, the nearest first.
   def related_articles(article, count: 4)
