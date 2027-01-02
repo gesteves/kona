@@ -61,9 +61,6 @@ class ShareCardStore
     write_json(LAST_KEY, read_json(LAST_KEY).merge(choices.slice(*LAST_SETTINGS)), SETTINGS_TTL)
   end
 
-  # @return [Boolean] True when the owner changed the card.
-  def saved?(id) = read_json(key("settings", id)).key?("settings")
-
   # @return [String, nil] The workout summary that Claude wrote.
   def summary(id) = read_json(key("settings", id))["summary"]
 

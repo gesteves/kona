@@ -488,9 +488,7 @@ en:
       # not `empty`.
       latest:
         empty: "No rides, runs, swims, or erg sessions in the last two weeks."
-        make: "Make card"
-        make_map: "Make map"
-        open: "Open card"                 # The owner changed the card already.
+        open: "Open card"
         open_map: "Open map"
         started: "%{day}, %{time}"
       sports:

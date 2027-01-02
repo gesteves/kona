@@ -78,11 +78,12 @@ RSpec.describe "Admin course maps", type: :request do
 
     it "saves the changes only, and not in the settings of the card" do
       store.ready("i1", data)
+      ShareCardStore.new.save_settings("i1", { "title" => "Mine" })
       patch "/activities/i1/course-map", params: { settings: { shape: "square", finish: "flag", square_zoom: "9", other: "x" } }
 
       expect(response).to have_http_status(:no_content)
       expect(store.settings("i1")).to eq("shape" => "square", "square_zoom" => 2.0)
-      expect(ShareCardStore.new.saved?("i1")).to be(false)
+      expect(ShareCardStore.new.settings("i1")).to eq("title" => "Mine")
     end
 
     describe "the images" do

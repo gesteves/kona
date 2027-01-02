@@ -16,11 +16,9 @@
           </div>
           <p class="activity-list__stats"><%= activity.stats %></p>
           <div class="activity-list__actions">
-            <%= render "activity_button", path: activity.path, saved: activity.saved?, title: activity.title,
-                       label: t(activity.saved? ? "admin.share_cards.latest.open" : "admin.share_cards.latest.make") %>
+            <%= render "activity_button", path: activity.path, title: activity.title, label: t("admin.share_cards.latest.open") %>
             <% if activity.map? %>
-              <%= render "activity_button", path: activity.course_map_path, saved: activity.course_map_saved?, title: activity.title,
-                         label: t(activity.course_map_saved? ? "admin.share_cards.latest.open_map" : "admin.share_cards.latest.make_map") %>
+              <%= render "activity_button", path: activity.course_map_path, title: activity.title, label: t("admin.share_cards.latest.open_map") %>
             <% end %>
           </div>
         </li>

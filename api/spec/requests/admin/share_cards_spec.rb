@@ -58,26 +58,26 @@ RSpec.describe "Admin share cards", type: :request do
         get "/activities/list", params: { before: "2026-12-01" }
 
         expect(intervals).to have_received(:activities!).with(oldest: Date.new(2026, 11, 18), newest: Date.new(2026, 12, 1))
-        expect(response.body).to include("TrainerRoad: Boarstone +1", "2:00:48", 'href="/activities/i1"', 'data-filter="rides"', words("latest.make"))
-        expect(response.body).not_to include("Zwift - ", "Gym", "Hidden", words("latest.open"))
-
-        store.save_settings("i1", {})
-        get "/activities/list"
-        expect(response.body).to include(words("latest.open"))
+        expect(response.body).to include("TrainerRoad: Boarstone +1", "2:00:48", 'href="/activities/i1"', 'data-filter="rides"', words("latest.open"))
+        expect(response.body).not_to include("Zwift - ", "Gym", "Hidden")
       end
 
       it "gives the button of the course map to an activity with GPS data only" do
         activities.replace([ { id: "i1", type: "VirtualRide", name: "A", start_date_local: "2026-11-20T10:00:00", stream_types: %w[time latlng] },
                              { id: "i2", type: "Swim", name: "B", start_date_local: "2026-11-21T10:00:00", stream_types: %w[time] } ])
         get "/activities/list"
-        expect(response.body).to include('href="/activities/i1/course-map"', words("latest.make_map"))
-        expect(response.body).not_to include("/activities/i2/course-map", words("latest.open_map"))
+        expect(response.body).to include('href="/activities/i1/course-map"', words("latest.open_map"))
+        expect(response.body).not_to include("/activities/i2/course-map")
+      end
 
-        # A card and a map of one activity have separate settings.
-        CourseMapStore.new.save_settings("i1", {})
-        get "/activities/list"
-        expect(response.body).to include(words("latest.open_map"))
-        expect(response.body).not_to include(words("latest.open"))
+      it "gives the same buttons after the owner saves settings" do
+        activities.first[:stream_types] = %w[latlng]
+        pages = -> { %w[/activities/list /activities/latest].map { |path| get(path) && response.body } }
+        before = pages.call
+        [ store, CourseMapStore.new ].each { |settings| settings.save_settings("i1", { "title" => "Mine" }) }
+
+        expect(before).to all(include(words("latest.open"), words("latest.open_map")))
+        expect(pages.call).to eq(before)
       end
 
       it "puts a frame for the older activities in the frame of its group" do
@@ -113,27 +113,23 @@ RSpec.describe "Admin share cards", type: :request do
       before { allow(Intervals).to receive(:new).and_return(intervals) }
 
       it "gives the four newest, with a map for the first only" do
-        store.save_settings("i5", {})
         get "/activities/latest"
 
         expect(response.body.scan(/>Ride (\d)<\/h3>/).flatten).to eq(%w[6 5 4 3])
         expect(response.body.scan(/<img src="([^"]+)"/).flatten).to eq([ "/activities/i6/thumbnail" ])
-        expect(response.body.scan(words("latest.open")).length).to eq(1)
+        expect(response.body.scan(words("latest.open")).length).to eq(4)
         # A visit starts the job of a card.
         expect(response.body).to include('data-turbo-prefetch="false"')
       end
 
       it "gives the button of the course map to an activity with GPS data only" do
         activities.last(2).each { |activity| activity[:stream_types] = %w[time] }
-        CourseMapStore.new.save_settings("i3", {})
         get "/activities/latest"
 
         page = Nokogiri::HTML(response.body)
         expect(page.css('wa-button[href$="/course-map"]').pluck("href")).to eq(%w[/activities/i4/course-map /activities/i3/course-map])
-        expect(page.at_css('wa-button[href="/activities/i4/course-map"]').text).to include(words("latest.make_map"), "Ride 4")
+        expect(page.at_css('wa-button[href="/activities/i4/course-map"]').text).to include(words("latest.open_map"), "Ride 4")
         expect(page.at_css('wa-button[href="/activities/i3/course-map"]').text).to include(words("latest.open_map"), "Ride 3")
-        # A card and a map of one activity have separate settings.
-        expect(response.body).not_to include(words("latest.open"))
       end
 
       it "puts the map button of the newest activity after its card button" do

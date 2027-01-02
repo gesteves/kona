@@ -52,14 +52,6 @@ RSpec.describe ShareCardStore do
     expect(store.image_key({ "a" => 2 }, { "x" => 1, "y" => 2 }, "story")).not_to eq(key)
   end
 
-  it "knows a card that the owner changed" do
-    expect(store.saved?("i1")).to be(false)
-    store.save_summary("i1", "2 hours easy")
-    expect(store.saved?("i1")).to be(false)
-    store.save_settings("i1", {})
-    expect(store.saved?("i1")).to be(true)
-  end
-
   it "makes a base map one time" do
     made = 0
     2.times { expect(store.basemap("mapbox", "path") { made += 1; "map" }).to eq("map") }

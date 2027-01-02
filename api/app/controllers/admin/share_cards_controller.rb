@@ -40,8 +40,7 @@ module Admin
       @before = before_param
       intervals = Intervals.new
       found = @search ? search(intervals, @search) : page_of_activities(intervals)
-      maps = CourseMapStore.new
-      @activities = present(supported(found), intervals) { |id| course_map_options(maps, id) }
+      @activities = present(supported(found), intervals)
       render layout: false
     rescue *UPSTREAM_ERRORS => e
       Rails.logger.error("Share cards: no activities (#{e.class}: #{e.message})")
@@ -54,9 +53,8 @@ module Admin
     def latest
       intervals = Intervals.new
       found = intervals.activities!(oldest: today - (WINDOW_DAYS - 1), newest: today + 1)
-      maps = CourseMapStore.new
       @activities = present(supported(found).first(LATEST_COUNT), intervals, LatestActivityPresenter) do |id|
-        { map_path: share_card_thumbnail_path(id), **course_map_options(maps, id) }
+        { map_path: share_card_thumbnail_path(id) }
       end
       render layout: false
     rescue *UPSTREAM_ERRORS => e
@@ -221,11 +219,6 @@ module Admin
                 .sort_by { |activity| activity[:start_date_local].to_s }.reverse
     end
 
-    # @param maps [CourseMapStore]
-    # @param id [String] The id of an activity.
-    # @return [Hash] The arguments of ShareCardActivityPresenter for the course map.
-    def course_map_options(maps, id) = { course_map_path: course_map_path(id), course_map_saved: maps.saved?(id) }
-
     # @param activities [Array<Hash>]
     # @param presenter [Class] ShareCardActivityPresenter, or a subclass.
     # @yieldparam id [String] The id of an activity.
@@ -238,7 +231,7 @@ module Admin
       activities.map do |activity|
         id = activity[:id]
         more = block_given? ? yield(id) : {}
-        presenter.new(activity, path: share_card_path(id), unit: unit, saved: store.saved?(id), today: today, **more)
+        presenter.new(activity, path: share_card_path(id), course_map_path: course_map_path(id), unit: unit, today: today, **more)
       end
     end
 
